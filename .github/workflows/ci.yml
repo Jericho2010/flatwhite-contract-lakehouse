@@ -1,0 +1,54 @@
+name: Flat White Lakehouse CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  ci:
+    name: Lint, Compile, Wheel, Test, Zero-Drift
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12 and sync dependencies
+        run: |
+          uv python install 3.12
+          uv sync
+
+      - name: Lint Python codebase (ruff)
+        # Databricks notebook source (# MAGIC / dbutils) is not plain Python — exclude notebooks/
+        run: uv run ruff check src scripts
+
+      - name: Compile LinkML → ODCS / expectations / UC / Pydantic (kowhai-compile)
+        run: uv run kowhai-compile
+
+      - name: Zero-drift check on generated artefacts
+        run: |
+          git add -A generated contracts 2>/dev/null || true
+          git diff --cached --exit-code generated contracts || {
+            echo "ERROR: kowhai-compile produced drift against committed generated/contracts artefacts."
+            git diff --cached generated contracts
+            exit 1
+          }
+          # Also catch unstaged drift if artefacts were already tracked
+          git diff --exit-code generated contracts || {
+            echo "ERROR: working tree drift in generated/contracts after kowhai-compile."
+            exit 1
+          }
+
+      - name: Build Python wheel (uv build --wheel)
+        run: uv build --wheel
+
+      - name: Run pytest suite
+        run: uv run pytest -v

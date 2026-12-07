@@ -1,0 +1,37 @@
+bundle:
+  name: flatwhite-contract-lakehouse
+  engine: direct
+
+include:
+  - resources/*.yml
+
+artifacts:
+  kowhai_lakehouse:
+    type: whl
+    build: uv build --wheel
+    path: .
+
+variables:
+  catalog:
+    description: Target Unity Catalog hosting bronze_coffee, silver_coffee, gold_coffee, governance_coffee
+    default: workspace
+  warehouse_id:
+    description: Serverless SQL Warehouse ID for Genie Space and Barista Cockpit App
+    default: ""
+
+targets:
+  dev:
+    default: true
+    mode: development
+    variables:
+      catalog: workspace
+
+  staging:
+    mode: development
+    variables:
+      catalog: kowhai_staging
+
+  prod:
+    mode: production
+    variables:
+      catalog: kowhai_prod

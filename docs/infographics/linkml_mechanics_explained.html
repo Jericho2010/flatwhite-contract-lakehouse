@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>LinkML Demystified — Build-Time Compiler for Meaning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Source+Sans+3:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 900px; overflow: hidden;
+    font-family: "Source Sans 3", "Segoe UI", sans-serif;
+    background: #faf6f1; color: #1a120b; padding: 36px 44px;
+  }
+  .header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding-bottom: 16px; border-bottom: 2px solid #e8dcc8; margin-bottom: 22px;
+  }
+  .kicker {
+    display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #9f1239; background: #ffe4e6;
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 8px;
+  }
+  h1 {
+    font-family: Fraunces, Georgia, serif;
+    font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;
+  }
+  .sub { font-size: 15px; color: #5c4636; margin-top: 6px; max-width: 980px; }
+  .pill {
+    background: #1a120b; color: #faf6f1; padding: 10px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 700;
+  }
+  .pill span { color: #e8b923; }
+
+  .flow {
+    display: grid;
+    grid-template-columns: 460px 56px 280px 56px 1fr;
+    align-items: stretch; gap: 0; margin-bottom: 18px;
+  }
+  .col-title {
+    font-size: 11.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.09em; color: #5c4636; margin-bottom: 10px;
+  }
+  .input-panel {
+    background: #fffdf9; border: 1.5px solid #e8dcc8; border-top: 6px solid #FF3621;
+    border-radius: 16px; padding: 18px 20px;
+    box-shadow: 0 4px 14px rgba(26,18,11,0.05);
+    display: flex; flex-direction: column; justify-content: space-between; min-height: 560px;
+  }
+  .yaml-box {
+    background: #1a120b; color: #f3ebe0; border-radius: 12px;
+    padding: 14px 16px; font-family: ui-monospace, Menlo, monospace;
+    font-size: 11.4px; line-height: 1.55; margin-bottom: 14px;
+  }
+  .yk { color: #ffb4a6; } .yv { color: #6ee7b7; } .yc { color: #a8a29e; } .yn { color: #e8b923; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip {
+    background: #fff7ed; border: 1px solid #fed7aa; border-radius: 9px; padding: 9px 10px;
+  }
+  .chip strong { display: block; font-size: 12.5px; color: #9a3412; margin-bottom: 2px; }
+  .chip span { font-size: 11.5px; color: #44403c; }
+
+  .arrow-col { display: flex; align-items: center; justify-content: center; }
+
+  .engine {
+    background: linear-gradient(165deg, #2c1810 0%, #1a120b 100%);
+    color: #faf6f1; border-radius: 16px; padding: 22px 18px;
+    border: 2px solid #FF3621; box-shadow: 0 12px 28px rgba(255,54,33,0.14);
+    display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 560px;
+  }
+  .badge {
+    align-self: flex-start; background: rgba(232,185,35,0.16);
+    border: 1px solid rgba(232,185,35,0.45); color: #e8b923;
+    font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 99px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .engine h2 { font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 800; }
+  .engine p { font-size: 13px; color: #e8dcc8; line-height: 1.5; }
+  .engine ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .engine li {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(232,220,200,0.18);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  }
+  .engine code { color: #e8b923; font-family: ui-monospace, monospace; font-size: 11.5px; }
+
+  .outputs { display: flex; flex-direction: column; gap: 11px; min-height: 560px; justify-content: space-between; }
+  .out {
+    background: #fffdf9; border: 1px solid #e8dcc8; border-left: 5px solid #047857;
+    border-radius: 12px; padding: 13px 15px; display: flex; justify-content: space-between;
+    align-items: center; gap: 12px; box-shadow: 0 2px 6px rgba(26,18,11,0.04);
+  }
+  .out.c2 { border-left-color: #FF3621; }
+  .out.c3 { border-left-color: #1e293b; }
+  .out.c4 { border-left-color: #b45309; }
+  .out h3 { font-size: 14.5px; font-weight: 800; margin-bottom: 3px; }
+  .out p { font-size: 12.2px; color: #5c4636; line-height: 1.38; }
+  .tag {
+    font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700;
+    background: #f3ebe0; color: #1a120b; padding: 5px 9px; border-radius: 6px; white-space: nowrap;
+  }
+
+  .why {
+    background: #fff7ed; border: 1.5px solid #fed7aa; border-radius: 14px;
+    padding: 14px 20px; display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: center;
+  }
+  .why-title { font-size: 15px; font-weight: 800; color: #9a3412; }
+  .why-text { font-size: 13.5px; color: #7c2d12; line-height: 1.48; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="kicker">LinkML Mechanics · Not a Runtime Service</div>
+      <h1>LinkML Demystified: A Build-Time Compiler for Meaning</h1>
+      <div class="sub">One plain YAML file becomes four synchronized governed layers — ODCS contracts, Spark Silver expectations, UC comments &amp; PII masks, and Pydantic models. Nothing sits “inside” Spark at runtime.</div>
+    </div>
+    <div class="pill">Source: <span>models/linkml/kowhai_enterprise.yaml</span></div>
+  </div>
+
+  <div class="flow">
+    <div style="display:flex;flex-direction:column;">
+      <div class="col-title">1. Human-readable LinkML (Git)</div>
+      <div class="input-panel">
+        <div class="yaml-box">
+          <span class="yc"># models/linkml/kowhai_enterprise.yaml</span><br/>
+          <span class="yk">slots:</span><br/>
+          &nbsp;&nbsp;<span class="yk">milk_temp_c:</span><br/>
+          &nbsp;&nbsp;&nbsp;&nbsp;<span class="yk">range:</span> <span class="yv">float</span><br/>
+          &nbsp;&nbsp;&nbsp;&nbsp;<span class="yk">minimum_value:</span> <span class="yn">-15.0</span><br/>
+          &nbsp;&nbsp;&nbsp;&nbsp;<span class="yk">maximum_value:</span> <span class="yn">40.0</span><br/>
+          &nbsp;&nbsp;<span class="yk">customer_email:</span><br/>
+          &nbsp;&nbsp;&nbsp;&nbsp;<span class="yk">range:</span> <span class="yv">string</span><br/>
+          &nbsp;&nbsp;&nbsp;&nbsp;<span class="yk">annotations:</span><br/>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="yk">pii:</span> <span class="yn">"true"</span>
+        </div>
+        <div class="chips">
+          <div class="chip"><strong>Physical bounds</strong><span>Probe ranges that quarantine bad sensors</span></div>
+          <div class="chip"><strong>Enums &amp; IDs</strong><span>Store codes, drink categories, tiers</span></div>
+          <div class="chip"><strong>PII annotations</strong><span>Drive Silver-only dynamic masks</span></div>
+          <div class="chip"><strong>Descriptions</strong><span>Become UC column comments</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-col">
+      <svg width="48" height="36" viewBox="0 0 48 36"><line x1="2" y1="18" x2="34" y2="18" stroke="#FF3621" stroke-width="3.5" stroke-linecap="round"/><polygon points="32,9 46,18 32,27" fill="#FF3621"/></svg>
+    </div>
+
+    <div style="display:flex;flex-direction:column;">
+      <div class="col-title">2. Build-time compiler</div>
+      <div class="engine">
+        <span class="badge">kowhai-compile</span>
+        <h2>LinkML SchemaView</h2>
+        <p>Runs in CI / locally. Walks every class, slot, bound, enum, and annotation — then fans out artefacts. Zero Spark cluster dependency.</p>
+        <ul>
+          <li>Resolves imports across kowhai_* YAML modules</li>
+          <li>Emits deterministic, reviewable Git artefacts</li>
+          <li>Zero-drift gate via <code>git diff --exit-code</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="arrow-col">
+      <svg width="48" height="36" viewBox="0 0 48 36"><line x1="2" y1="18" x2="34" y2="18" stroke="#047857" stroke-width="3.5" stroke-linecap="round"/><polygon points="32,9 46,18 32,27" fill="#047857"/></svg>
+    </div>
+
+    <div style="display:flex;flex-direction:column;">
+      <div class="col-title">3. Four synchronized outputs</div>
+      <div class="outputs">
+        <div class="out">
+          <div>
+            <h3>1. ODCS v3.1.0 Data Contracts</h3>
+            <p>Physical schemas + quality rules for pure-Spark contract audits.</p>
+          </div>
+          <span class="tag">contracts/odcs/*.yaml</span>
+        </div>
+        <div class="out c2">
+          <div>
+            <h3>2. Spark Silver Expectations</h3>
+            <p>Predicates for <code>@dp.expect_all_or_drop</code> and quarantine routing.</p>
+          </div>
+          <span class="tag">ldp_expectations.json</span>
+        </div>
+        <div class="out c3">
+          <div>
+            <h3>3. UC Comments &amp; Silver PII Masks</h3>
+            <p>Table/column comments + <code>mask_pii_email</code> on curated Silver only.</p>
+          </div>
+          <span class="tag">uc_governance.sql</span>
+        </div>
+        <div class="out c4">
+          <div>
+            <h3>4. Pydantic v2 Models</h3>
+            <p>Typed validators for generators, APIs, and unit tests.</p>
+          </div>
+          <span class="tag">generated/pydantic/</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="why">
+    <div class="why-title">The aha!</div>
+    <div class="why-text">
+      Change <strong>one YAML line</strong> (tighten <code>milk_temp_c</code>, flip a PII flag) and re-run <code>kowhai-compile</code> —
+      ODCS, Spark expectations, UC masks, and Pydantic update in lockstep.
+      LinkML is the compiler for business meaning — <strong>not</strong> a service humming next to your lakehouse.
+    </div>
+  </div>
+</body>
+</html>

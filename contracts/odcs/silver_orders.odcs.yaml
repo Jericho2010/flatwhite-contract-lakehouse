@@ -1,0 +1,255 @@
+apiVersion: v3.1.0
+kind: DataContract
+id: kowhai-silver-orders
+name: Kōwhai Silver POS Orders
+version: 1.0.0
+status: active
+domain: kowhai-coffee
+dataProduct: flat-white-lakehouse
+tenant: kowhai-coffee-co
+description:
+  purpose: Governed café POS order lines curated in Silver; every row passes the LinkML store code, menu
+    category, price and status rules.
+  usage: Auto-compiled from models/linkml/kowhai_enterprise.yaml by kowhai-compile; do not edit by hand.
+    Verified on Databricks by kowhai-verify-contracts.
+tags:
+- kowhai
+- linkml
+- silver_coffee
+servers:
+- server: databricks_workspace
+  type: databricks
+  description: Databricks Unity Catalog (Serverless).
+  catalog: workspace
+  schema: silver_coffee
+team:
+  name: Kōwhai Data Platform
+  members:
+  - username: kowhai-data-platform
+    name: Kōwhai Data Platform Engineering
+    role: owner
+slaProperties:
+- property: latency
+  value: 15
+  unit: minutes
+  description: Maximum end-to-end freshness from landing to this table.
+schema:
+- name: silver_orders
+  physicalName: silver_orders
+  physicalType: table
+  description: One POS order line from a Kōwhai café till, curated into silver_coffee.silver_orders.
+  properties:
+  - name: order_id
+    logicalType: string
+    physicalType: STRING
+    description: Unique POS order line identifier.
+    required: true
+    classification: internal
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+  - name: store_id
+    logicalType: string
+    physicalType: STRING
+    description: Store code where the order was rung up (KC-<city>-<nn>).
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      pattern: ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$
+  - name: member_id
+    logicalType: string
+    physicalType: STRING
+    description: Kōwhai Rewards member identifier when the customer scanned their card.
+    required: false
+    classification: internal
+  - name: ordered_at
+    logicalType: timestamp
+    physicalType: TIMESTAMP
+    description: UTC timestamp the order was placed at the till.
+    required: true
+    classification: internal
+  - name: drink_category
+    logicalType: string
+    physicalType: STRING
+    description: Menu category of the item ordered.
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      pattern: ^(HOT_ESPRESSO|ICED_COFFEE|TEA_MATCHA|BAKERY)$
+  - name: item_name
+    logicalType: string
+    physicalType: STRING
+    description: Menu item name, e.g. Flat White or Iced Long Black.
+    required: true
+    classification: internal
+  - name: quantity
+    logicalType: integer
+    physicalType: BIGINT
+    description: Number of units ordered on this line (1 to 50).
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      minimum: 1
+      maximum: 50
+  - name: unit_price_nzd
+    logicalType: number
+    physicalType: DOUBLE
+    description: Unit price in New Zealand dollars (1.00 to 50.00).
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      minimum: 1.0
+      maximum: 50.0
+  - name: order_total_nzd
+    logicalType: number
+    physicalType: DOUBLE
+    description: Line total in New Zealand dollars (0.00 to 500.00).
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      minimum: 0.0
+      maximum: 500.0
+  - name: order_status
+    logicalType: string
+    physicalType: STRING
+    description: Settlement status of the order (PAID, REFUNDED or VOIDED).
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      pattern: ^(PAID|REFUNDED|VOIDED)$
+  quality:
+  - name: silver_orders_order_id_not_null
+    type: sql
+    description: order_id must not be NULL on silver_coffee.silver_orders.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (order_id IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_store_id_not_null
+    type: sql
+    description: store_id must not be NULL on silver_coffee.silver_orders.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (store_id IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_store_id_pattern
+    type: sql
+    description: store_id must match regex ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$')
+    mustBe: 0
+    severity: error
+  - name: silver_orders_ordered_at_not_null
+    type: sql
+    description: ordered_at must not be NULL on silver_coffee.silver_orders.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (ordered_at IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_drink_category_not_null
+    type: sql
+    description: drink_category must not be NULL on silver_coffee.silver_orders.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (drink_category IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_drink_category_enum_values
+    type: sql
+    description: 'drink_category must be one of DrinkCategory: HOT_ESPRESSO, ICED_COFFEE, TEA_MATCHA,
+      BAKERY.'
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (drink_category IN ('HOT_ESPRESSO', 'ICED_COFFEE',
+      'TEA_MATCHA', 'BAKERY'))
+    mustBe: 0
+    severity: error
+  - name: silver_orders_item_name_not_null
+    type: sql
+    description: item_name must not be NULL on silver_coffee.silver_orders.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (item_name IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_quantity_not_null
+    type: sql
+    description: quantity must not be NULL on silver_coffee.silver_orders.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (quantity IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_quantity_min_bound
+    type: sql
+    description: quantity must be >= 1.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (quantity >= 1)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_quantity_max_bound
+    type: sql
+    description: quantity must be <= 50.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (quantity <= 50)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_unit_price_nzd_not_null
+    type: sql
+    description: unit_price_nzd must not be NULL on silver_coffee.silver_orders.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (unit_price_nzd IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_unit_price_nzd_min_bound
+    type: sql
+    description: unit_price_nzd must be >= 1.0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (unit_price_nzd >= 1.0)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_unit_price_nzd_max_bound
+    type: sql
+    description: unit_price_nzd must be <= 50.0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (unit_price_nzd <= 50.0)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_order_total_nzd_not_null
+    type: sql
+    description: order_total_nzd must not be NULL on silver_coffee.silver_orders.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (order_total_nzd IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_order_total_nzd_min_bound
+    type: sql
+    description: order_total_nzd must be >= 0.0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (order_total_nzd >= 0.0)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_order_total_nzd_max_bound
+    type: sql
+    description: order_total_nzd must be <= 500.0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (order_total_nzd <= 500.0)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_order_status_not_null
+    type: sql
+    description: order_status must not be NULL on silver_coffee.silver_orders.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (order_status IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_orders_order_status_enum_values
+    type: sql
+    description: 'order_status must be one of OrderStatus: PAID, REFUNDED, VOIDED.'
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (order_status IN ('PAID', 'REFUNDED', 'VOIDED'))
+    mustBe: 0
+    severity: error
+  - name: silver_orders_primary_key_unique
+    type: sql
+    description: Primary key (order_id) must be unique.
+    dimension: uniqueness
+    query: SELECT COUNT(*) - COUNT(DISTINCT order_id) FROM silver_orders
+    mustBe: 0
+    severity: error

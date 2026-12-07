@@ -1,0 +1,55 @@
+resources:
+  jobs:
+    kowhai_e2e_orchestrator:
+      name: kowhai_e2e_orchestrator
+      # ZERO DuckDB anywhere — pure Spark + Serverless environments only.
+      environments:
+        - environment_key: kowhai_serverless_env
+          spec:
+            environment_version: "2"
+            dependencies:
+              - pyyaml
+              - pydantic>=2.0
+              - ../dist/*.whl
+        - environment_key: kowhai_contract_verify_env
+          spec:
+            environment_version: "2"
+            dependencies:
+              - pyyaml
+              - pydantic>=2.0
+              - jsonschema
+              - ../dist/*.whl
+      tasks:
+        - task_key: bootstrap_and_ingest
+          environment_key: kowhai_serverless_env
+          notebook_task:
+            notebook_path: ../notebooks/02_bootstrap_and_ingest.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: run_coffee_medallion_pipeline
+          depends_on:
+            - task_key: bootstrap_and_ingest
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.kowhai_coffee_medallion.id}
+
+        - task_key: apply_uc_governance_and_metrics
+          depends_on:
+            - task_key: run_coffee_medallion_pipeline
+          environment_key: kowhai_serverless_env
+          notebook_task:
+            notebook_path: ../notebooks/03_apply_uc_governance_and_metrics.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: verify_odcs_contracts_wheel
+          depends_on:
+            - task_key: apply_uc_governance_and_metrics
+          environment_key: kowhai_contract_verify_env
+          python_wheel_task:
+            # pyproject name="kowhai-contract-lakehouse" → pip-normalized kowhai_contract_lakehouse
+            package_name: kowhai_contract_lakehouse
+            entry_point: kowhai-verify-contracts
+            parameters:
+              - "--catalog"
+              - ${var.catalog}

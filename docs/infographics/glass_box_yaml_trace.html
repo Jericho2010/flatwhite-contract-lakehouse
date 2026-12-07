@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Glass-Box Traceability — milk_temp_c &amp; customer_email</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Source+Sans+3:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 900px; overflow: hidden;
+    font-family: "Source Sans 3", "Segoe UI", sans-serif;
+    background: #1a120b; color: #faf6f1; padding: 32px 40px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 1.5px solid rgba(232,220,200,0.22); padding-bottom: 14px;
+  }
+  .kicker {
+    display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.12em;
+    text-transform: uppercase; color: #e8b923;
+    background: rgba(232,185,35,0.12); border: 1px solid rgba(232,185,35,0.4);
+    padding: 4px 12px; border-radius: 99px; margin-bottom: 8px;
+  }
+  h1 {
+    font-family: Fraunces, Georgia, serif;
+    font-size: 28px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; color: #fffdf9;
+  }
+  .sub { font-size: 14.5px; color: #c4b5a0; margin-top: 5px; max-width: 980px; }
+  .pill {
+    background: rgba(255,54,33,0.14); border: 1px solid rgba(255,107,74,0.45);
+    color: #ffb4a6; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+  }
+
+  .tracks { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 16px; margin: 18px 0; }
+
+  .trace {
+    background: rgba(44,24,16,0.9); border-radius: 18px; padding: 16px 18px;
+    border: 1.5px solid rgba(255,107,74,0.4);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .trace.pii { border-color: rgba(232,185,35,0.45); }
+  .trace-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+  .t-badge {
+    font-size: 11.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 4px 12px; border-radius: 99px; white-space: nowrap;
+    background: rgba(255,54,33,0.18); color: #FF6B4A; border: 1px solid rgba(255,107,74,0.45);
+  }
+  .trace.pii .t-badge {
+    background: rgba(232,185,35,0.16); color: #e8b923; border-color: rgba(232,185,35,0.45);
+  }
+  .yaml-source {
+    flex: 1; background: #0c0907; border: 1.5px solid #FF6B4A; border-radius: 10px;
+    padding: 10px 14px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .trace.pii .yaml-source { border-color: #e8b923; }
+  .yaml-file { font-size: 11px; color: #a8a29e; }
+  .yk { color: #ffb4a6; font-weight: 700; }
+  .yv { color: #6ee7b7; font-weight: 700; }
+  .yn { color: #e8b923; font-weight: 700; }
+
+  .chain {
+    display: grid;
+    grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr 22px 1fr;
+    align-items: stretch; gap: 6px;
+  }
+  .node {
+    background: rgba(15,23,42,0.55); border: 1px solid rgba(232,220,200,0.18);
+    border-radius: 10px; padding: 10px 11px; min-height: 92px;
+  }
+  .node .lbl {
+    font-size: 10.5px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #e8b923; margin-bottom: 5px;
+  }
+  .node p { font-size: 12.2px; color: #f3ebe0; line-height: 1.35; }
+  .node code { color: #FF6B4A; font-family: ui-monospace, monospace; font-size: 11px; }
+  .arr {
+    display: flex; align-items: center; justify-content: center;
+    color: #FF6B4A; font-size: 18px; font-weight: 900;
+  }
+  .trace.pii .arr { color: #e8b923; }
+
+  .footer {
+    background: rgba(250,246,241,0.06); border: 1px solid rgba(232,220,200,0.18);
+    border-radius: 12px; padding: 12px 16px; font-size: 13.5px; color: #e8dcc8; line-height: 1.4;
+  }
+  .footer strong { color: #fffdf9; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="kicker">Glass-Box Traceability · Git YAML → Genie</div>
+      <h1>Follow Two Real LinkML Fields From Git YAML to Genie</h1>
+      <div class="sub">Trace <code>milk_temp_c</code> (−15…+40°C) and <code>customer_email</code> (pii: true) across ODCS, Spark expectations, Silver masks, Gold alerts, and the Barista Cockpit.</div>
+    </div>
+    <div class="pill">One YAML line → five governed surfaces</div>
+  </div>
+
+  <div class="tracks">
+    <div class="trace">
+      <div class="trace-head">
+        <span class="t-badge">Physical probe · milk_temp_c</span>
+        <div class="yaml-source">
+          <div><span class="yk">milk_temp_c:</span> { <span class="yk">minimum_value:</span> <span class="yn">-15.0</span>, <span class="yk">maximum_value:</span> <span class="yn">40.0</span> }</div>
+          <div class="yaml-file">models/linkml/kowhai_enterprise.yaml</div>
+        </div>
+      </div>
+      <div class="chain">
+        <div class="node"><div class="lbl">1 · LinkML</div><p>Slot carries physical bounds next to the business description.</p></div>
+        <div class="arr">→</div>
+        <div class="node"><div class="lbl">2 · ODCS</div><p>Quality rule: <code>milk_temp_c BETWEEN -15 AND 40</code> in the fridge contract.</p></div>
+        <div class="arr">→</div>
+        <div class="node"><div class="lbl">3 · Spark Silver</div><p><code>@dp.expect_all_or_drop</code> routes −99.9°C to quarantine.</p></div>
+        <div class="arr">→</div>
+        <div class="node"><div class="lbl">4 · Gold</div><p>Valid 9.4°C still raises <code>COLD_CHAIN_ALERT</code> (&gt; 5.0°C).</p></div>
+        <div class="arr">→</div>
+        <div class="node"><div class="lbl">5 · Genie / App</div><p>Metric View + Barista Cockpit surface fridge health KPIs.</p></div>
+      </div>
+    </div>
+
+    <div class="trace pii">
+      <div class="trace-head">
+        <span class="t-badge">PII · customer_email</span>
+        <div class="yaml-source">
+          <div><span class="yk">customer_email:</span> { <span class="yk">annotations:</span> { <span class="yk">pii:</span> <span class="yn">"true"</span> } }</div>
+          <div class="yaml-file">models/linkml/kowhai_loyalty_weather.yaml</div>
+        </div>
+      </div>
+      <div class="chain">
+        <div class="node"><div class="lbl">1 · LinkML</div><p>PII annotation lives beside the slot — no separate spreadsheet.</p></div>
+        <div class="arr">→</div>
+        <div class="node"><div class="lbl">2 · ODCS</div><p>Contract tags the column as confidential / direct identifier.</p></div>
+        <div class="arr">→</div>
+        <div class="node"><div class="lbl">3 · Silver Mask</div><p><code>mask_pii_email</code> dynamic mask — Bronze stays raw on purpose.</p></div>
+        <div class="arr">→</div>
+        <div class="node"><div class="lbl">4 · UC Comments</div><p>Column COMMENT + governance SQL from <code>uc_governance.sql</code>.</p></div>
+        <div class="arr">→</div>
+        <div class="node"><div class="lbl">5 · Genie / App</div><p>Analysts query masked Silver; triage app respects the same policy.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <strong>Glass box, not black box:</strong> every quarantine row, Gold alert, Metric View measure, and Genie answer can be walked back to a specific slot in Git.
+    Change the YAML, re-run <code>kowhai-compile</code>, and the whole chain updates — no hand-wired drift between contracts and pipelines.
+  </div>
+</body>
+</html>

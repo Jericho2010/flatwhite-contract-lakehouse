@@ -1,0 +1,17 @@
+resources:
+  pipelines:
+    kowhai_coffee_medallion:
+      name: kowhai_coffee_medallion
+      catalog: ${var.catalog}
+      schema: silver_coffee
+      serverless: true
+      channel: CURRENT
+      configuration:
+        kowhai.catalog: ${var.catalog}
+      libraries:
+        - file:
+            path: ../src/pipelines/coffee_medallion/bronze_ingestion.py
+        - file:
+            path: ../src/pipelines/coffee_medallion/silver_governed.py
+        - file:
+            path: ../src/pipelines/coffee_medallion/gold_marts.py

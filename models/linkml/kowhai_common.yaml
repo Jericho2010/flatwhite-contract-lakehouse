@@ -1,0 +1,54 @@
+id: https://kowhaicoffee.example/linkml/common
+name: kowhai_common
+title: Kōwhai Coffee Co. Common Types and Enumerations
+description: >-
+  Shared identifiers, enumerations and conventions reused by every Kōwhai Coffee Co.
+  domain schema (POS, IoT, loyalty, weather and Gold marts).
+version: 1.0.0
+license: MIT
+prefixes:
+  kowhai: https://kowhaicoffee.example/linkml/
+  linkml: https://w3id.org/linkml/
+default_prefix: kowhai
+default_range: string
+imports:
+  - linkml:types
+
+types:
+  StoreId:
+    typeof: string
+    pattern: '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'
+    description: >-
+      Kōwhai store code: KC-<city>-<nn> where city is AKL (Auckland), WLG (Wellington),
+      CHC (Christchurch) or ZQN (Queenstown).
+
+enums:
+  DrinkCategory:
+    description: Menu category used for POS reporting and weather-elasticity analysis.
+    permissible_values:
+      HOT_ESPRESSO:
+        description: Espresso-based hot drinks (flat white, long black, latte, cappuccino).
+      ICED_COFFEE:
+        description: Iced and cold-brew coffee drinks.
+      TEA_MATCHA:
+        description: Teas, chai and matcha drinks.
+      BAKERY:
+        description: Cabinet food and bakery items.
+  OrderStatus:
+    description: Final settlement status of a POS order.
+    permissible_values:
+      PAID:
+        description: Order settled successfully.
+      REFUNDED:
+        description: Order paid then refunded to the customer.
+      VOIDED:
+        description: Order voided at the till before settlement.
+  LoyaltyTier:
+    description: Kōwhai Rewards membership tier.
+    permissible_values:
+      BRONZE:
+        description: Entry tier.
+      SILVER:
+        description: Mid tier (regulars).
+      GOLD:
+        description: Top tier (daily flat white devotees).

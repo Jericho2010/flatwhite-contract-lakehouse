@@ -1,0 +1,9 @@
+resources:
+  genie_spaces:
+    kowhai_coffee_genie:
+      title: "Kōwhai Coffee Contract & Barista Genie"
+      description: >-
+        Natural-language BI Genie for Kōwhai Coffee Co. — cafe KPIs, fridge health,
+        weather×sales marts, cold-chain alerts, and Silver quarantine tables.
+      warehouse_id: ${var.warehouse_id}
+      file_path: ../src/genie/kowhai_coffee_genie.geniespace.json

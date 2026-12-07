@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kowhai_lakehouse", "src/pipelines"]
+
+# Ship the compiled contracts and expectations inside the wheel so Serverless jobs
+# work even when the bundle's workspace files are not on the path.
+[tool.hatch.build.targets.wheel.force-include]
+"contracts/odcs" = "kowhai_lakehouse/_contracts/odcs"
+"generated/ldp_expectations.json" = "pipelines/coffee_medallion/ldp_expectations.json"
+
+[project]
+name = "kowhai-contract-lakehouse"
+version = "0.1.0"
+description = "The Flat White Lakehouse: Kōwhai Coffee Co. LinkML + ODCS contract-driven Databricks lakehouse"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "linkml",
+    "linkml-runtime",
+    "pydantic>=2.0",
+    "pyyaml",
+    "fastapi",
+    "uvicorn",
+    "databricks-sdk",
+    "open-data-contract-standard",
+    "jsonschema",
+]
+
+[project.scripts]
+kowhai-compile = "kowhai_lakehouse.compiler:main"
+kowhai-ingest = "kowhai_lakehouse.ingestion:main"
+kowhai-verify-contracts = "kowhai_lakehouse.contract_verifier:main"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "httpx",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["generated"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Databricks notebooks: spark/dbutils/display are injected globals, imports follow widgets.
+"notebooks/**" = ["F821", "E402", "E501"]

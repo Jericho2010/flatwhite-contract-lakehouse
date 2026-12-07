@@ -1,0 +1,20 @@
+resources:
+  apps:
+    kowhai_barista_cockpit:
+      name: kowhai-barista-cockpit
+      description: >-
+        Kōwhai Barista Cockpit — Metric Views, Silver quarantine triage write-back,
+        cold-chain alerts, and Genie-assisted cafe ops.
+      source_code_path: ../apps/barista-cockpit
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+      env:
+        - name: KOWHAI_CATALOG
+          value: ${var.catalog}
+        - name: DATABRICKS_WAREHOUSE_ID
+          value: ${var.warehouse_id}
+        - name: GENIE_SPACE_ID
+          value: ${resources.genie_spaces.kowhai_coffee_genie.id}

@@ -1,0 +1,109 @@
+id: https://kowhaicoffee.example/linkml/loyalty_weather
+name: kowhai_loyalty_weather
+title: Kōwhai Coffee Co. Loyalty Members and Weather Observations
+description: Kōwhai Rewards CDC member records (with PII) and hourly store weather observations.
+version: 1.0.0
+license: MIT
+prefixes:
+  kowhai: https://kowhaicoffee.example/linkml/
+  linkml: https://w3id.org/linkml/
+default_prefix: kowhai
+default_range: string
+imports:
+  - linkml:types
+  - kowhai_common
+
+classes:
+  WeatherObservation:
+    description: >-
+      Hourly weather observation for a store's city, curated into
+      silver_coffee.silver_weather_hourly.
+    annotations:
+      table: silver_coffee.silver_weather_hourly
+    attributes:
+      observation_id:
+        identifier: true
+        required: true
+        range: string
+        description: Unique hourly weather observation identifier.
+      store_id:
+        required: true
+        range: string
+        pattern: '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'
+        description: Store code the observation applies to (KC-<city>-<nn>).
+      city:
+        required: true
+        range: string
+        description: City name of the store (Auckland, Wellington, Christchurch, Queenstown).
+      observed_at:
+        required: true
+        range: datetime
+        description: UTC timestamp at the start of the observed hour.
+      temperature_c:
+        required: true
+        range: float
+        minimum_value: -20.0
+        maximum_value: 50.0
+        description: Air temperature in degrees Celsius (-20C to +50C).
+      precipitation_mm:
+        required: true
+        range: float
+        minimum_value: 0.0
+        maximum_value: 300.0
+        description: Hourly precipitation in millimetres (0 to 300).
+      weather_code:
+        required: true
+        range: integer
+        minimum_value: 0
+        maximum_value: 99
+        description: WMO weather interpretation code (0 to 99).
+      source_system:
+        required: true
+        range: string
+        description: Upstream weather feed that produced the observation.
+
+  LoyaltyMember:
+    description: >-
+      Kōwhai Rewards loyalty member, reconciled from CDC into
+      silver_coffee.silver_loyalty_members (SCD1) and silver_loyalty_members_history (SCD2).
+    annotations:
+      table: silver_coffee.silver_loyalty_members
+    attributes:
+      member_id:
+        identifier: true
+        required: true
+        range: string
+        pattern: '^MEM-[0-9]{4}$'
+        description: Kōwhai Rewards member identifier (MEM-<nnnn>).
+      home_store_id:
+        required: true
+        range: string
+        pattern: '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'
+        description: Member's home store code (KC-<city>-<nn>).
+      full_name:
+        required: true
+        range: string
+        description: Member's full name.
+      customer_email:
+        required: true
+        range: string
+        pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+        description: Member contact email address (PII, masked in Unity Catalog).
+        annotations:
+          pii: "true"
+          pii_category: email
+          classification: confidential
+      tier:
+        required: true
+        range: LoyaltyTier
+        description: Kōwhai Rewards tier (BRONZE, SILVER or GOLD).
+      points_balance:
+        required: true
+        range: integer
+        minimum_value: 0
+        maximum_value: 100000
+        description: Current redeemable points balance (0 to 100000).
+      sequence_ts:
+        required: true
+        range: datetime
+        description: CDC sequence timestamp used to order member changes.

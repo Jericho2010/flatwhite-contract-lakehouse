@@ -1,0 +1,113 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "01f10000000000000000000000000001",
+        "question": [
+          "What were yesterday's flat white and iced coffee sales by Kōwhai cafe, and how did Auckland's temperature compare?"
+        ]
+      },
+      {
+        "id": "01f10000000000000000000000000002",
+        "question": [
+          "Which fridges are in cold-chain alert right now, and what was the milk temperature and door-open seconds?"
+        ]
+      },
+      {
+        "id": "01f10000000000000000000000000003",
+        "question": [
+          "How many POS orders and fridge readings are sitting in Silver quarantine, and which poison-pill IDs are there?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "workspace.gold_coffee.gold_daily_store_weather_sales"
+      },
+      {
+        "identifier": "workspace.gold_coffee.gold_fridge_cold_chain_alerts"
+      },
+      {
+        "identifier": "workspace.silver_coffee.quarantine_orders"
+      },
+      {
+        "identifier": "workspace.silver_coffee.quarantine_fridge_telemetry"
+      }
+    ],
+    "metric_views": [
+      {
+        "identifier": "workspace.gold_coffee.mv_daily_cafe_kpis"
+      },
+      {
+        "identifier": "workspace.gold_coffee.mv_fridge_health_kpis"
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "01f10000000000000000000000000010",
+        "content": [
+          "Always query mv_daily_cafe_kpis using MEASURE(...) for cafe revenue, order counts, and iced-coffee share, and mv_fridge_health_kpis using MEASURE(...) for mean milk temperature, cold-chain alert rate, and door-open seconds. Join gold_daily_store_weather_sales on store_id + sales_date when correlating warmer Open-Meteo hours with iced coffee demand. Treat quarantine_orders and quarantine_fridge_telemetry as LinkML contract failures (e.g. ORD-BAD-*, FRG-BAD-001 at -99.9C) — never average quarantined probe values into fridge health KPIs. FRG-ALERT-001 at +9.4C is valid Silver data that correctly raises a Gold COLD_CHAIN_ALERT above 5.0C."
+        ]
+      }
+    ],
+    "sql_snippets": {
+      "filters": [
+        {
+          "id": "01f10000000000000000000000000020",
+          "sql": [
+            "store_id IN ('KC-AKL-01', 'KC-WLG-01', 'KC-CHC-01', 'KC-ZQN-01')"
+          ],
+          "display_name": "Kōwhai Cafes",
+          "synonyms": [
+            "all cafes",
+            "NZ stores",
+            "Kowhai stores"
+          ]
+        }
+      ],
+      "expressions": [
+        {
+          "id": "01f10000000000000000000000000030",
+          "sql": [
+            "DATE_TRUNC('DAY', sales_date)"
+          ],
+          "display_name": "Sales Day",
+          "alias": "sales_day"
+        }
+      ],
+      "measures": [
+        {
+          "id": "01f10000000000000000000000000040",
+          "sql": [
+            "MEASURE(mv_daily_cafe_kpis.gross_revenue_nzd)"
+          ],
+          "display_name": "Gross Revenue NZD",
+          "alias": "gross_revenue_nzd",
+          "synonyms": [
+            "sales",
+            "revenue",
+            "takings"
+          ]
+        },
+        {
+          "id": "01f10000000000000000000000000041",
+          "sql": [
+            "MEASURE(mv_fridge_health_kpis.cold_chain_alert_rate_pct)"
+          ],
+          "display_name": "Cold-Chain Alert Rate %",
+          "alias": "cold_chain_alert_rate_pct",
+          "synonyms": [
+            "fridge alert rate",
+            "milk temp alerts",
+            "cold chain failure rate"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,206 @@
+apiVersion: v3.1.0
+kind: DataContract
+id: kowhai-gold-daily-store-weather-sales
+name: Kōwhai Gold Daily Store Weather Sales
+version: 1.0.0
+status: active
+domain: kowhai-coffee
+dataProduct: flat-white-lakehouse
+tenant: kowhai-coffee-co
+description:
+  purpose: Curated Gold daily store sales joined with that day's weather; consumed by Metric Views, Genie
+    and the café ops app.
+  usage: Auto-compiled from models/linkml/kowhai_enterprise.yaml by kowhai-compile; do not edit by hand.
+    Verified on Databricks by kowhai-verify-contracts.
+tags:
+- kowhai
+- linkml
+- gold_coffee
+servers:
+- server: databricks_workspace
+  type: databricks
+  description: Databricks Unity Catalog (Serverless).
+  catalog: workspace
+  schema: gold_coffee
+team:
+  name: Kōwhai Data Platform
+  members:
+  - username: kowhai-data-platform
+    name: Kōwhai Data Platform Engineering
+    role: owner
+slaProperties:
+- property: latency
+  value: 60
+  unit: minutes
+  description: Maximum end-to-end freshness from landing to this table.
+schema:
+- name: gold_daily_store_weather_sales
+  physicalName: gold_daily_store_weather_sales
+  physicalType: materialized-view
+  description: Gold daily store sales joined with that day's weather, curated into gold_coffee.gold_daily_store_weather_sales.
+  properties:
+  - name: sales_date
+    logicalType: date
+    physicalType: DATE
+    description: Calendar sales date (UTC).
+    required: true
+    classification: internal
+    primaryKey: true
+    primaryKeyPosition: 1
+  - name: store_id
+    logicalType: string
+    physicalType: STRING
+    description: Store code (KC-<city>-<nn>).
+    required: true
+    classification: internal
+    primaryKey: true
+    primaryKeyPosition: 2
+    logicalTypeOptions:
+      pattern: ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$
+  - name: city
+    logicalType: string
+    physicalType: STRING
+    description: City name of the store.
+    required: true
+    classification: internal
+  - name: avg_temp_c
+    logicalType: number
+    physicalType: DOUBLE
+    description: Average hourly air temperature in degrees Celsius for the day.
+    required: false
+    classification: internal
+  - name: total_precip_mm
+    logicalType: number
+    physicalType: DOUBLE
+    description: Total precipitation in millimetres for the day.
+    required: false
+    classification: internal
+  - name: paid_order_count
+    logicalType: integer
+    physicalType: BIGINT
+    description: Number of PAID order lines.
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      minimum: 0
+  - name: voided_or_refunded_count
+    logicalType: integer
+    physicalType: BIGINT
+    description: Number of VOIDED or REFUNDED order lines.
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      minimum: 0
+  - name: net_revenue_nzd
+    logicalType: number
+    physicalType: DOUBLE
+    description: Net revenue in NZD from PAID order lines.
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      minimum: 0.0
+  - name: iced_drink_share_pct
+    logicalType: number
+    physicalType: DOUBLE
+    description: Percentage of PAID units that were ICED_COFFEE (0 to 100).
+    required: false
+    classification: internal
+    logicalTypeOptions:
+      minimum: 0.0
+      maximum: 100.0
+  quality:
+  - name: gold_daily_store_weather_sales_sales_date_not_null
+    type: sql
+    description: sales_date must not be NULL on gold_coffee.gold_daily_store_weather_sales.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (sales_date IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_store_id_not_null
+    type: sql
+    description: store_id must not be NULL on gold_coffee.gold_daily_store_weather_sales.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (store_id IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_store_id_pattern
+    type: sql
+    description: store_id must match regex ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$')
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_city_not_null
+    type: sql
+    description: city must not be NULL on gold_coffee.gold_daily_store_weather_sales.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (city IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_paid_order_count_not_null
+    type: sql
+    description: paid_order_count must not be NULL on gold_coffee.gold_daily_store_weather_sales.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (paid_order_count IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_paid_order_count_min_bound
+    type: sql
+    description: paid_order_count must be >= 0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (paid_order_count >= 0)
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_voided_or_refunded_count_not_null
+    type: sql
+    description: voided_or_refunded_count must not be NULL on gold_coffee.gold_daily_store_weather_sales.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (voided_or_refunded_count IS
+      NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_voided_or_refunded_count_min_bound
+    type: sql
+    description: voided_or_refunded_count must be >= 0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (voided_or_refunded_count >=
+      0)
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_net_revenue_nzd_not_null
+    type: sql
+    description: net_revenue_nzd must not be NULL on gold_coffee.gold_daily_store_weather_sales.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (net_revenue_nzd IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_net_revenue_nzd_min_bound
+    type: sql
+    description: net_revenue_nzd must be >= 0.0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT (net_revenue_nzd >= 0.0)
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_iced_drink_share_pct_min_bound
+    type: sql
+    description: iced_drink_share_pct must be >= 0.0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT ((iced_drink_share_pct IS NULL
+      OR iced_drink_share_pct >= 0.0))
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_iced_drink_share_pct_max_bound
+    type: sql
+    description: iced_drink_share_pct must be <= 100.0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM gold_daily_store_weather_sales WHERE NOT ((iced_drink_share_pct IS NULL
+      OR iced_drink_share_pct <= 100.0))
+    mustBe: 0
+    severity: error
+  - name: gold_daily_store_weather_sales_primary_key_unique
+    type: sql
+    description: Primary key (sales_date, store_id) must be unique.
+    dimension: uniqueness
+    query: SELECT COUNT(*) - COUNT(DISTINCT sales_date, store_id) FROM gold_daily_store_weather_sales
+    mustBe: 0
+    severity: error

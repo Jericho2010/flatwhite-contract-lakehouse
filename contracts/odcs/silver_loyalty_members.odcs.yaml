@@ -1,0 +1,203 @@
+apiVersion: v3.1.0
+kind: DataContract
+id: kowhai-silver-loyalty-members
+name: Kōwhai Silver Loyalty Members (SCD1, PII masked)
+version: 1.0.0
+status: active
+domain: kowhai-coffee
+dataProduct: flat-white-lakehouse
+tenant: kowhai-coffee-co
+description:
+  purpose: Current-state Kōwhai Rewards members reconciled from CDC with AUTO CDC (SCD1); customer_email
+    is PII and masked by a Unity Catalog column mask.
+  usage: Auto-compiled from models/linkml/kowhai_enterprise.yaml by kowhai-compile; do not edit by hand.
+    Verified on Databricks by kowhai-verify-contracts.
+tags:
+- kowhai
+- linkml
+- silver_coffee
+servers:
+- server: databricks_workspace
+  type: databricks
+  description: Databricks Unity Catalog (Serverless).
+  catalog: workspace
+  schema: silver_coffee
+team:
+  name: Kōwhai Data Platform
+  members:
+  - username: kowhai-data-platform
+    name: Kōwhai Data Platform Engineering
+    role: owner
+slaProperties:
+- property: latency
+  value: 30
+  unit: minutes
+  description: Maximum end-to-end freshness from landing to this table.
+schema:
+- name: silver_loyalty_members
+  physicalName: silver_loyalty_members
+  physicalType: table
+  description: Kōwhai Rewards loyalty member, reconciled from CDC into silver_coffee.silver_loyalty_members
+    (SCD1) and silver_loyalty_members_history (SCD2).
+  properties:
+  - name: member_id
+    logicalType: string
+    physicalType: STRING
+    description: Kōwhai Rewards member identifier (MEM-<nnnn>).
+    required: true
+    classification: internal
+    primaryKey: true
+    primaryKeyPosition: 1
+    unique: true
+    logicalTypeOptions:
+      pattern: ^MEM-[0-9]{4}$
+  - name: home_store_id
+    logicalType: string
+    physicalType: STRING
+    description: Member's home store code (KC-<city>-<nn>).
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      pattern: ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$
+  - name: full_name
+    logicalType: string
+    physicalType: STRING
+    description: Member's full name.
+    required: true
+    classification: internal
+  - name: customer_email
+    logicalType: string
+    physicalType: STRING
+    description: Member contact email address (PII, masked in Unity Catalog).
+    required: true
+    classification: confidential
+    logicalTypeOptions:
+      pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+    tags:
+    - pii
+    - pii_category:email
+    customProperties:
+    - property: columnMask
+      value: governance_coffee.mask_pii_email
+  - name: tier
+    logicalType: string
+    physicalType: STRING
+    description: Kōwhai Rewards tier (BRONZE, SILVER or GOLD).
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      pattern: ^(BRONZE|SILVER|GOLD)$
+  - name: points_balance
+    logicalType: integer
+    physicalType: BIGINT
+    description: Current redeemable points balance (0 to 100000).
+    required: true
+    classification: internal
+    logicalTypeOptions:
+      minimum: 0
+      maximum: 100000
+  - name: sequence_ts
+    logicalType: timestamp
+    physicalType: TIMESTAMP
+    description: CDC sequence timestamp used to order member changes.
+    required: true
+    classification: internal
+  quality:
+  - name: silver_loyalty_members_member_id_not_null
+    type: sql
+    description: member_id must not be NULL on silver_coffee.silver_loyalty_members.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (member_id IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_member_id_pattern
+    type: sql
+    description: member_id must match regex ^MEM-[0-9]{4}$.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (member_id RLIKE '^MEM-[0-9]{4}$')
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_home_store_id_not_null
+    type: sql
+    description: home_store_id must not be NULL on silver_coffee.silver_loyalty_members.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (home_store_id IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_home_store_id_pattern
+    type: sql
+    description: home_store_id must match regex ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (home_store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$')
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_full_name_not_null
+    type: sql
+    description: full_name must not be NULL on silver_coffee.silver_loyalty_members.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (full_name IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_customer_email_not_null
+    type: sql
+    description: customer_email must not be NULL on silver_coffee.silver_loyalty_members.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (customer_email IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_customer_email_pattern
+    type: sql
+    description: customer_email must match regex ^[^@\s]+@[^@\s]+\.[^@\s]+$.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (customer_email RLIKE '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_tier_not_null
+    type: sql
+    description: tier must not be NULL on silver_coffee.silver_loyalty_members.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (tier IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_tier_enum_values
+    type: sql
+    description: 'tier must be one of LoyaltyTier: BRONZE, SILVER, GOLD.'
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (tier IN ('BRONZE', 'SILVER', 'GOLD'))
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_points_balance_not_null
+    type: sql
+    description: points_balance must not be NULL on silver_coffee.silver_loyalty_members.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (points_balance IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_points_balance_min_bound
+    type: sql
+    description: points_balance must be >= 0.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (points_balance >= 0)
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_points_balance_max_bound
+    type: sql
+    description: points_balance must be <= 100000.
+    dimension: conformity
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (points_balance <= 100000)
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_sequence_ts_not_null
+    type: sql
+    description: sequence_ts must not be NULL on silver_coffee.silver_loyalty_members.
+    dimension: completeness
+    query: SELECT COUNT(*) FROM silver_loyalty_members WHERE NOT (sequence_ts IS NOT NULL)
+    mustBe: 0
+    severity: error
+  - name: silver_loyalty_members_primary_key_unique
+    type: sql
+    description: Primary key (member_id) must be unique.
+    dimension: uniqueness
+    query: SELECT COUNT(*) - COUNT(DISTINCT member_id) FROM silver_loyalty_members
+    mustBe: 0
+    severity: error

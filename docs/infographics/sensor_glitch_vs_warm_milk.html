@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Sensor Glitch vs Warm Milk — The Milk Fridge Aha!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Source+Sans+3:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 900px; overflow: hidden;
+    font-family: "Source Sans 3", "Segoe UI", sans-serif;
+    background: #faf6f1; color: #1a120b; padding: 34px 42px;
+  }
+  .header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding-bottom: 14px; border-bottom: 2px solid #e8dcc8; margin-bottom: 18px;
+  }
+  .kicker {
+    display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #9f1239; background: #ffe4e6;
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 8px;
+  }
+  h1 {
+    font-family: Fraunces, Georgia, serif;
+    font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;
+  }
+  .sub { font-size: 14.5px; color: #5c4636; margin-top: 5px; max-width: 1000px; }
+  .badge {
+    background: #1a120b; color: #faf6f1; padding: 10px 14px; border-radius: 10px;
+    font-size: 12.5px; font-weight: 700; text-align: right;
+  }
+  .badge span { color: #e8b923; }
+
+  .layers {
+    display: grid; grid-template-columns: 150px 1fr 1fr; gap: 14px; margin-bottom: 14px;
+  }
+  .lane-label {
+    writing-mode: horizontal-tb; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #5c4636; background: #f3ebe0; border-radius: 12px; padding: 10px;
+  }
+  .compare {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px;
+  }
+  .panel {
+    border-radius: 18px; padding: 20px 22px; min-height: 520px;
+    display: flex; flex-direction: column; gap: 12px;
+    border: 1.5px solid #e8dcc8; background: #fffdf9;
+  }
+  .panel.bad {
+    border-color: #fda4af; background: linear-gradient(180deg, #fff1f2 0%, #fffdf9 55%);
+  }
+  .panel.alert {
+    border-color: #fcd34d; background: linear-gradient(180deg, #fffbeb 0%, #fffdf9 55%);
+  }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .tag {
+    font-size: 11.5px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 5px 11px; border-radius: 99px;
+  }
+  .tag.bad { background: #9f1239; color: #fff1f2; }
+  .tag.ok { background: #b45309; color: #fffbeb; }
+  .temp {
+    font-family: Fraunces, Georgia, serif;
+    font-size: 52px; font-weight: 800; letter-spacing: -0.03em; line-height: 1;
+  }
+  .panel.bad .temp { color: #9f1239; }
+  .panel.alert .temp { color: #b45309; }
+  .meta { font-size: 13.5px; color: #5c4636; }
+  .meta code {
+    font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 700;
+    background: #f3ebe0; padding: 2px 6px; border-radius: 5px; color: #1a120b;
+  }
+
+  .flow-steps { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .step {
+    display: grid; grid-template-columns: 88px 1fr; gap: 10px; align-items: center;
+    padding: 10px 12px; border-radius: 10px; background: #fffdf9; border: 1px solid #e8dcc8;
+  }
+  .step .layer {
+    font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+    text-align: center; padding: 6px 4px; border-radius: 7px;
+  }
+  .bronze { background: #44403c; color: #faf6f1; }
+  .silver { background: #94a3b8; color: #0f172a; }
+  .gold { background: #e8b923; color: #1a120b; }
+  .q { background: #9f1239; color: #fff1f2; }
+  .step p { font-size: 13px; color: #3d2317; line-height: 1.35; }
+  .step strong { font-weight: 800; }
+
+  .poison {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: auto;
+  }
+  .poison div {
+    background: #1a120b; color: #faf6f1; border-radius: 10px; padding: 10px 12px;
+    font-size: 12px; line-height: 1.35;
+  }
+  .poison strong { color: #ffb4a6; display: block; margin-bottom: 2px; font-size: 12.5px; }
+
+  .footer {
+    background: #1a120b; color: #faf6f1; border-radius: 14px; padding: 14px 20px;
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: center;
+  }
+  .footer h3 { font-family: Fraunces, Georgia, serif; font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+  .footer p { font-size: 13.5px; color: #e8dcc8; line-height: 1.4; }
+  .footer .callout {
+    background: rgba(232,185,35,0.12); border: 1px solid rgba(232,185,35,0.4);
+    border-radius: 10px; padding: 12px 14px; font-size: 13.5px; color: #fde68a; line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="kicker">Teaching Story · Bronze Truth vs Silver Contract Gate</div>
+      <h1>The Milk Fridge Aha! Moment: Sensor Glitch (−99.9°C) vs Warm Milk Alert (+9.4°C)</h1>
+      <div class="sub">Bronze keeps raw truth untouched. LinkML governs the Silver gate (−15…+40°C). Invalid physics go to Quarantine; valid-but-unsafe milk temps fire Gold food-safety alerts.</div>
+    </div>
+    <div class="badge">LinkML range<br/><span>milk_temp_c ∈ [−15, +40]</span></div>
+  </div>
+
+  <div class="compare">
+    <div class="panel bad">
+      <div class="panel-head">
+        <span class="tag bad">FRG-BAD-001 · Quarantine</span>
+        <span class="meta"><code>KC-WLG-01</code> · FRIDGE-01</span>
+      </div>
+      <div class="temp">−99.9°C</div>
+      <p class="meta">Unplugged thermistor — physically impossible. This is a <strong>contract failure</strong>, not a food-safety event.</p>
+      <div class="flow-steps">
+        <div class="step"><div class="layer bronze">Bronze</div><p><strong>Kept raw.</strong> Landing JSONL retains −99.9 exactly.</p></div>
+        <div class="step"><div class="layer silver">Silver</div><p><strong>Contract gate.</strong> Fails <code>BETWEEN -15 AND 40</code>.</p></div>
+        <div class="step"><div class="layer q">Quarantine</div><p><strong>Diverted</strong> to <code>quarantine_fridge_telemetry</code> — never averages Gold KPIs.</p></div>
+      </div>
+      <div class="poison">
+        <div><strong>ORD-BAD-001</strong>order_total_nzd = −45.0</div>
+        <div><strong>ORD-BAD-002</strong>store_id = POPUP_99</div>
+        <div><strong>ORD-BAD-003</strong>quantity = 999</div>
+      </div>
+    </div>
+
+    <div class="panel alert">
+      <div class="panel-head">
+        <span class="tag ok">FRG-ALERT-001 · Gold Alert</span>
+        <span class="meta"><code>KC-AKL-01</code> · FRIDGE-02</span>
+      </div>
+      <div class="temp">+9.4°C</div>
+      <p class="meta">Warm milk with door open <strong>420s</strong>. Physically plausible — <strong>passes Silver</strong>, then operational rules fire.</p>
+      <div class="flow-steps">
+        <div class="step"><div class="layer bronze">Bronze</div><p><strong>Kept raw.</strong> Probe reading lands with door_open_seconds=420.</p></div>
+        <div class="step"><div class="layer silver">Silver</div><p><strong>Valid data.</strong> 9.4 is inside −15…+40 — no quarantine.</p></div>
+        <div class="step"><div class="layer gold">Gold</div><p><strong>COLD_CHAIN_ALERT</strong> because milk_temp_c &gt; 5.0°C.</p></div>
+      </div>
+      <div class="poison" style="grid-template-columns:1fr;">
+        <div style="background:#b45309;color:#fffbeb;">
+          <strong style="color:#fffbeb;">Why this matters</strong>
+          Bad sensors must not corrupt averages. Real warm milk must still wake the barista — quarantine ≠ alert.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>
+      <h3>Bronze captures truth. Silver judges contracts. Gold judges operations.</h3>
+      <p>Poison pills (−$45, POPUP_99, qty 999) and −99.9°C teach LinkML quarantine. +9.4°C teaches that “valid” can still be dangerous.</p>
+    </div>
+    <div class="callout">Same field, two outcomes — because the physical contract and the food-safety threshold are different questions answered at different layers.</div>
+  </div>
+</body>
+</html>

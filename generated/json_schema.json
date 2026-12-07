@@ -1,0 +1,343 @@
+{
+    "$defs": {
+        "CafeOrder": {
+            "additionalProperties": false,
+            "description": "One POS order line from a K\u014dwhai caf\u00e9 till, curated into silver_coffee.silver_orders.",
+            "properties": {
+                "drink_category": {
+                    "$ref": "#/$defs/DrinkCategory",
+                    "description": "Menu category of the item ordered."
+                },
+                "item_name": {
+                    "description": "Menu item name, e.g. Flat White or Iced Long Black.",
+                    "type": "string"
+                },
+                "member_id": {
+                    "description": "K\u014dwhai Rewards member identifier when the customer scanned their card.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "order_id": {
+                    "description": "Unique POS order line identifier.",
+                    "type": "string"
+                },
+                "order_status": {
+                    "$ref": "#/$defs/OrderStatus",
+                    "description": "Settlement status of the order (PAID, REFUNDED or VOIDED)."
+                },
+                "order_total_nzd": {
+                    "description": "Line total in New Zealand dollars (0.00 to 500.00).",
+                    "maximum": 500.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                },
+                "ordered_at": {
+                    "description": "UTC timestamp the order was placed at the till.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "quantity": {
+                    "description": "Number of units ordered on this line (1 to 50).",
+                    "maximum": 50,
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "store_id": {
+                    "description": "Store code where the order was rung up (KC-<city>-<nn>).",
+                    "pattern": "^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+                    "type": "string"
+                },
+                "unit_price_nzd": {
+                    "description": "Unit price in New Zealand dollars (1.00 to 50.00).",
+                    "maximum": 50.0,
+                    "minimum": 1.0,
+                    "type": "number"
+                }
+            },
+            "required": [
+                "order_id",
+                "store_id",
+                "ordered_at",
+                "drink_category",
+                "item_name",
+                "quantity",
+                "unit_price_nzd",
+                "order_total_nzd",
+                "order_status"
+            ],
+            "title": "CafeOrder",
+            "type": "object"
+        },
+        "DailyStoreWeatherSales": {
+            "additionalProperties": false,
+            "description": "Gold daily store sales joined with that day's weather, curated into gold_coffee.gold_daily_store_weather_sales.",
+            "properties": {
+                "avg_temp_c": {
+                    "description": "Average hourly air temperature in degrees Celsius for the day.",
+                    "type": [
+                        "number",
+                        "null"
+                    ]
+                },
+                "city": {
+                    "description": "City name of the store.",
+                    "type": "string"
+                },
+                "iced_drink_share_pct": {
+                    "description": "Percentage of PAID units that were ICED_COFFEE (0 to 100).",
+                    "maximum": 100.0,
+                    "minimum": 0.0,
+                    "type": [
+                        "number",
+                        "null"
+                    ]
+                },
+                "net_revenue_nzd": {
+                    "description": "Net revenue in NZD from PAID order lines.",
+                    "minimum": 0.0,
+                    "type": "number"
+                },
+                "paid_order_count": {
+                    "description": "Number of PAID order lines.",
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "sales_date": {
+                    "description": "Calendar sales date (UTC).",
+                    "format": "date",
+                    "type": "string"
+                },
+                "store_id": {
+                    "description": "Store code (KC-<city>-<nn>).",
+                    "pattern": "^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+                    "type": "string"
+                },
+                "total_precip_mm": {
+                    "description": "Total precipitation in millimetres for the day.",
+                    "type": [
+                        "number",
+                        "null"
+                    ]
+                },
+                "voided_or_refunded_count": {
+                    "description": "Number of VOIDED or REFUNDED order lines.",
+                    "minimum": 0,
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "sales_date",
+                "store_id",
+                "city",
+                "paid_order_count",
+                "voided_or_refunded_count",
+                "net_revenue_nzd"
+            ],
+            "title": "DailyStoreWeatherSales",
+            "type": "object"
+        },
+        "DrinkCategory": {
+            "description": "Menu category used for POS reporting and weather-elasticity analysis.",
+            "enum": [
+                "HOT_ESPRESSO",
+                "ICED_COFFEE",
+                "TEA_MATCHA",
+                "BAKERY"
+            ],
+            "title": "DrinkCategory",
+            "type": "string"
+        },
+        "FridgeTelemetry": {
+            "additionalProperties": false,
+            "description": "Milk fridge IoT sensor reading, curated into silver_coffee.silver_fridge_telemetry. The contract bound on milk_temp_c is the physical sensor range, and readings above 5.0C are valid data that raise a business cold-chain alert in Gold, not contract violations.",
+            "properties": {
+                "battery_pct": {
+                    "description": "Sensor battery level percentage (0 to 100).",
+                    "maximum": 100.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                },
+                "door_open_seconds": {
+                    "description": "Seconds the fridge door was open during the reading window (0 to 3600).",
+                    "maximum": 3600,
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "fridge_id": {
+                    "description": "Fridge identifier within the store (FRIDGE-<nn>).",
+                    "pattern": "^FRIDGE-[0-9]{2}$",
+                    "type": "string"
+                },
+                "milk_temp_c": {
+                    "description": "Milk probe temperature in degrees Celsius (physical sensor range -15C to +40C). Above 5.0C is a cold-chain alert, not a contract violation.",
+                    "maximum": 40.0,
+                    "minimum": -15.0,
+                    "type": "number"
+                },
+                "reading_id": {
+                    "description": "Unique telemetry packet identifier emitted by the fridge sensor.",
+                    "type": "string"
+                },
+                "recorded_at": {
+                    "description": "UTC timestamp recorded by the sensor.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "store_id": {
+                    "description": "Store code hosting the fridge (KC-<city>-<nn>).",
+                    "pattern": "^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "reading_id",
+                "store_id",
+                "fridge_id",
+                "recorded_at",
+                "milk_temp_c",
+                "door_open_seconds",
+                "battery_pct"
+            ],
+            "title": "FridgeTelemetry",
+            "type": "object"
+        },
+        "LoyaltyMember": {
+            "additionalProperties": false,
+            "description": "K\u014dwhai Rewards loyalty member, reconciled from CDC into silver_coffee.silver_loyalty_members (SCD1) and silver_loyalty_members_history (SCD2).",
+            "properties": {
+                "customer_email": {
+                    "description": "Member contact email address (PII, masked in Unity Catalog).",
+                    "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                    "type": "string"
+                },
+                "full_name": {
+                    "description": "Member's full name.",
+                    "type": "string"
+                },
+                "home_store_id": {
+                    "description": "Member's home store code (KC-<city>-<nn>).",
+                    "pattern": "^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+                    "type": "string"
+                },
+                "member_id": {
+                    "description": "K\u014dwhai Rewards member identifier (MEM-<nnnn>).",
+                    "pattern": "^MEM-[0-9]{4}$",
+                    "type": "string"
+                },
+                "points_balance": {
+                    "description": "Current redeemable points balance (0 to 100000).",
+                    "maximum": 100000,
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "sequence_ts": {
+                    "description": "CDC sequence timestamp used to order member changes.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "tier": {
+                    "$ref": "#/$defs/LoyaltyTier",
+                    "description": "K\u014dwhai Rewards tier (BRONZE, SILVER or GOLD)."
+                }
+            },
+            "required": [
+                "member_id",
+                "home_store_id",
+                "full_name",
+                "customer_email",
+                "tier",
+                "points_balance",
+                "sequence_ts"
+            ],
+            "title": "LoyaltyMember",
+            "type": "object"
+        },
+        "LoyaltyTier": {
+            "description": "K\u014dwhai Rewards membership tier.",
+            "enum": [
+                "BRONZE",
+                "SILVER",
+                "GOLD"
+            ],
+            "title": "LoyaltyTier",
+            "type": "string"
+        },
+        "OrderStatus": {
+            "description": "Final settlement status of a POS order.",
+            "enum": [
+                "PAID",
+                "REFUNDED",
+                "VOIDED"
+            ],
+            "title": "OrderStatus",
+            "type": "string"
+        },
+        "WeatherObservation": {
+            "additionalProperties": false,
+            "description": "Hourly weather observation for a store's city, curated into silver_coffee.silver_weather_hourly.",
+            "properties": {
+                "city": {
+                    "description": "City name of the store (Auckland, Wellington, Christchurch, Queenstown).",
+                    "type": "string"
+                },
+                "observation_id": {
+                    "description": "Unique hourly weather observation identifier.",
+                    "type": "string"
+                },
+                "observed_at": {
+                    "description": "UTC timestamp at the start of the observed hour.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "precipitation_mm": {
+                    "description": "Hourly precipitation in millimetres (0 to 300).",
+                    "maximum": 300.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                },
+                "source_system": {
+                    "description": "Upstream weather feed that produced the observation.",
+                    "type": "string"
+                },
+                "store_id": {
+                    "description": "Store code the observation applies to (KC-<city>-<nn>).",
+                    "pattern": "^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+                    "type": "string"
+                },
+                "temperature_c": {
+                    "description": "Air temperature in degrees Celsius (-20C to +50C).",
+                    "maximum": 50.0,
+                    "minimum": -20.0,
+                    "type": "number"
+                },
+                "weather_code": {
+                    "description": "WMO weather interpretation code (0 to 99).",
+                    "maximum": 99,
+                    "minimum": 0,
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "observation_id",
+                "store_id",
+                "city",
+                "observed_at",
+                "temperature_c",
+                "precipitation_mm",
+                "weather_code",
+                "source_system"
+            ],
+            "title": "WeatherObservation",
+            "type": "object"
+        }
+    },
+    "$id": "https://kowhaicoffee.example/linkml/enterprise",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "additionalProperties": true,
+    "metamodel_version": "1.12.0",
+    "title": "kowhai_enterprise",
+    "type": "object",
+    "version": "1.0.0"
+}

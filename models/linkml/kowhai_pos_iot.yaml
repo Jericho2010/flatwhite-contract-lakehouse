@@ -1,0 +1,119 @@
+id: https://kowhaicoffee.example/linkml/pos_iot
+name: kowhai_pos_iot
+title: Kōwhai Coffee Co. POS Orders and Fridge IoT Telemetry
+description: Point-of-sale order lines and milk fridge IoT telemetry curated into Silver.
+version: 1.0.0
+license: MIT
+prefixes:
+  kowhai: https://kowhaicoffee.example/linkml/
+  linkml: https://w3id.org/linkml/
+default_prefix: kowhai
+default_range: string
+imports:
+  - linkml:types
+  - kowhai_common
+
+classes:
+  CafeOrder:
+    description: >-
+      One POS order line from a Kōwhai café till, curated into
+      silver_coffee.silver_orders.
+    annotations:
+      table: silver_coffee.silver_orders
+    attributes:
+      order_id:
+        identifier: true
+        required: true
+        range: string
+        description: Unique POS order line identifier.
+      store_id:
+        required: true
+        range: string
+        pattern: '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'
+        description: Store code where the order was rung up (KC-<city>-<nn>).
+      member_id:
+        required: false
+        range: string
+        description: Kōwhai Rewards member identifier when the customer scanned their card.
+      ordered_at:
+        required: true
+        range: datetime
+        description: UTC timestamp the order was placed at the till.
+      drink_category:
+        required: true
+        range: DrinkCategory
+        description: Menu category of the item ordered.
+      item_name:
+        required: true
+        range: string
+        description: Menu item name, e.g. Flat White or Iced Long Black.
+      quantity:
+        required: true
+        range: integer
+        minimum_value: 1
+        maximum_value: 50
+        description: Number of units ordered on this line (1 to 50).
+      unit_price_nzd:
+        required: true
+        range: float
+        minimum_value: 1.0
+        maximum_value: 50.0
+        description: Unit price in New Zealand dollars (1.00 to 50.00).
+      order_total_nzd:
+        required: true
+        range: float
+        minimum_value: 0.0
+        maximum_value: 500.0
+        description: Line total in New Zealand dollars (0.00 to 500.00).
+      order_status:
+        required: true
+        range: OrderStatus
+        description: Settlement status of the order (PAID, REFUNDED or VOIDED).
+
+  FridgeTelemetry:
+    description: >-
+      Milk fridge IoT sensor reading, curated into silver_coffee.silver_fridge_telemetry.
+      The contract bound on milk_temp_c is the physical sensor range, and readings above 5.0C
+      are valid data that raise a business cold-chain alert in Gold, not contract violations.
+    annotations:
+      table: silver_coffee.silver_fridge_telemetry
+    attributes:
+      reading_id:
+        identifier: true
+        required: true
+        range: string
+        description: Unique telemetry packet identifier emitted by the fridge sensor.
+      store_id:
+        required: true
+        range: string
+        pattern: '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'
+        description: Store code hosting the fridge (KC-<city>-<nn>).
+      fridge_id:
+        required: true
+        range: string
+        pattern: '^FRIDGE-[0-9]{2}$'
+        description: Fridge identifier within the store (FRIDGE-<nn>).
+      recorded_at:
+        required: true
+        range: datetime
+        description: UTC timestamp recorded by the sensor.
+      milk_temp_c:
+        required: true
+        range: float
+        minimum_value: -15.0
+        maximum_value: 40.0
+        description: >-
+          Milk probe temperature in degrees Celsius (physical sensor range -15C to +40C).
+          Above 5.0C is a cold-chain alert, not a contract violation.
+      door_open_seconds:
+        required: true
+        range: integer
+        minimum_value: 0
+        maximum_value: 3600
+        description: Seconds the fridge door was open during the reading window (0 to 3600).
+      battery_pct:
+        required: true
+        range: float
+        minimum_value: 0.0
+        maximum_value: 100.0
+        description: Sensor battery level percentage (0 to 100).
