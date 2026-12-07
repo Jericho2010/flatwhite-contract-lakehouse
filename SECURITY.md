@@ -1,7 +1,9 @@
 # Security Policy
 
-The Flat White Lakehouse is a reference project. Kōwhai Coffee Co. is fictional and
-every record in it is synthetic. It still follows production habits.
+The Flat White Lakehouse is a reference project. Kōwhai Coffee Co. is fictional;
+its cafe feeds are synthetic, while weather is fetched from Open-Meteo with a
+deterministic fallback when the live service is unavailable. It still follows
+production habits.
 
 ## Reporting a vulnerability
 
@@ -15,11 +17,14 @@ Only the latest commit on `main` is supported.
 
 ## Data handling and secrets
 
-- **No real PII.** All landing data is generated synthetically by `kowhai-ingest`.
-- **PII is declared in the model.** LinkML slots annotated `pii: "true"` (for example
-  `LoyaltyMember.customer_email`) compile to a Unity Catalog column mask
-  (`governance_coffee.mask_pii_email`) on the Silver tables. Only members of the
-  `kowhai_pii_readers` account group see clear text.
+- **No real PII.** POS, fridge, and loyalty records are generated synthetically by
+  `kowhai-ingest`; weather is fetched from Open-Meteo or generated from its
+  deterministic offline fallback.
+- **PII is declared in the model.** The LinkML `LoyaltyMember.customer_email` slot,
+  annotated `pii: "true"`, compiles to the Unity Catalog column mask
+  `governance_coffee.mask_pii_email` on `silver_loyalty_members` and
+  `silver_loyalty_members_history`. Only members of the `kowhai_pii_readers`
+  account group see clear text.
 - **No credentials in the repo.** Databricks auth comes from the Databricks CLI profile or
   environment (`DATABRICKS_HOST`, OAuth). `.env*` and `.databricks/` are git-ignored.
 - **Catalog names are validated** (`^[A-Za-z0-9_]+$`) before they are put into SQL.

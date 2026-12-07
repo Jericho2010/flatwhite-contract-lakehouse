@@ -19,8 +19,8 @@ print(f"[governance] catalog={catalog}")
 
 # COMMAND ----------
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 candidates = [
     Path.cwd() / "generated" / "uc_governance.sql",

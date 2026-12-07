@@ -1,7 +1,7 @@
 """Pure-PySpark ODCS v3.1.0 contract verifier for live Unity Catalog tables.
 
-Zero DuckDB, zero ibis, zero datacontract-cli: every check is a Spark SQL query run on
-Databricks Serverless. For each ``contracts/odcs/*.odcs.yaml`` and each schema object:
+Every check runs on 100% native Databricks Spark, with no local SQL fallback engine.
+For each ``contracts/odcs/*.odcs.yaml`` and each schema object:
 
 1. the table exists in ``<catalog>.<server.schema>.<physicalName>``
 2. ``row_count > 0``

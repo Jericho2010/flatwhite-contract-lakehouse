@@ -1,8 +1,8 @@
 # LinkedIn post — learning LinkML over a flat white
 
-Draft for the project launch. Replace `[LIVE_CHECKS_PASSED]` only after the
-live workspace checks described in `docs/DEPLOYMENT_GUIDE.md` have actually
-passed. Until then, leave the marker in place or remove that sentence.
+Draft for the project launch. The live proof below is from one completed
+Databricks Serverless run; the public-safe evidence receipt is
+`docs/LIVE_VERIFICATION_RECEIPT.json`.
 
 ```text
 I think my last data-contract post was too dense.
@@ -52,7 +52,14 @@ I also learned a few things the slightly embarrassing, useful way:
 This is a learning experiment, not a polished product announcement. The
 rough edges are part of why I wanted to share it.
 
-[LIVE_CHECKS_PASSED]
+Then I finally got a result I could trust: all 4/4 orchestrator tasks
+finished, including the notebook-to-wheel audit; 384 live Open-Meteo rows
+landed; all three POS poison pills and the -99.9°C probe were quarantined;
+and Auckland's valid +9.4°C reading surfaced as a Gold cold-chain alert. The
+Silver mask showed `ar***@kiwi-coffee.example`, and the pure-Spark ODCS audit
+passed 109/109 checks with zero failures and zero DuckDB. I felt relieved —
+not because every rough edge vanished, but because the evidence made the
+model's distinction real.
 
 If you want to follow along, the repo has the learning guide, architecture,
 and deployment notes. I’d especially love to hear what example first made
@@ -63,7 +70,7 @@ data contracts feel concrete to you.
 
 ## Evidence note
 
-Do not replace `[LIVE_CHECKS_PASSED]` with a claim until Wave 3 has run and
-verified the live Databricks checks. Do not invent row counts, pass rates,
-deployment times, or workspace results. The weather source is Open-Meteo;
-the cafe feeds are synthetic.
+These are measured results from one live run, not a promise about every
+workspace or a permanent service level. The cafe feeds are synthetic; the
+384 weather rows came from Open-Meteo. The finished 65-second walkthrough
+and animated preview are available in `docs/media/`.

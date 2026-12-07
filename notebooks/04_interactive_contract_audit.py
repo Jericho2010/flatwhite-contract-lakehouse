@@ -6,7 +6,8 @@
 # MAGIC Gold tables **before** promoting the same logic into the production
 # MAGIC `kowhai-verify-contracts` Python wheel task (DAB Job Task 4).
 # MAGIC
-# MAGIC ZERO DuckDB. Serverless-safe (never raises `SystemExit`).
+# MAGIC 100% native Databricks Spark, with no local SQL fallback engine.
+# MAGIC Serverless-safe (never raises `SystemExit`).
 
 # COMMAND ----------
 
@@ -28,11 +29,11 @@ print(f"[audit] catalog={catalog}")
 
 # COMMAND ----------
 
-from datetime import datetime, timezone
 import uuid
+from datetime import UTC, datetime
 
 run_id = str(uuid.uuid4())
-executed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+executed_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 checks: list[dict] = []
 
 

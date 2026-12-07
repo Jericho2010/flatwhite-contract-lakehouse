@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-400.woff2") format("woff2"); font-weight: 400; }
+        @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-700.woff2") format("woff2"); font-weight: 700; }
+        @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-700.woff2") format("woff2"); font-weight: 700; }
+
+        #a4-root {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          color: #f5ead8;
+          font-family: "Inter", sans-serif;
+          background:
+            radial-gradient(1200px 700px at 50% 60%, rgba(255, 54, 33, 0.1), transparent 70%),
+            linear-gradient(180deg, #1b120d, #0e0806);
+        }
+        .a4-top {
+          position: absolute;
+          left: 200px;
+          right: 200px;
+          top: 44px;
+          height: 64px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .a4-live {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          font-size: 28px;
+          font-weight: 700;
+          color: #fff8ee;
+          opacity: 0;
+        }
+        .a4-rec { width: 18px; height: 18px; border-radius: 50%; background: #ff3621; box-shadow: 0 0 18px #ff3621; }
+        .a4-steps { display: flex; gap: 14px; }
+        .a4-step {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 20px 10px 10px;
+          border-radius: 999px;
+          border: 2px solid rgba(245, 234, 216, 0.16);
+          background: rgba(42, 28, 20, 0.8);
+          font-size: 22px;
+          font-weight: 700;
+          color: #b9a593;
+          opacity: 0;
+        }
+        .a4-step i {
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-style: normal;
+          background: rgba(245, 234, 216, 0.12);
+          color: #f5ead8;
+        }
+        .a4-frame {
+          position: absolute;
+          left: 200px;
+          top: 132px;
+          width: 1520px;
+          height: 899px;
+          border-radius: 20px;
+          overflow: hidden;
+          background: #0b0705;
+          border: 2px solid rgba(245, 234, 216, 0.16);
+          box-shadow: 0 50px 100px -40px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 54, 33, 0.15);
+          opacity: 0;
+        }
+        .a4-bar {
+          height: 44px;
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          padding: 0 18px;
+          background: #24170f;
+        }
+        .a4-bar span { width: 12px; height: 12px; border-radius: 50%; background: #5a4535; }
+        .a4-bar span:first-child { background: #ff5f46; }
+        .a4-url {
+          margin-left: 16px;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 22px;
+          font-weight: 700;
+          color: #b9a593;
+        }
+        .a4-screen { position: absolute; left: 0; top: 44px; width: 1520px; height: 855px; }
+        .a4-screen video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+        .a4-lower {
+          position: absolute;
+          left: 240px;
+          top: 920px;
+          display: flex;
+          align-items: center;
+          gap: 18px;
+          padding: 16px 30px 16px 16px;
+          border-radius: 18px;
+          background: rgba(14, 9, 6, 0.92);
+          border: 2px solid rgba(240, 184, 90, 0.6);
+          box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.9);
+          opacity: 0;
+        }
+        .a4-lower i {
+          width: 52px;
+          height: 52px;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-style: normal;
+          font-size: 28px;
+          font-weight: 700;
+          color: #2a1306;
+          background: linear-gradient(135deg, #f0b85a, #ff5f46);
+        }
+        .a4-lower b { font-size: 36px; font-weight: 700; color: #fff8ee; white-space: nowrap; }
+      </style>
+
+      <div id="a4-root" data-composition-id="act4" data-width="1920" data-height="1080">
+        <div class="a4-top">
+          <div class="a4-live" id="a4-live"><span class="a4-rec"></span>Live in Databricks</div>
+          <div class="a4-steps">
+            <div class="a4-step" id="a4-step-0"><i>1</i>Job DAG</div>
+            <div class="a4-step" id="a4-step-1"><i>2</i>Lakeflow pipeline</div>
+            <div class="a4-step" id="a4-step-2"><i>3</i>Genie on UC</div>
+          </div>
+        </div>
+
+        <div class="a4-frame" id="a4-frame">
+          <div class="a4-bar"><span></span><span></span><span></span><div class="a4-url" id="a4-url" data-layout-ignore>Databricks workspace</div></div>
+          <div class="a4-screen">
+            <video id="a4-v0" class="clip" src="assets/live_job_dag.mp4" muted playsinline data-start="0" data-duration="5" data-track-index="0"></video>
+            <video id="a4-v1" class="clip" src="assets/live_pipeline_dag.mp4" muted playsinline data-start="5" data-duration="5" data-track-index="0"></video>
+            <video id="a4-v2" class="clip" src="assets/live_genie_uc.mp4" muted playsinline data-start="10" data-duration="5" data-track-index="0"></video>
+          </div>
+        </div>
+
+        <div class="a4-lower" id="a4-lower-0"><i>1</i><b>Notebook → pipeline → wheel</b></div>
+        <div class="a4-lower" id="a4-lower-1"><i>2</i><b>Silver decides. Quarantine explains.</b></div>
+        <div class="a4-lower" id="a4-lower-2"><i>3</i><b>Plain English in. Genie queries UC.</b></div>
+      </div>
+
+      <script>
+        (function () {
+          const tl = gsap.timeline({ paused: true });
+          tl.fromTo("#a4-frame", { opacity: 0, scale: 0.9, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0);
+          tl.fromTo("#a4-live", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4 }, 0.15);
+          tl.fromTo(".a4-step", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.08 }, 0.2);
+          tl.to(".a4-rec", { opacity: 0.35, duration: 0.5, yoyo: true, repeat: 13, ease: "sine.inOut" }, 0.5);
+
+          [0, 1, 2].forEach((i) => {
+            const start = i * 5;
+            tl.to(`#a4-step-${i}`, { borderColor: "rgba(240,184,90,0.9)", color: "#fff8ee", backgroundColor: "rgba(240,184,90,0.18)", duration: 0.3 }, start + 0.1);
+            if (i < 2) tl.to(`#a4-step-${i}`, { borderColor: "rgba(95,211,165,0.6)", color: "#b9a593", backgroundColor: "rgba(42,28,20,0.8)", duration: 0.3 }, start + 4.85);
+            tl.fromTo(`#a4-lower-${i}`, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, start + 0.5);
+            tl.to(`#a4-lower-${i}`, { opacity: 0, x: -20, duration: 0.3, ease: "power2.in" }, start + 4.55);
+          });
+          window.__timelines["act4"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

@@ -31,10 +31,10 @@
         "identifier": "workspace.gold_coffee.gold_fridge_cold_chain_alerts"
       },
       {
-        "identifier": "workspace.silver_coffee.quarantine_orders"
+        "identifier": "workspace.silver_coffee.quarantine_fridge_telemetry"
       },
       {
-        "identifier": "workspace.silver_coffee.quarantine_fridge_telemetry"
+        "identifier": "workspace.silver_coffee.quarantine_orders"
       }
     ],
     "metric_views": [

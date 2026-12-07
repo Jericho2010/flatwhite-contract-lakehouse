@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-400.woff2") format("woff2"); font-weight: 400; }
+        @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-700.woff2") format("woff2"); font-weight: 700; }
+        @font-face { font-family: "EB Garamond"; src: url("assets/fonts/EBGaramond-700.woff2") format("woff2"); font-weight: 700; }
+        @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-400.woff2") format("woff2"); font-weight: 400; }
+        @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-700.woff2") format("woff2"); font-weight: 700; }
+
+        #a3-root {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          color: #f5ead8;
+          font-family: "Inter", sans-serif;
+          background:
+            radial-gradient(900px 600px at 80% 40%, rgba(232, 163, 61, 0.1), transparent 70%),
+            linear-gradient(180deg, #1b120d, #100a07);
+        }
+        .a3-head { position: absolute; left: 90px; top: 56px; }
+        .a3-head h1 {
+          position: absolute;
+          left: 0;
+          top: 0;
+          font-family: "EB Garamond", serif;
+          font-weight: 700;
+          font-size: 84px;
+          color: #fff8ee;
+          white-space: nowrap;
+          opacity: 0;
+        }
+        .a3-head h1 em { font-style: normal; color: #f0b85a; }
+
+        .a3-box {
+          position: absolute;
+          border-radius: 22px;
+          border: 2px solid rgba(245, 234, 216, 0.14);
+          background: rgba(42, 28, 20, 0.75);
+          padding: 18px 22px;
+          opacity: 0;
+        }
+        .a3-box-title { font-family: "JetBrains Mono", monospace; font-size: 26px; font-weight: 700; color: #d9c7b1; white-space: nowrap; }
+        .a3-box-schema { font-family: "JetBrains Mono", monospace; font-size: 22px; color: #b9a593; }
+        .a3-box-sub { margin-top: 4px; font-size: 24px; color: #b9a593; }
+        .a3-bronze { left: 90px; top: 250px; width: 400px; height: 520px; border-color: rgba(205, 127, 50, 0.6); }
+        .a3-silver { left: 700px; top: 250px; width: 560px; height: 350px; border-color: rgba(200, 214, 229, 0.45); }
+        .a3-q { left: 700px; width: 560px; height: 175px; border-color: rgba(255, 107, 91, 0.45); background: rgba(60, 22, 16, 0.6); }
+        .a3-q .a3-box-title { color: #ffb3a8; }
+        .a3-gold { left: 1340px; top: 250px; width: 520px; height: 560px; border-color: rgba(240, 184, 90, 0.55); }
+        .a3-gold .a3-box-title { color: #f0b85a; }
+
+        .a3-gate {
+          position: absolute;
+          left: 560px;
+          top: 240px;
+          width: 60px;
+          height: 760px;
+          border-radius: 30px;
+          background: linear-gradient(180deg, #f0b85a, #b8743f);
+          box-shadow: 0 0 40px -6px rgba(240, 184, 90, 0.55);
+          opacity: 0;
+        }
+        .a3-gate-flash {
+          position: absolute;
+          inset: 0;
+          border-radius: 30px;
+          opacity: 0;
+        }
+        #a3-flash-red { background: #ff5f46; box-shadow: 0 0 80px 10px rgba(255, 95, 70, 0.8); }
+        #a3-flash-green { background: #5fd3a5; box-shadow: 0 0 80px 10px rgba(95, 211, 165, 0.8); }
+        .a3-gate-label {
+          position: absolute;
+          left: 470px;
+          top: 1010px;
+          width: 800px;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 22px;
+          font-weight: 700;
+          color: #f0b85a;
+          white-space: nowrap;
+          opacity: 0;
+        }
+
+        .a3-chip {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 340px;
+          height: 58px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 16px;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 24px;
+          font-weight: 700;
+          background: #24170f;
+          border: 2px solid rgba(245, 234, 216, 0.16);
+          color: #f5ead8;
+          white-space: nowrap;
+          opacity: 0;
+        }
+        .a3-chip b { font-weight: 700; }
+        .a3-bad b { color: #ff7a66; }
+        .a3-warm b { color: #f0b85a; }
+        .a3-ok b { color: #5fd3a5; }
+        .a3-token { z-index: 3; box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.8); }
+        .a3-token.a3-bad { border-color: rgba(255, 107, 91, 0.7); }
+        .a3-token.a3-warm { border-color: rgba(240, 184, 90, 0.8); }
+
+        .a3-stamp {
+          position: absolute;
+          left: 170px;
+          top: 696px;
+          padding: 8px 18px;
+          border: 4px solid #cd7f32;
+          border-radius: 10px;
+          color: #e8a56a;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 28px;
+          font-weight: 700;
+          letter-spacing: 0.1em;
+          opacity: 0;
+        }
+        .a3-clean {
+          position: absolute;
+          left: 724px;
+          top: 552px;
+          font-size: 24px;
+          font-weight: 700;
+          color: #5fd3a5;
+          opacity: 0;
+        }
+        .a3-rule {
+          position: absolute;
+          left: 1364px;
+          top: 350px;
+          width: 472px;
+          padding: 12px 16px;
+          border-radius: 12px;
+          background: rgba(240, 184, 90, 0.12);
+          font-family: "JetBrains Mono", monospace;
+          font-size: 24px;
+          color: #f0b85a;
+          opacity: 0;
+        }
+        .a3-alert {
+          position: absolute;
+          left: 1364px;
+          top: 600px;
+          width: 472px;
+          padding: 22px 20px;
+          border-radius: 16px;
+          background: linear-gradient(135deg, #f0b85a, #ff5f46);
+          color: #2a1306;
+          opacity: 0;
+        }
+        .a3-alert-title { font-family: "JetBrains Mono", monospace; font-size: 26px; font-weight: 700; }
+        .a3-alert-sub { margin-top: 6px; font-size: 26px; font-weight: 700; }
+        .a3-check {
+          position: absolute;
+          left: 470px;
+          top: 176px;
+          padding: 10px 18px;
+          border-radius: 12px;
+          background: rgba(95, 211, 165, 0.16);
+          color: #5fd3a5;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 22px;
+          font-weight: 700;
+          white-space: nowrap;
+          opacity: 0;
+        }
+      </style>
+
+      <div id="a3-root" data-composition-id="act3" data-width="1920" data-height="1080">
+        <div class="a3-head">
+          <h1 id="a3-h1">Bronze keeps the <em>receipt.</em></h1>
+          <h1 id="a3-h2">Impossible? <em>Quarantine.</em></h1>
+          <h1 id="a3-h3">Evidence stays. <em>Averages stay clean.</em></h1>
+          <h1 id="a3-h4">Valid data. <em>Real alert.</em></h1>
+        </div>
+
+        <div class="a3-box a3-bronze" id="a3-bronze">
+          <div class="a3-box-title">bronze_coffee</div>
+          <div class="a3-box-sub">raw POS + fridge events</div>
+        </div>
+        <div class="a3-box a3-silver" id="a3-silver">
+          <div class="a3-box-schema">silver_coffee</div>
+          <div class="a3-box-title">clean stream</div>
+        </div>
+        <div class="a3-box a3-q" id="a3-qf" style="top: 625px">
+          <div class="a3-box-schema">silver_coffee</div>
+          <div class="a3-box-title">quarantine_fridge_telemetry</div>
+        </div>
+        <div class="a3-box a3-q" id="a3-qo" style="top: 815px">
+          <div class="a3-box-schema">silver_coffee</div>
+          <div class="a3-box-title">quarantine_orders</div>
+        </div>
+        <div class="a3-box a3-gold" id="a3-gold">
+          <div class="a3-box-schema">gold_coffee</div>
+          <div class="a3-box-title">gold_fridge_cold_chain_alerts</div>
+        </div>
+        <div class="a3-rule" id="a3-rule">milk_temp_c &gt; 5.0 → alert</div>
+
+        <div class="a3-gate" id="a3-gate">
+          <div class="a3-gate-flash" id="a3-flash-red"></div>
+          <div class="a3-gate-flash" id="a3-flash-green"></div>
+        </div>
+        <div class="a3-gate-label" id="a3-gate-label">LinkML Silver gate · milk_temp_c −15.0…40.0 · order_total_nzd ≥ 0</div>
+        <div class="a3-check" id="a3-check">−15.0 ≤ +9.4 ≤ 40.0 ✓ passes</div>
+
+        <!-- Bronze rows (stay put) -->
+        <div class="a3-chip a3-bad" id="a3-row-0">FRG-BAD-001<b>−99.9°C</b></div>
+        <div class="a3-chip a3-bad" id="a3-row-1">ORD-BAD-001<b>−$45.00</b></div>
+        <div class="a3-chip a3-warm" id="a3-row-2">FRG-ALERT-001<b>+9.4°C</b></div>
+        <div class="a3-chip a3-ok" id="a3-row-3">FRG-0012<b>healthy</b></div>
+        <div class="a3-chip a3-ok" id="a3-row-4">ORD-0042<b>PAID</b></div>
+        <div class="a3-stamp" id="a3-stamp">ALL RECEIVED</div>
+
+        <!-- Moving tokens (copies leaving Bronze) -->
+        <div class="a3-chip a3-token a3-bad" id="a3-tok-0" data-layout-allow-overlap>FRG-BAD-001<b>−99.9°C</b></div>
+        <div class="a3-chip a3-token a3-bad" id="a3-tok-1" data-layout-allow-overlap>ORD-BAD-001<b>−$45.00</b></div>
+        <div class="a3-chip a3-token a3-warm" id="a3-tok-2" data-layout-allow-overlap>FRG-ALERT-001<b>+9.4°C</b></div>
+        <div class="a3-chip a3-token a3-ok" id="a3-tok-3" data-layout-allow-overlap>FRG-0012<b>healthy</b></div>
+        <div class="a3-chip a3-token a3-ok" id="a3-tok-4" data-layout-allow-overlap>ORD-0042<b>PAID</b></div>
+
+        <div class="a3-clean" id="a3-clean">✓ no impossible values in the averages</div>
+        <div class="a3-alert" id="a3-alert">
+          <div class="a3-alert-title">COLD_CHAIN_ALERT</div>
+          <div class="a3-alert-sub">KC-AKL-01 · FRIDGE-02 · +9.4°C</div>
+        </div>
+      </div>
+
+      <script>
+        (function () {
+          const tl = gsap.timeline({ paused: true });
+          const ROW_X = 130;
+          const rowY = (i) => 356 + i * 66;
+          const GATE_X = 430;
+          const showHead = (id, at) =>
+            tl.fromTo(id, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, at);
+          const hideHead = (id, at) => tl.to(id, { opacity: 0, y: -18, duration: 0.28, ease: "power2.in" }, at);
+          const flash = (id, at) =>
+            tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.12, yoyo: true, repeat: 1, ease: "power1.inOut" }, at);
+
+          // 0–2s: everything arrives in Bronze intact
+          showHead("#a3-h1", 0.05);
+          tl.fromTo([".a3-bronze", "#a3-silver", "#a3-qf", "#a3-qo", "#a3-gold"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.08, ease: "power3.out" }, 0.1);
+          tl.fromTo("#a3-gate", { opacity: 0, scaleY: 0.3 }, { opacity: 1, scaleY: 1, duration: 0.5, ease: "power3.out" }, 0.3);
+          tl.fromTo("#a3-gate-label", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.6);
+          [0, 1, 2, 3, 4].forEach((i) => {
+            tl.fromTo(`#a3-row-${i}`, { opacity: 0, x: -420, y: rowY(i) }, { opacity: 1, x: ROW_X, y: rowY(i), duration: 0.5, ease: "power3.out" }, 0.35 + i * 0.16);
+            tl.set(`#a3-tok-${i}`, { x: ROW_X, y: rowY(i), opacity: 0 }, 0);
+          });
+          tl.fromTo("#a3-stamp", { opacity: 0, scale: 2.2, rotation: -14 }, { opacity: 1, scale: 1, rotation: -6, duration: 0.35, ease: "back.out(2.5)" }, 1.4);
+          tl.to("#a3-row-0, #a3-row-1, #a3-row-2, #a3-row-3, #a3-row-4", { opacity: 0.55, duration: 0.4 }, 2.0);
+
+          // 2–6s: the gate checks two impossible records and bounces them to quarantine
+          hideHead("#a3-h1", 1.95);
+          showHead("#a3-h2", 2.15);
+          tl.set("#a3-tok-0", { opacity: 1 }, 2.2);
+          tl.to("#a3-tok-0", { x: GATE_X, duration: 0.55, ease: "power2.in" }, 2.2);
+          flash("#a3-flash-red", 2.75);
+          tl.to("#a3-tok-0", { x: 720, y: 720, duration: 0.7, ease: "bounce.out" }, 2.85);
+          tl.set("#a3-tok-1", { opacity: 1 }, 3.4);
+          tl.to("#a3-tok-1", { x: GATE_X, duration: 0.55, ease: "power2.in" }, 3.4);
+          flash("#a3-flash-red", 3.95);
+          tl.to("#a3-tok-1", { x: 720, y: 910, duration: 0.7, ease: "bounce.out" }, 4.05);
+          tl.set(["#a3-tok-3", "#a3-tok-4"], { opacity: 1 }, 4.7);
+          tl.to("#a3-tok-3", { x: 720, y: 350, duration: 0.7, ease: "power2.inOut" }, 4.7);
+          tl.to("#a3-tok-4", { x: 720, y: 420, duration: 0.7, ease: "power2.inOut" }, 4.85);
+
+          // 6–9s: evidence kept in named quarantine tables, clean stream stays clean
+          hideHead("#a3-h2", 5.95);
+          showHead("#a3-h3", 6.15);
+          tl.to(["#a3-qf", "#a3-qo"], { borderColor: "rgba(255,107,91,0.95)", boxShadow: "0 0 50px -10px rgba(255,95,70,0.7)", scale: 1.03, duration: 0.45, ease: "power2.out" }, 6.3);
+          tl.to(["#a3-qf", "#a3-qo"], { scale: 1, duration: 0.4, ease: "power2.inOut" }, 7.2);
+          tl.fromTo("#a3-clean", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4 }, 6.8);
+          tl.to("#a3-silver", { borderColor: "rgba(95,211,165,0.8)", duration: 0.4 }, 6.8);
+
+          // 9–12s: +9.4°C is physically valid: passes Silver, then raises a Gold alert
+          hideHead("#a3-h3", 8.9);
+          showHead("#a3-h4", 9.05);
+          tl.set("#a3-tok-2", { opacity: 1 }, 9.05);
+          tl.to("#a3-tok-2", { x: GATE_X, duration: 0.5, ease: "power2.in" }, 9.05);
+          flash("#a3-flash-green", 9.55);
+          tl.fromTo("#a3-check", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3 }, 9.55);
+          tl.to("#a3-tok-2", { x: 720, y: 482, duration: 0.45, ease: "power2.out" }, 9.7);
+          tl.fromTo("#a3-rule", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 9.2);
+          tl.to("#a3-tok-2", { x: 1364, y: 470, duration: 0.6, ease: "power3.inOut" }, 10.25);
+          tl.fromTo("#a3-alert", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 10.8);
+          tl.to("#a3-gold", { boxShadow: "0 0 90px 10px rgba(240,184,90,0.7)", borderColor: "rgba(240,184,90,1)", duration: 0.3, yoyo: true, repeat: 1, ease: "power1.inOut" }, 10.9);
+
+          window.__timelines["act3"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-"""Offline ODCS v3.1.0 lint for contracts/odcs/*.odcs.yaml (no DuckDB, no datacontract-cli).
+"""Offline ODCS v3.1.0 lint for contracts/odcs/*.odcs.yaml.
 
 Validates every contract three ways:
 
@@ -7,6 +7,8 @@ Validates every contract three ways:
 3. Kōwhai house rules: apiVersion v3.1.0, Databricks server, unqualified physicalName,
    SQL quality rules that are ``SELECT COUNT(*) ...`` with ``mustBe: 0`` and that
    double-escape regex backslashes for Spark RLIKE.
+
+Live table checks run on 100% native Databricks Spark, with no local SQL fallback engine.
 """
 
 from __future__ import annotations

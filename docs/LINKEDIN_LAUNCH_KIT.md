@@ -1,21 +1,40 @@
 # LinkedIn launch kit
 
 A small, useful carousel should teach one idea per panel and leave room for
-the reader to recognize their own data problems. These six infographic
-briefs are intended for `docs/infographics/` and can be adapted into the
-planned Archify diagrams under `docs/diagrams/`. Keep labels readable on a
-phone and do not imply that planned assets or live checks already exist.
+the reader to recognize their own data problems. Pair the six finished
+infographics with the available Archify diagrams, and keep labels readable
+on a phone. The live evidence below is verified; the finished Wave 4D
+walkthrough is available as the flagship attachment.
+
+## Verified live proof
+
+One Databricks Serverless run completed all 4/4 orchestrator tasks, including
+the notebook-to-wheel audit. It landed 384 live Open-Meteo rows; quarantined
+all three POS poison pills and `FRG-BAD-001` (-99.9°C); surfaced Auckland's
+valid `FRG-ALERT-001` (+9.4°C) in the Gold cold-chain alerts; and returned the
+masked Silver sample `ar***@kiwi-coffee.example`. The pure-Spark ODCS audit
+passed 109/109 checks with zero failures and zero DuckDB. These are one-run
+results; cite the public-safe `LIVE_VERIFICATION_RECEIPT.json` rather than
+extrapolating them to every deployment.
+
+## Flagship video attachment
+
+Attach the finished [65-second walkthrough MP4](media/flatwhite_lakehouse_walkthrough.mp4)
+alongside the six-panel infographic carousel. It combines animated LinkML
+and quarantine explainers with moving Databricks Job and Lakeflow Pipeline
+DAGs, Genie, and the live Barista Cockpit Native App. The [animated preview
+GIF](media/flatwhite_lakehouse_preview.gif) is available for a quick look.
 
 ## Six-panel carousel storyboard
 
-| Panel | Headline | What the image should teach | Suggested caption |
-|---|---|---|---|
-| 1. The everyday domain | **A coffee shop is a data system too** | A friendly neighborhood cafe with orders, fridges, stock, and weather flowing into one simple picture. Introduce Kōwhai Coffee Co. and the fictional/synthetic nature of the feeds. | “I wanted a data-contract example that didn't require knowing container shipping.” |
-| 2. The source of meaning | **One YAML, shared rules** | A readable LinkML model at the center, with four labeled outputs: ODCS contract, Spark Silver checks, Unity Catalog governance, and Pydantic models. Make clear this is a build-time compiler, not a Spark runtime engine. | “The useful part isn't magic code generation; it's having one definition to review.” |
-| 3. Keep the receipt | **Bronze remembers what arrived** | Show an incoming sensor event copied faithfully into Bronze, before the quality decision. Avoid portraying Bronze as a garbage bin or as a place where bad records disappear. | “Don't erase the evidence before you know what happened.” |
-| 4. Two temperatures, two stories | **-99.9°C is impossible; +9.4°C is alarming** | Split visual: -99.9°C routes to Silver Quarantine; +9.4°C passes the physical range into Silver and raises a Gold food-safety alert. Use the specified -15°C to +40°C physical range. | “A valid reading can still be bad news.” |
-| 5. Learn, then ship | **Notebook exploration → tested wheel** | Show a notebook sketch becoming a tested Python package/wheel deployed through DABs. Keep it as a progression rather than an anti-notebook message. | “The notebook helped me think; the wheel made the repeatable part deployable.” |
-| 6. Ask better questions | **Can you trace a rule end to end?** | Show a governed path from contract to Silver to Gold to Genie/Barista Cockpit, with a visible audit ledger and a question mark for the reader. | “What's the first real-world example that made data quality click for you?” |
+| Panel | Headline | What the image should teach | Infographic | Suggested caption |
+|---|---|---|---|---|
+| 1. The everyday domain | **A coffee shop is a data system too** | Introduce the fictional cafe chain, its orders, fridge readings, loyalty changes, and weather. | [`kowhai_hero_banner.png`](infographics/kowhai_hero_banner.png) | “I wanted a data-contract example that didn't require knowing container shipping.” |
+| 2. The source of meaning | **One YAML, shared rules** | Show the LinkML model compiling into ODCS, Silver checks, Unity Catalog governance, and Pydantic. | [`linkml_mechanics_explained.png`](infographics/linkml_mechanics_explained.png) | “The useful part isn't magic code generation; it's having one definition to review.” |
+| 3. Keep the receipt | **Bronze remembers what arrived** | Trace the original event and the decision made at Silver without erasing its source evidence. | [`glass_box_yaml_trace.png`](infographics/glass_box_yaml_trace.png) | “Don't erase the evidence before you know what happened.” |
+| 4. Two temperatures, two stories | **-99.9°C is impossible; +9.4°C is alarming** | Show -99.9°C routed to Silver quarantine and +9.4°C passing the -15°C to +40°C physical range before raising a Gold alert. | [`sensor_glitch_vs_warm_milk.png`](infographics/sensor_glitch_vs_warm_milk.png) | “A valid reading can still be bad news.” |
+| 5. Learn, then ship | **Notebook exploration → tested wheel** | Show a notebook sketch becoming a tested Python package/wheel deployed through DABs. | [`notebooks_to_wheels_dab.png`](infographics/notebooks_to_wheels_dab.png) | “The notebook helped me think; the wheel made the repeatable part deployable.” |
+| 6. Ask better questions | **Can you trace a rule end to end?** | Close with the platform overview: governed data, measures, Genie, and the operator view. | [`pure_databricks_one_pager.png`](infographics/pure_databricks_one_pager.png) | “What's the first real-world example that made data quality click for you?” |
 
 Use the visual system consistently: warm cafe colors, generous whitespace,
 plain labels, and one main point per panel. Avoid dense architecture diagrams
@@ -59,14 +78,16 @@ Repo and learning guide: <repository URL>
 Architecture walkthrough: <architecture document URL>
 Deployment guide: <deployment guide URL>
 Carousel / infographic assets: <published assets URL>
-Live workspace checks: <verified results URL or remove this line>
+Live evidence: <link to the public-safe receipt or remove this line>
 ```
 
 ## Publishing checklist
 
 - Check every technical claim against the current implementation.
 - Keep synthetic cafe data distinct from live Open-Meteo weather.
-- Replace `[LIVE_CHECKS_PASSED]` only with evidence from completed live checks.
+- Use the verified live proof above; do not inflate one-run results into a
+  guarantee for every workspace.
+- Include the finished Wave 4D walkthrough as the flagship video attachment.
 - Add published URLs; do not imply an unpublished placeholder is a working
   link.
 - Invite learning and corrections, not just likes or stars.

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kōwhai Barista &amp; Data Contract Cockpit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23e8a33d'/><path d='M10 17c3-6 9-6 12 0-3 4-9 4-12 0z' fill='%232a1a12'/></svg>">
+</head>
+<body>
+  <div class="steam" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <radialGradient id="crema" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#f6d7a7"/><stop offset="60%" stop-color="#d9893a"/><stop offset="100%" stop-color="#6b3a1e"/>
+          </radialGradient>
+        </defs>
+        <circle cx="24" cy="24" r="21" fill="#2a1a12" stroke="#e8a33d" stroke-width="2"/>
+        <circle cx="24" cy="24" r="15" fill="url(#crema)"/>
+        <path d="M24 12c-4 5-4 9 0 12 4-3 4-7 0-12zM24 24c-5 1-8 4-8 8 5 0 8-3 8-8zM24 24c5 1 8 4 8 8-5 0-8-3-8-8z" fill="#fff4e2" opacity=".85"/>
+      </svg>
+      <div>
+        <h1>Kōwhai Barista Cockpit</h1>
+        <p class="tagline">The Flat White Lakehouse · LinkML → ODCS → Databricks Unity Catalog</p>
+      </div>
+    </div>
+    <div class="status">
+      <span id="catalog-chip" class="chip mono">catalog: …</span>
+      <span id="mode-badge" class="badge badge-pending"><i></i><b>connecting</b></span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" role="tab" data-tab="pulse"><span class="tab-ico">☕</span>Live Cafe &amp; Weather Pulse</button>
+    <button class="tab" role="tab" data-tab="glass"><span class="tab-ico">🔬</span>LinkML Glass-Box &amp; Quarantine</button>
+    <button class="tab" role="tab" data-tab="audit"><span class="tab-ico">🛡️</span>Pure-Spark ODCS Audit &amp; Triage</button>
+    <button class="tab" role="tab" data-tab="genie"><span class="tab-ico">✨</span>Ask Barista Genie</button>
+    <span class="tab-indicator" aria-hidden="true"></span>
+  </nav>
+
+  <main>
+    <!-- ============ TAB 1: PULSE ============ -->
+    <section id="tab-pulse" class="panel active" role="tabpanel">
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="section-head">
+        <h2>Cafe pulse</h2>
+        <p id="kpi-source" class="muted mono small"></p>
+      </div>
+      <div class="cafe-grid" id="cafe-grid"></div>
+
+      <div class="card chart-card">
+        <div class="section-head">
+          <h2>Does warm weather sell iced coffee?</h2>
+          <p class="muted small">Each dot is one cafe-day from <span class="mono">gold_daily_store_weather_sales</span>.</p>
+        </div>
+        <div id="scatter" class="scatter"></div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 2: GLASS BOX ============ -->
+    <section id="tab-glass" class="panel" role="tabpanel">
+      <div class="lesson">
+        <article class="lesson-card bad">
+          <header><span class="pill pill-bad">QUARANTINED · Silver</span><span class="mono small" id="bad-id">FRG-BAD-001</span></header>
+          <div class="thermo-row">
+            <div class="thermo"><div class="thermo-fill cold" style="--h:4%"></div></div>
+            <div>
+              <div class="big-temp" id="bad-temp">-99.9°C</div>
+              <p class="lesson-title">Sensor glitch</p>
+              <p class="muted">Breaks the LinkML physical contract <code>milk_temp_c: -15.0 … 40.0</code>. The row never reaches Silver.</p>
+              <code class="rule-tag" id="bad-reason">milk_temp_c_min_bound</code>
+            </div>
+          </div>
+        </article>
+        <div class="lesson-vs"><span>contract<br>≠<br>business rule</span></div>
+        <article class="lesson-card warm">
+          <header><span class="pill pill-warn">VALID · Gold alert</span><span class="mono small" id="alert-id">FRG-ALERT-001</span></header>
+          <div class="thermo-row">
+            <div class="thermo"><div class="thermo-fill warm" style="--h:62%"></div></div>
+            <div>
+              <div class="big-temp warm-text" id="alert-temp">+9.4°C</div>
+              <p class="lesson-title">Warm milk in <span id="alert-store">KC-AKL-01</span></p>
+              <p class="muted">Inside the sensor range, so the data is trustworthy. Above 5.0°C, Gold raises <code>COLD_CHAIN_ALERT</code>.</p>
+              <code class="rule-tag warn" id="alert-detail">door open 420 s</code>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="section-head"><h2>POS poison pills</h2><p class="muted small mono">silver_coffee.quarantine_orders</p></div>
+          <div id="orders-table"></div>
+        </div>
+        <div class="card">
+          <div class="section-head"><h2>Masked Silver PII</h2><p class="muted small mono">silver_coffee.silver_loyalty_members</p></div>
+          <p class="muted small">Unity Catalog column mask <code>governance_coffee.mask_pii_email</code>. Only <code>kowhai_pii_readers</code> see clear text.</p>
+          <div id="pii-table"></div>
+        </div>
+      </div>
+
+      <div class="card inspector">
+        <div class="section-head">
+          <h2>Rule inspector: LinkML YAML → compiled Spark SQL</h2>
+          <p class="muted small">Click a column. Every rule below is generated by <span class="mono">kowhai-compile</span>; none is hand-written.</p>
+        </div>
+        <div class="chip-row" id="table-chips"></div>
+        <div class="inspector-body">
+          <ul class="slot-list" id="slot-list"></ul>
+          <div class="inspector-panes">
+            <div class="pane">
+              <div class="pane-title">LinkML slot</div>
+              <pre class="code yaml" id="slot-yaml"></pre>
+            </div>
+            <div class="pane-arrow">→</div>
+            <div class="pane">
+              <div class="pane-title">Lakeflow <span class="mono">@dp.expect_all_or_drop</span> rules</div>
+              <div id="slot-rules"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 3: AUDIT & TRIAGE ============ -->
+    <section id="tab-audit" class="panel" role="tabpanel">
+      <div class="kpi-grid compact" id="audit-summary"></div>
+      <div class="card">
+        <div class="section-head">
+          <h2>ODCS v3.1.0 contract audit</h2>
+          <p class="muted small" id="audit-meta"></p>
+        </div>
+        <div id="audit-table"></div>
+      </div>
+
+      <div class="two-col">
+        <form class="card triage-form" id="triage-form">
+          <div class="section-head"><h2>Barista triage write-back</h2><p class="muted small mono">→ governance_coffee.operator_triage_log</p></div>
+          <label>Exception
+            <select name="exception_id" id="triage-exception" required></select>
+          </label>
+          <div class="form-row">
+            <label>Severity
+              <select name="severity">
+                <option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>CRITICAL</option>
+              </select>
+            </label>
+            <label>Disposition
+              <select name="disposition" id="triage-disposition">
+                <option>DISCARD_MILK</option><option>RECALIBRATE_SENSOR</option><option>CORRECT_AND_REPLAY</option>
+                <option>VOID_ORDER</option><option>ESCALATE_MANAGER</option><option>ACCEPT_AS_IS</option>
+              </select>
+            </label>
+          </div>
+          <label>Note
+            <textarea name="operator_note" rows="3" maxlength="500" placeholder="What did the team do?"></textarea>
+          </label>
+          <label>Triaged by
+            <input name="triaged_by" value="barista.on.shift" minlength="2" maxlength="80" required>
+          </label>
+          <button type="submit" class="btn-primary">Append to triage log</button>
+        </form>
+        <div class="card">
+          <div class="section-head"><h2>Triage log</h2><p class="muted small" id="triage-count"></p></div>
+          <ul class="timeline" id="triage-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 4: GENIE ============ -->
+    <section id="tab-genie" class="panel" role="tabpanel">
+      <div class="genie-hero">
+        <h2 class="genie-title">Ask Barista Genie</h2>
+        <p class="muted">Plain-English questions answered from Unity Catalog Metric Views.</p>
+        <form id="genie-form" class="genie-bar">
+          <span class="genie-spark">✨</span>
+          <input id="genie-input" name="question" placeholder="Which cafe had a warm milk alert?" autocomplete="off" minlength="2" maxlength="500">
+          <button type="submit" class="btn-primary">Ask</button>
+        </form>
+        <div class="chip-row center" id="genie-chips">
+          <button class="chip prompt">Which cafe had a warm milk alert?</button>
+          <button class="chip prompt">How does Auckland temperature affect iced coffee?</button>
+          <button class="chip prompt">Which orders are sitting in quarantine?</button>
+          <button class="chip prompt">Which cafe made the most revenue?</button>
+        </div>
+      </div>
+      <div id="genie-answer" class="genie-answer hidden"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Kōwhai Coffee Co. is fictional. All data is synthetic, apart from the Open-Meteo weather in live mode.</span>
+    <span class="mono">100% Pure Databricks Spark</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

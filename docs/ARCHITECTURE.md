@@ -15,9 +15,10 @@ are intended to run in Spark, including in the audit wheel.
 ### 1. Sources arrive as files
 
 - Open-Meteo supplies current or historical weather for the configured
-  locations.
+  locations. If the live request is unavailable, the generator records that
+  it used its deterministic fallback series.
 - Three synthetic feeds represent cafe point-of-sale activity, fridge-probe
-  readings, and inventory or delivery events.
+  readings, and loyalty-member CDC events.
 
 The feeds are written to Unity Catalog Volumes as landing files. Keeping the
 landing area separate from the tables gives the ingestion pipeline a durable,
@@ -62,7 +63,7 @@ over-permissive raw zone safe.
 
 Gold tables and materialized views organize the accepted Silver data into
 questions an operator can answer: sales by cafe and day, weather alongside
-sales, inventory changes, and cold-chain alerts. A warm but physically
+sales, loyalty-member history, and cold-chain alerts. A warm but physically
 plausible milk fridge should contribute to the alert count rather than vanish
 as “bad data.”
 
@@ -87,6 +88,16 @@ who would rather see cafe status and alerts than write SQL. Neither should
 have to reinterpret the meaning of a metric: they inherit it from the
 governed layer.
 
+## Key governed objects
+
+| Purpose | Unity Catalog objects |
+|---|---|
+| Silver core tables | `silver_coffee.silver_orders`, `silver_coffee.silver_fridge_telemetry`, `silver_coffee.silver_loyalty_members`, `silver_coffee.silver_loyalty_members_history`, `silver_coffee.silver_weather_hourly` |
+| Silver quarantine | `silver_coffee.quarantine_orders`, `silver_coffee.quarantine_fridge_telemetry` |
+| Gold marts | `gold_coffee.gold_daily_store_weather_sales`, `gold_coffee.gold_fridge_cold_chain_alerts` |
+| Metric Views | `gold_coffee.mv_daily_cafe_kpis`, `gold_coffee.mv_fridge_health_kpis` |
+| Governance logs | `governance_coffee.contract_audit_results`, `governance_coffee.operator_triage_log` |
+
 ## The flow, in one line
 
 ```text
@@ -102,11 +113,38 @@ Open-Meteo + 3 synthetic feeds
 
 ## Where to see it
 
-The planned visual companion material lives under `docs/diagrams/` for
-Archify architecture diagrams and `docs/infographics/` for the six
-learning-focused carousel panels. Those are companion assets, not a second
-source of architectural truth; the text and deployable definitions should
-remain authoritative.
+The interactive Archify sources are
+[`kowhai-platform-architecture.html`](diagrams/kowhai-platform-architecture.html),
+[`kowhai-linkml-compilation-flow.html`](diagrams/kowhai-linkml-compilation-flow.html),
+and
+[`kowhai-notebooks-to-wheel-dab.html`](diagrams/kowhai-notebooks-to-wheel-dab.html).
+PNG previews are companion assets under `docs/diagrams/images/`; the
+six learning infographics live under `docs/infographics/`. These visuals are
+not a second source of architectural truth; the text and deployable
+definitions remain authoritative.
+
+## Empirical Databricks Serverless Field Notes
+
+An early Serverless validation pass taught an important operational lesson:
+the orchestrator can report that its tasks completed while separate SQL
+probes still find schema mismatches. Treat a successful job state as evidence
+that the tasks ran, not as proof that every data assertion passed.
+
+In that first pass, a direct Silver query found the synthetic
+`FRG-BAD-001` reading in fridge quarantine. Other hand-written probes did not
+all match the deployed column names, and the warm-reading Gold alert,
+masking, Metric View, and audit-ledger checks were not all confirmed by that
+pass. The useful outcome was not a blanket “green”; it was a concrete list of
+assumptions to reconcile against the live schemas before claiming end-to-end
+verification.
+
+For a repeatable check, inspect the deployed table and Metric View schemas
+first, then run one narrow query per assertion. Keep job status, query
+success, and business-result assertions as separate pieces of evidence.
+Workspace IDs, hostnames, and account-specific CLI profile names do not
+belong in this architecture reference. Live counts and pass rates should be
+added only after their corresponding queries succeed and the result has been
+reviewed.
 
 ## Design choices worth noticing
 

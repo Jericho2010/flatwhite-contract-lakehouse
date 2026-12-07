@@ -1,175 +1,169 @@
 # Run the Flat White Lakehouse
 
-This guide is the intended quick start for the Kōwhai Coffee Co. learning
-project. The local path uses synthetic data and a FastAPI demo; the live path
-uses your Databricks workspace. **No DuckDB is required.** Workspace names,
-catalogs, permissions, and cloud details vary, so treat values in angle
-brackets as values to replace.
+The local path runs the FastAPI Barista Cockpit against the project demo. The
+live path deploys the Databricks Asset Bundle (DAB), ingests the four feeds,
+runs the lakehouse job, and optionally deploys the app. Kōwhai Coffee Co. and
+its cafe records are fictional; Open-Meteo weather is requested live, with a
+deterministic fallback recorded if that request cannot be completed.
 
-> The repository is being assembled in waves. If a command or path below is
-> not present in your checkout yet, use the matching implementation command
-> from the project README once it lands; do not infer that a live deployment
-> has passed from the existence of this guide.
+## Local demo
 
-## Local demo (about two minutes)
-
-Requirements: Git, Python supported by the project, and `uv`.
+Requirements: Git, Python 3.11 or later, and `uv`.
 
 ```bash
-git clone <repository-url>
-cd data_contract
-uv sync
-uv run uvicorn apps.demo.main:app --reload
+./setup.sh
+./run.sh --serve-app
 ```
 
-Open the local URL printed by Uvicorn (normally `http://127.0.0.1:8000`). The
-demo is for exploring the story and synthetic examples without workspace
-credentials. Stop it with `Ctrl-C`.
+`setup.sh` syncs the environment and builds the Python wheel. The `--serve-app`
+option starts the local FastAPI app on `http://127.0.0.1:8000`; stop it with
+`Ctrl-C`. To run the full local quality gate instead, use `./run.sh`.
 
-If the checkout has not yet added the demo entry point or `pyproject.toml`,
-the local app is not ready in that revision; use the live path only after the
-corresponding files and instructions are present.
+## Deploy to Databricks
 
-## Live Databricks deployment (about ten minutes, workspace permitting)
+You need a Databricks workspace, Databricks CLI 1.3.0 or later, Python 3,
+`uv`, permission to create the configured Unity Catalog objects, and a
+Serverless SQL Warehouse. The deploy script verifies CLI authentication and
+auto-detects a warehouse when one is available. If necessary, sign in with a
+named profile:
 
-You need a Databricks Free Edition or enterprise workspace, permission to
-create the project's catalog/schema and resources, and the Databricks CLI
-authenticated to that workspace. Live Open-Meteo access also requires
-outbound connectivity. Free Edition quotas and supported app features may
-vary.
-
-1. Clone the repository and install its Python dependencies:
-
-   ```bash
-   git clone <repository-url>
-   cd data_contract
-   uv sync
-   ```
-
-2. Authenticate the Databricks CLI using your organization's approved
-   sign-in flow. Confirm the selected profile targets the intended workspace;
-   never paste a token into this guide or commit it to Git.
-
-3. Review the bundle's target and resource settings in `databricks.yml`.
-   Set the catalog/schema and any workspace-specific values required by the
-   project. Ensure the identity running deployment has the necessary grants.
-
-4. Deploy the lakehouse resources and the app:
-
-   ```bash
-   ./scripts/deploy_databricks.sh --deploy-app
-   ```
-
-5. Follow the script's output to open the deployed Barista Cockpit and Genie
-   Space. Wait for ingestion and the contract-audit job to finish before
-   running the checks below.
-
-The deploy command is the project entry point, not a guarantee of success:
-resource creation, source access, and quotas depend on your workspace. A
-successful local demo is not evidence that the live job or app has run.
-
-## Verify the live tables and governance
-
-Open a SQL editor attached to your workspace and replace `<catalog>` and
-`<schema>` with the values configured for this deployment. The names below
-describe the intended example objects; use the deployed object names if the
-bundle target customizes them.
-
-**Bronze has ingested source records:**
-
-```sql
-SELECT source_name, COUNT(*) AS rows_seen
-FROM <catalog>.<schema>.bronze_events
-GROUP BY source_name
-ORDER BY source_name;
+```bash
+databricks auth login --host https://<your-workspace-url> --profile flatwhite
 ```
 
-**Silver contains accepted readings:**
+Then build and deploy the bundle and app:
 
-```sql
-SELECT cafe_id, COUNT(*) AS readings
-FROM <catalog>.<schema>.silver_milk_fridge_readings
-GROUP BY cafe_id
-ORDER BY cafe_id;
+```bash
+./setup.sh
+./scripts/deploy_databricks.sh --profile flatwhite --deploy-app
 ```
 
-**The unplugged-probe event is quarantined with a reason:**
+The script defaults the catalog to `workspace`; override it with
+`--catalog <catalog>`, and optionally pass `--warehouse-id <id>` if automatic
+warehouse selection is unsuitable. It validates and deploys the bundle,
+runs the four-task `kowhai_e2e_orchestrator`, then deploys
+`kowhai-barista-cockpit`. On a first deploy it may defer Genie creation until
+after the job creates Gold Metric Views, then deploy Genie and the app.
+
+## Verify the deployed objects
+
+Open a Databricks SQL editor connected to the deployment's warehouse and
+replace `<catalog>` below with the catalog passed to the deploy script
+(default: `workspace`).
+
+**Confirm all four Bronze feeds landed:**
 
 ```sql
-SELECT reading_id, temperature_c, quarantine_reason
-FROM <catalog>.<schema>.silver_milk_fridge_quarantine
-WHERE temperature_c = -99.9;
+USE CATALOG <catalog>;
+
+SELECT 'weather' AS feed_name, COUNT(*) AS row_count
+FROM bronze_coffee.bronze_weather_hourly
+UNION ALL
+SELECT 'POS orders', COUNT(*)
+FROM bronze_coffee.bronze_pos_orders
+UNION ALL
+SELECT 'fridge telemetry', COUNT(*)
+FROM bronze_coffee.bronze_fridge_telemetry
+UNION ALL
+SELECT 'loyalty CDC', COUNT(*)
+FROM bronze_coffee.bronze_loyalty_cdc;
 ```
 
-**A physically valid warm reading remains available to the food-safety
-logic:** (The example value is a teaching case; query for the alert condition
-in the data actually generated by your run.)
+**Confirm the valid +9.4°C teaching reading passed the Silver physical
+range:**
 
 ```sql
-SELECT cafe_id, captured_at, temperature_c
-FROM <catalog>.<schema>.silver_milk_fridge_readings
-WHERE temperature_c > 5 AND temperature_c <= 40
-ORDER BY captured_at DESC;
+SELECT reading_id, store_id, milk_temp_c
+FROM silver_coffee.silver_fridge_telemetry
+WHERE reading_id = 'FRG-ALERT-001';
 ```
 
-**The Silver PII mask behaves differently for approved and ordinary
-readers:** run this query once as a member of the configured PII-reader group
-and once without that membership. The result should be visible only to the
-authorized role; the actual emails depend on the synthetic records.
+**Confirm the impossible -99.9°C probe is quarantined:**
 
 ```sql
-SELECT contact_email
-FROM <catalog>.<schema>.silver_customer_contacts
-LIMIT 10;
+SELECT reading_id, milk_temp_c, quarantine_reason, raw_record
+FROM silver_coffee.quarantine_fridge_telemetry
+WHERE reading_id = 'FRG-BAD-001';
 ```
 
-**Unity Catalog Metric Views are present:** check the expected object in the
-catalog explorer or use the workspace's supported `SHOW` command for metric
-views. Then query a measure using the deployed measure name. For example:
+**Confirm the warm but valid reading becomes a Gold alert:**
 
 ```sql
-SELECT MEASURE(alert_count)
-FROM <catalog>.<schema>.cafe_operations_metrics;
+SELECT reading_id, store_id, milk_temp_c, cold_chain_status, cold_chain_alert_flag
+FROM gold_coffee.gold_fridge_cold_chain_alerts
+WHERE reading_id = 'FRG-ALERT-001';
 ```
 
-Metric View syntax and supported commands can differ by workspace runtime;
-the bundle's deployed definition is authoritative.
-
-**The Pure-Spark ODCS audit wrote a ledger result:**
+**Check the dynamic PII mask as an ordinary reader and as a member of
+`kowhai_pii_readers`:**
 
 ```sql
-SELECT contract_id, contract_version, status, checked_at
-FROM <catalog>.<schema>.odcs_contract_audit_ledger
-ORDER BY checked_at DESC
+SELECT member_id, customer_email
+FROM silver_coffee.silver_loyalty_members
+WHERE member_id = 'MEM-0001';
+```
+
+The authorized group receives the original email; other readers receive the
+generated masked form. The mask is on the current and history Silver tables.
+
+**Verify both Unity Catalog Metric Views exist and can answer measures:**
+
+```sql
+SHOW VIEWS IN gold_coffee LIKE 'mv_*';
+
+SELECT MEASURE(total_net_revenue_nzd) AS net_revenue_nzd
+FROM gold_coffee.mv_daily_cafe_kpis;
+
+SELECT MEASURE(cold_chain_alert_count) AS alert_count
+FROM gold_coffee.mv_fridge_health_kpis;
+```
+
+**Inspect the Pure-Spark ODCS audit ledger:**
+
+```sql
+SELECT run_id, contract_id, contract_file, passed, checks_total, checks_failed,
+       executed_at, summary
+FROM governance_coffee.contract_audit_results
+ORDER BY executed_at DESC
 LIMIT 20;
 ```
 
-These queries are verification prompts for the intended objects. If an
-object name differs, inspect the deployed bundle resources rather than
-creating a second object with a guessed name.
+The four-task job also creates `governance_coffee.operator_triage_log` for
+operator dispositions on exceptions. These names match the LinkML-generated
+contracts, pipeline definitions, and the bootstrap notebook.
 
-## What “passed” means
+## Verified Serverless run
 
-Record a live result only after the corresponding workspace check actually
-ran. A useful report names the workspace/runtime, the check, its result, and
-when it ran. Never replace a pending placeholder with a made-up count or
-success claim. In particular, keep the LinkedIn post's `[LIVE_CHECKS_PASSED]`
-marker until the live data, mask, Metric View, and audit-ledger checks have
-been verified.
+The public-safe receipt at `docs/LIVE_VERIFICATION_RECEIPT.json` records one
+Databricks Serverless run with `overall_pass: true`: all 4/4 orchestrator
+tasks completed, including the notebook-to-wheel audit; 384 live Open-Meteo
+rows were present; all three POS poison pills and `FRG-BAD-001` (-99.9°C)
+were quarantined; `FRG-ALERT-001` (+9.4°C) appeared in Auckland's Gold
+cold-chain alerts; the Silver email mask returned
+`ar***@kiwi-coffee.example`; both Metric View measure checks succeeded; and
+the pure-Spark ODCS audit passed 109/109 checks with zero failures and zero
+DuckDB.
 
-## Troubleshooting without hiding the evidence
+This is a verified snapshot from one run, not a guarantee about every
+workspace. For a new deployment, rerun the SQL checks above and distinguish
+an empty result from a successful non-empty validation. The video walkthrough
+and animated preview are available in `media/`.
 
-- **No new Bronze rows:** check the Volume landing path, source task status,
-  and Auto Loader progress before rerunning or overwriting anything.
-- **Unexpected quarantine:** compare the source value and rule version. A
-  quarantine row is evidence for investigation, not automatically a reason
-  to loosen the contract.
-- **PII looks unmasked:** check the table's column mask, the reader's group
-  membership, and effective grants. Do not test by granting broad access.
-- **Audit ledger is empty:** inspect the audit job's run output and verify
-  that the job identity can read the governed tables and write the ledger.
-- **App or Genie cannot see a metric:** check the configured data source and
-  the app/Genie principal's Unity Catalog grants.
+## Troubleshooting
 
-For production use, review generated artifacts, permissions, retention, and
-cost settings with your platform and data-governance owners before deployment.
+- **Bronze is empty:** inspect the landing Volume and the bootstrap task's
+  run output; verify Auto Loader is reading the configured paths.
+- **A record is quarantined:** compare the source value with the generated
+  expectation and review its `quarantine_reason` before changing the model.
+- **The masked email looks wrong:** check the column mask, effective table
+  grants, and membership of `kowhai_pii_readers`.
+- **The audit ledger is empty:** inspect the wheel task's run output and
+  confirm its identity can read the Silver/Gold tables and write the
+  governance schema.
+- **The app or Genie cannot query a metric:** check the configured warehouse,
+  source Metric Views, and Unity Catalog grants.
+
+Workspace permissions, outbound network access to Open-Meteo, quotas, and
+first-time resource creation affect deployment time and results. Review
+access, retention, and cost settings with your platform owners before using
+this teaching project beyond a learning environment.

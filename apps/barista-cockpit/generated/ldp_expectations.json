@@ -1,0 +1,817 @@
+{
+  "silver_coffee.silver_weather_hourly": {
+    "schema": "silver_coffee",
+    "table": "silver_weather_hourly",
+    "class_name": "WeatherObservation",
+    "table_comment": "Hourly weather observation for a store's city, curated into silver_coffee.silver_weather_hourly.",
+    "primary_key": [
+      "observation_id"
+    ],
+    "columns": {
+      "observation_id": "STRING",
+      "store_id": "STRING",
+      "city": "STRING",
+      "observed_at": "TIMESTAMP",
+      "temperature_c": "DOUBLE",
+      "precipitation_mm": "DOUBLE",
+      "weather_code": "BIGINT",
+      "source_system": "STRING"
+    },
+    "column_comments": {
+      "observation_id": "Unique hourly weather observation identifier.",
+      "store_id": "Store code the observation applies to (KC-<city>-<nn>).",
+      "city": "City name of the store (Auckland, Wellington, Christchurch, Queenstown).",
+      "observed_at": "UTC timestamp at the start of the observed hour.",
+      "temperature_c": "Air temperature in degrees Celsius (-20C to +50C).",
+      "precipitation_mm": "Hourly precipitation in millimetres (0 to 300).",
+      "weather_code": "WMO weather interpretation code (0 to 99).",
+      "source_system": "Upstream weather feed that produced the observation."
+    },
+    "rules": [
+      {
+        "name": "observation_id_not_null",
+        "column": "observation_id",
+        "sql": "observation_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "observation_id must not be NULL on silver_coffee.silver_weather_hourly."
+      },
+      {
+        "name": "store_id_not_null",
+        "column": "store_id",
+        "sql": "store_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "store_id must not be NULL on silver_coffee.silver_weather_hourly."
+      },
+      {
+        "name": "store_id_pattern",
+        "column": "store_id",
+        "sql": "store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+        "description": "store_id must match regex ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$."
+      },
+      {
+        "name": "city_not_null",
+        "column": "city",
+        "sql": "city IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "city must not be NULL on silver_coffee.silver_weather_hourly."
+      },
+      {
+        "name": "observed_at_not_null",
+        "column": "observed_at",
+        "sql": "observed_at IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "observed_at must not be NULL on silver_coffee.silver_weather_hourly."
+      },
+      {
+        "name": "temperature_c_not_null",
+        "column": "temperature_c",
+        "sql": "temperature_c IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "temperature_c must not be NULL on silver_coffee.silver_weather_hourly."
+      },
+      {
+        "name": "temperature_c_min_bound",
+        "column": "temperature_c",
+        "sql": "temperature_c >= -20.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:-20.0",
+        "description": "temperature_c must be >= -20.0."
+      },
+      {
+        "name": "temperature_c_max_bound",
+        "column": "temperature_c",
+        "sql": "temperature_c <= 50.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:50.0",
+        "description": "temperature_c must be <= 50.0."
+      },
+      {
+        "name": "precipitation_mm_not_null",
+        "column": "precipitation_mm",
+        "sql": "precipitation_mm IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "precipitation_mm must not be NULL on silver_coffee.silver_weather_hourly."
+      },
+      {
+        "name": "precipitation_mm_min_bound",
+        "column": "precipitation_mm",
+        "sql": "precipitation_mm >= 0.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0.0",
+        "description": "precipitation_mm must be >= 0.0."
+      },
+      {
+        "name": "precipitation_mm_max_bound",
+        "column": "precipitation_mm",
+        "sql": "precipitation_mm <= 300.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:300.0",
+        "description": "precipitation_mm must be <= 300.0."
+      },
+      {
+        "name": "weather_code_not_null",
+        "column": "weather_code",
+        "sql": "weather_code IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "weather_code must not be NULL on silver_coffee.silver_weather_hourly."
+      },
+      {
+        "name": "weather_code_min_bound",
+        "column": "weather_code",
+        "sql": "weather_code >= 0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0",
+        "description": "weather_code must be >= 0."
+      },
+      {
+        "name": "weather_code_max_bound",
+        "column": "weather_code",
+        "sql": "weather_code <= 99",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:99",
+        "description": "weather_code must be <= 99."
+      },
+      {
+        "name": "source_system_not_null",
+        "column": "source_system",
+        "sql": "source_system IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "source_system must not be NULL on silver_coffee.silver_weather_hourly."
+      }
+    ]
+  },
+  "silver_coffee.silver_orders": {
+    "schema": "silver_coffee",
+    "table": "silver_orders",
+    "class_name": "CafeOrder",
+    "table_comment": "One POS order line from a Kōwhai café till, curated into silver_coffee.silver_orders.",
+    "primary_key": [
+      "order_id"
+    ],
+    "columns": {
+      "order_id": "STRING",
+      "store_id": "STRING",
+      "member_id": "STRING",
+      "ordered_at": "TIMESTAMP",
+      "drink_category": "STRING",
+      "item_name": "STRING",
+      "quantity": "BIGINT",
+      "unit_price_nzd": "DOUBLE",
+      "order_total_nzd": "DOUBLE",
+      "order_status": "STRING"
+    },
+    "column_comments": {
+      "order_id": "Unique POS order line identifier.",
+      "store_id": "Store code where the order was rung up (KC-<city>-<nn>).",
+      "member_id": "Kōwhai Rewards member identifier when the customer scanned their card.",
+      "ordered_at": "UTC timestamp the order was placed at the till.",
+      "drink_category": "Menu category of the item ordered.",
+      "item_name": "Menu item name, e.g. Flat White or Iced Long Black.",
+      "quantity": "Number of units ordered on this line (1 to 50).",
+      "unit_price_nzd": "Unit price in New Zealand dollars (1.00 to 50.00).",
+      "order_total_nzd": "Line total in New Zealand dollars (0.00 to 500.00).",
+      "order_status": "Settlement status of the order (PAID, REFUNDED or VOIDED)."
+    },
+    "rules": [
+      {
+        "name": "order_id_not_null",
+        "column": "order_id",
+        "sql": "order_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "order_id must not be NULL on silver_coffee.silver_orders."
+      },
+      {
+        "name": "store_id_not_null",
+        "column": "store_id",
+        "sql": "store_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "store_id must not be NULL on silver_coffee.silver_orders."
+      },
+      {
+        "name": "store_id_pattern",
+        "column": "store_id",
+        "sql": "store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+        "description": "store_id must match regex ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$."
+      },
+      {
+        "name": "ordered_at_not_null",
+        "column": "ordered_at",
+        "sql": "ordered_at IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "ordered_at must not be NULL on silver_coffee.silver_orders."
+      },
+      {
+        "name": "drink_category_not_null",
+        "column": "drink_category",
+        "sql": "drink_category IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "drink_category must not be NULL on silver_coffee.silver_orders."
+      },
+      {
+        "name": "drink_category_enum_values",
+        "column": "drink_category",
+        "sql": "drink_category IN ('HOT_ESPRESSO', 'ICED_COFFEE', 'TEA_MATCHA', 'BAKERY')",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "enum:DrinkCategory",
+        "description": "drink_category must be one of DrinkCategory: HOT_ESPRESSO, ICED_COFFEE, TEA_MATCHA, BAKERY."
+      },
+      {
+        "name": "item_name_not_null",
+        "column": "item_name",
+        "sql": "item_name IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "item_name must not be NULL on silver_coffee.silver_orders."
+      },
+      {
+        "name": "quantity_not_null",
+        "column": "quantity",
+        "sql": "quantity IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "quantity must not be NULL on silver_coffee.silver_orders."
+      },
+      {
+        "name": "quantity_min_bound",
+        "column": "quantity",
+        "sql": "quantity >= 1",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:1",
+        "description": "quantity must be >= 1."
+      },
+      {
+        "name": "quantity_max_bound",
+        "column": "quantity",
+        "sql": "quantity <= 50",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:50",
+        "description": "quantity must be <= 50."
+      },
+      {
+        "name": "unit_price_nzd_not_null",
+        "column": "unit_price_nzd",
+        "sql": "unit_price_nzd IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "unit_price_nzd must not be NULL on silver_coffee.silver_orders."
+      },
+      {
+        "name": "unit_price_nzd_min_bound",
+        "column": "unit_price_nzd",
+        "sql": "unit_price_nzd >= 1.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:1.0",
+        "description": "unit_price_nzd must be >= 1.0."
+      },
+      {
+        "name": "unit_price_nzd_max_bound",
+        "column": "unit_price_nzd",
+        "sql": "unit_price_nzd <= 50.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:50.0",
+        "description": "unit_price_nzd must be <= 50.0."
+      },
+      {
+        "name": "order_total_nzd_not_null",
+        "column": "order_total_nzd",
+        "sql": "order_total_nzd IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "order_total_nzd must not be NULL on silver_coffee.silver_orders."
+      },
+      {
+        "name": "order_total_nzd_min_bound",
+        "column": "order_total_nzd",
+        "sql": "order_total_nzd >= 0.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0.0",
+        "description": "order_total_nzd must be >= 0.0."
+      },
+      {
+        "name": "order_total_nzd_max_bound",
+        "column": "order_total_nzd",
+        "sql": "order_total_nzd <= 500.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:500.0",
+        "description": "order_total_nzd must be <= 500.0."
+      },
+      {
+        "name": "order_status_not_null",
+        "column": "order_status",
+        "sql": "order_status IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "order_status must not be NULL on silver_coffee.silver_orders."
+      },
+      {
+        "name": "order_status_enum_values",
+        "column": "order_status",
+        "sql": "order_status IN ('PAID', 'REFUNDED', 'VOIDED')",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "enum:OrderStatus",
+        "description": "order_status must be one of OrderStatus: PAID, REFUNDED, VOIDED."
+      }
+    ]
+  },
+  "silver_coffee.silver_fridge_telemetry": {
+    "schema": "silver_coffee",
+    "table": "silver_fridge_telemetry",
+    "class_name": "FridgeTelemetry",
+    "table_comment": "Milk fridge IoT sensor reading, curated into silver_coffee.silver_fridge_telemetry. The contract bound on milk_temp_c is the physical sensor range, and readings above 5.0C are valid data that raise a business cold-chain alert in Gold, not contract violations.",
+    "primary_key": [
+      "reading_id"
+    ],
+    "columns": {
+      "reading_id": "STRING",
+      "store_id": "STRING",
+      "fridge_id": "STRING",
+      "recorded_at": "TIMESTAMP",
+      "milk_temp_c": "DOUBLE",
+      "door_open_seconds": "BIGINT",
+      "battery_pct": "DOUBLE"
+    },
+    "column_comments": {
+      "reading_id": "Unique telemetry packet identifier emitted by the fridge sensor.",
+      "store_id": "Store code hosting the fridge (KC-<city>-<nn>).",
+      "fridge_id": "Fridge identifier within the store (FRIDGE-<nn>).",
+      "recorded_at": "UTC timestamp recorded by the sensor.",
+      "milk_temp_c": "Milk probe temperature in degrees Celsius (physical sensor range -15C to +40C). Above 5.0C is a cold-chain alert, not a contract violation.",
+      "door_open_seconds": "Seconds the fridge door was open during the reading window (0 to 3600).",
+      "battery_pct": "Sensor battery level percentage (0 to 100)."
+    },
+    "rules": [
+      {
+        "name": "reading_id_not_null",
+        "column": "reading_id",
+        "sql": "reading_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "reading_id must not be NULL on silver_coffee.silver_fridge_telemetry."
+      },
+      {
+        "name": "store_id_not_null",
+        "column": "store_id",
+        "sql": "store_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "store_id must not be NULL on silver_coffee.silver_fridge_telemetry."
+      },
+      {
+        "name": "store_id_pattern",
+        "column": "store_id",
+        "sql": "store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+        "description": "store_id must match regex ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$."
+      },
+      {
+        "name": "fridge_id_not_null",
+        "column": "fridge_id",
+        "sql": "fridge_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "fridge_id must not be NULL on silver_coffee.silver_fridge_telemetry."
+      },
+      {
+        "name": "fridge_id_pattern",
+        "column": "fridge_id",
+        "sql": "fridge_id RLIKE '^FRIDGE-[0-9]{2}$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^FRIDGE-[0-9]{2}$",
+        "description": "fridge_id must match regex ^FRIDGE-[0-9]{2}$."
+      },
+      {
+        "name": "recorded_at_not_null",
+        "column": "recorded_at",
+        "sql": "recorded_at IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "recorded_at must not be NULL on silver_coffee.silver_fridge_telemetry."
+      },
+      {
+        "name": "milk_temp_c_not_null",
+        "column": "milk_temp_c",
+        "sql": "milk_temp_c IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "milk_temp_c must not be NULL on silver_coffee.silver_fridge_telemetry."
+      },
+      {
+        "name": "milk_temp_c_min_bound",
+        "column": "milk_temp_c",
+        "sql": "milk_temp_c >= -15.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:-15.0",
+        "description": "milk_temp_c must be >= -15.0."
+      },
+      {
+        "name": "milk_temp_c_max_bound",
+        "column": "milk_temp_c",
+        "sql": "milk_temp_c <= 40.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:40.0",
+        "description": "milk_temp_c must be <= 40.0."
+      },
+      {
+        "name": "door_open_seconds_not_null",
+        "column": "door_open_seconds",
+        "sql": "door_open_seconds IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "door_open_seconds must not be NULL on silver_coffee.silver_fridge_telemetry."
+      },
+      {
+        "name": "door_open_seconds_min_bound",
+        "column": "door_open_seconds",
+        "sql": "door_open_seconds >= 0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0",
+        "description": "door_open_seconds must be >= 0."
+      },
+      {
+        "name": "door_open_seconds_max_bound",
+        "column": "door_open_seconds",
+        "sql": "door_open_seconds <= 3600",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:3600",
+        "description": "door_open_seconds must be <= 3600."
+      },
+      {
+        "name": "battery_pct_not_null",
+        "column": "battery_pct",
+        "sql": "battery_pct IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "battery_pct must not be NULL on silver_coffee.silver_fridge_telemetry."
+      },
+      {
+        "name": "battery_pct_min_bound",
+        "column": "battery_pct",
+        "sql": "battery_pct >= 0.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0.0",
+        "description": "battery_pct must be >= 0.0."
+      },
+      {
+        "name": "battery_pct_max_bound",
+        "column": "battery_pct",
+        "sql": "battery_pct <= 100.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:100.0",
+        "description": "battery_pct must be <= 100.0."
+      }
+    ]
+  },
+  "silver_coffee.silver_loyalty_members": {
+    "schema": "silver_coffee",
+    "table": "silver_loyalty_members",
+    "class_name": "LoyaltyMember",
+    "table_comment": "Kōwhai Rewards loyalty member, reconciled from CDC into silver_coffee.silver_loyalty_members (SCD1) and silver_loyalty_members_history (SCD2).",
+    "primary_key": [
+      "member_id"
+    ],
+    "columns": {
+      "member_id": "STRING",
+      "home_store_id": "STRING",
+      "full_name": "STRING",
+      "customer_email": "STRING",
+      "tier": "STRING",
+      "points_balance": "BIGINT",
+      "sequence_ts": "TIMESTAMP"
+    },
+    "column_comments": {
+      "member_id": "Kōwhai Rewards member identifier (MEM-<nnnn>).",
+      "home_store_id": "Member's home store code (KC-<city>-<nn>).",
+      "full_name": "Member's full name.",
+      "customer_email": "Member contact email address (PII, masked in Unity Catalog).",
+      "tier": "Kōwhai Rewards tier (BRONZE, SILVER or GOLD).",
+      "points_balance": "Current redeemable points balance (0 to 100000).",
+      "sequence_ts": "CDC sequence timestamp used to order member changes."
+    },
+    "rules": [
+      {
+        "name": "member_id_not_null",
+        "column": "member_id",
+        "sql": "member_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "member_id must not be NULL on silver_coffee.silver_loyalty_members."
+      },
+      {
+        "name": "member_id_pattern",
+        "column": "member_id",
+        "sql": "member_id RLIKE '^MEM-[0-9]{4}$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^MEM-[0-9]{4}$",
+        "description": "member_id must match regex ^MEM-[0-9]{4}$."
+      },
+      {
+        "name": "home_store_id_not_null",
+        "column": "home_store_id",
+        "sql": "home_store_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "home_store_id must not be NULL on silver_coffee.silver_loyalty_members."
+      },
+      {
+        "name": "home_store_id_pattern",
+        "column": "home_store_id",
+        "sql": "home_store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+        "description": "home_store_id must match regex ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$."
+      },
+      {
+        "name": "full_name_not_null",
+        "column": "full_name",
+        "sql": "full_name IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "full_name must not be NULL on silver_coffee.silver_loyalty_members."
+      },
+      {
+        "name": "customer_email_not_null",
+        "column": "customer_email",
+        "sql": "customer_email IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "customer_email must not be NULL on silver_coffee.silver_loyalty_members."
+      },
+      {
+        "name": "customer_email_pattern",
+        "column": "customer_email",
+        "sql": "customer_email RLIKE '^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+        "description": "customer_email must match regex ^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$."
+      },
+      {
+        "name": "tier_not_null",
+        "column": "tier",
+        "sql": "tier IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "tier must not be NULL on silver_coffee.silver_loyalty_members."
+      },
+      {
+        "name": "tier_enum_values",
+        "column": "tier",
+        "sql": "tier IN ('BRONZE', 'SILVER', 'GOLD')",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "enum:LoyaltyTier",
+        "description": "tier must be one of LoyaltyTier: BRONZE, SILVER, GOLD."
+      },
+      {
+        "name": "points_balance_not_null",
+        "column": "points_balance",
+        "sql": "points_balance IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "points_balance must not be NULL on silver_coffee.silver_loyalty_members."
+      },
+      {
+        "name": "points_balance_min_bound",
+        "column": "points_balance",
+        "sql": "points_balance >= 0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0",
+        "description": "points_balance must be >= 0."
+      },
+      {
+        "name": "points_balance_max_bound",
+        "column": "points_balance",
+        "sql": "points_balance <= 100000",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:100000",
+        "description": "points_balance must be <= 100000."
+      },
+      {
+        "name": "sequence_ts_not_null",
+        "column": "sequence_ts",
+        "sql": "sequence_ts IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "sequence_ts must not be NULL on silver_coffee.silver_loyalty_members."
+      }
+    ]
+  },
+  "gold_coffee.gold_daily_store_weather_sales": {
+    "schema": "gold_coffee",
+    "table": "gold_daily_store_weather_sales",
+    "class_name": "DailyStoreWeatherSales",
+    "table_comment": "Gold daily store sales joined with that day's weather, curated into gold_coffee.gold_daily_store_weather_sales.",
+    "primary_key": [
+      "sales_date",
+      "store_id"
+    ],
+    "columns": {
+      "sales_date": "DATE",
+      "store_id": "STRING",
+      "city": "STRING",
+      "avg_temp_c": "DOUBLE",
+      "total_precip_mm": "DOUBLE",
+      "paid_order_count": "BIGINT",
+      "voided_or_refunded_count": "BIGINT",
+      "net_revenue_nzd": "DOUBLE",
+      "iced_drink_share_pct": "DOUBLE"
+    },
+    "column_comments": {
+      "sales_date": "Calendar sales date (UTC).",
+      "store_id": "Store code (KC-<city>-<nn>).",
+      "city": "City name of the store.",
+      "avg_temp_c": "Average hourly air temperature in degrees Celsius for the day.",
+      "total_precip_mm": "Total precipitation in millimetres for the day.",
+      "paid_order_count": "Number of PAID order lines.",
+      "voided_or_refunded_count": "Number of VOIDED or REFUNDED order lines.",
+      "net_revenue_nzd": "Net revenue in NZD from PAID order lines.",
+      "iced_drink_share_pct": "Percentage of PAID units that were ICED_COFFEE (0 to 100)."
+    },
+    "rules": [
+      {
+        "name": "sales_date_not_null",
+        "column": "sales_date",
+        "sql": "sales_date IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "sales_date must not be NULL on gold_coffee.gold_daily_store_weather_sales."
+      },
+      {
+        "name": "store_id_not_null",
+        "column": "store_id",
+        "sql": "store_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "store_id must not be NULL on gold_coffee.gold_daily_store_weather_sales."
+      },
+      {
+        "name": "store_id_pattern",
+        "column": "store_id",
+        "sql": "store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+        "description": "store_id must match regex ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$."
+      },
+      {
+        "name": "city_not_null",
+        "column": "city",
+        "sql": "city IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "city must not be NULL on gold_coffee.gold_daily_store_weather_sales."
+      },
+      {
+        "name": "paid_order_count_not_null",
+        "column": "paid_order_count",
+        "sql": "paid_order_count IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "paid_order_count must not be NULL on gold_coffee.gold_daily_store_weather_sales."
+      },
+      {
+        "name": "paid_order_count_min_bound",
+        "column": "paid_order_count",
+        "sql": "paid_order_count >= 0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0",
+        "description": "paid_order_count must be >= 0."
+      },
+      {
+        "name": "voided_or_refunded_count_not_null",
+        "column": "voided_or_refunded_count",
+        "sql": "voided_or_refunded_count IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "voided_or_refunded_count must not be NULL on gold_coffee.gold_daily_store_weather_sales."
+      },
+      {
+        "name": "voided_or_refunded_count_min_bound",
+        "column": "voided_or_refunded_count",
+        "sql": "voided_or_refunded_count >= 0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0",
+        "description": "voided_or_refunded_count must be >= 0."
+      },
+      {
+        "name": "net_revenue_nzd_not_null",
+        "column": "net_revenue_nzd",
+        "sql": "net_revenue_nzd IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "net_revenue_nzd must not be NULL on gold_coffee.gold_daily_store_weather_sales."
+      },
+      {
+        "name": "net_revenue_nzd_min_bound",
+        "column": "net_revenue_nzd",
+        "sql": "net_revenue_nzd >= 0.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0.0",
+        "description": "net_revenue_nzd must be >= 0.0."
+      },
+      {
+        "name": "iced_drink_share_pct_min_bound",
+        "column": "iced_drink_share_pct",
+        "sql": "(iced_drink_share_pct IS NULL OR iced_drink_share_pct >= 0.0)",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0.0",
+        "description": "iced_drink_share_pct must be >= 0.0."
+      },
+      {
+        "name": "iced_drink_share_pct_max_bound",
+        "column": "iced_drink_share_pct",
+        "sql": "(iced_drink_share_pct IS NULL OR iced_drink_share_pct <= 100.0)",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:100.0",
+        "description": "iced_drink_share_pct must be <= 100.0."
+      }
+    ]
+  }
+}

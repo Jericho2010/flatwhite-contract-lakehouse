@@ -22,13 +22,19 @@
 > explorable; a tested Python wheel and DAB job make repeatable execution
 > practical.
 >
-> **Evidence boundary:** **[PENDING LIVE VERIFICATION]** No live workspace result, row count,
-> contract pass rate, or deployment claim is asserted here. Populate this
-> callout only after the Wave 3 live checks have completed.
+> **Live evidence (one Databricks Serverless run):** All 4/4 orchestrator tasks
+> completed, including the notebook-to-wheel audit; 384 live Open-Meteo rows
+> landed; all three POS poison pills and the -99.9°C fridge reading were
+> quarantined; Auckland's valid +9.4°C reading surfaced as a Gold alert; and
+> the Silver mask returned `ar***@kiwi-coffee.example`. The pure-Spark ODCS
+> audit passed 109/109 checks with zero failures. **Zero DuckDB.** See the
+> [public-safe live verification receipt](docs/LIVE_VERIFICATION_RECEIPT.json).
+> These are one-run results, not a service-level guarantee.
 >
 > **Fictional scenario & live weather note:** Kōwhai Coffee Co. and its cafe, order, fridge, and loyalty records are
 > fictional teaching data. Weather is requested live from Open-Meteo for
-> configured New Zealand store locations; it is not synthetic cafe data.
+> configured New Zealand store locations; if the request is unavailable, the
+> ingestion code records use of its deterministic fallback series.
 
 <p align="center">
   <img src="docs/infographics/pure_databricks_one_pager.png" alt="The Flat White Lakehouse executive one-pager" width="92%">
@@ -37,7 +43,9 @@
 ## Table of Contents
 
 - [Why a Coffee Shop? (And What Finally Made LinkML Click)](#why-a-coffee-shop-and-what-finally-made-linkml-click)
+- [Concepts & Portability Cheat Sheet](docs/CONCEPTS_AND_PORTABILITY.md)
 - [Dynamic System Walkthrough Video](#dynamic-system-walkthrough-video)
+- [Live Databricks Verification](#live-databricks-verification)
 - [Interactive Archify v3.0 Architecture Diagrams](#interactive-archify-v30-architecture-diagrams)
 - [From Exploratory Databricks Notebooks to Production Python Wheels](#from-exploratory-databricks-notebooks-to-production-python-wheels)
 - [Strict Layer Ownership Matrix](#strict-layer-ownership-matrix)
@@ -86,17 +94,30 @@ follow the [architecture walkthrough](docs/ARCHITECTURE.md).
 
 ## Dynamic System Walkthrough Video
 
-The preview and walkthrough are planned Wave 4 assets. Their links are shown
-here so the README has a stable home for them; the files are not in this
-checkout yet.
+<p align="center">
+  <a href="docs/media/flatwhite_lakehouse_walkthrough.mp4">
+    <img src="docs/media/flatwhite_lakehouse_preview.gif" alt="The Flat White Lakehouse — 65s Dynamic Walkthrough Preview" width="100%" />
+  </a>
+</p>
 
-[Preview GIF](docs/media/flatwhite_lakehouse_preview.gif) ·
-[Walkthrough MP4](docs/media/flatwhite_lakehouse_walkthrough.mp4)
+[Watch the 65-second 1080p H.264 walkthrough](docs/media/flatwhite_lakehouse_walkthrough.mp4).
+It pairs animated LinkML and quarantine explainers with moving Databricks
+Job and Lakeflow Pipeline DAGs, Genie, and the Barista Cockpit Native App.
+
+## Live Databricks Verification
+
+The `kowhai-barista-cockpit` Databricks Native App is verified **RUNNING / ACTIVE**
+with its green **LIVE · DATABRICKS** badge. It shows live Unity
+Catalog Metric View KPIs (`$818.00` net revenue and `105` paid orders), live
+Open-Meteo temperatures for Auckland (`+22.4°C`), Wellington (`+17.9°C`),
+Christchurch (`+23.1°C`), and Queenstown (`+15.8°C`), plus LinkML Glass-Box
+and Quarantine, the Pure-Spark ODCS Audit and Triage views, and Genie. These
+are live snapshot values, not a service-level guarantee.
 
 ## Interactive Archify v3.0 Architecture Diagrams
 
-Interactive diagrams and their PNG previews are planned companion assets.
-They are not present in this checkout yet.
+The three interactive HTML sources and PNG previews are available. Open an
+HTML source for its interactive Archify view.
 
 | Diagram | Preview | Interactive source |
 |---|---|---|
@@ -136,14 +157,14 @@ summaries, and operator-facing tools are not interchangeable.
 
 | Layer or concern | Owns this responsibility | Databricks implementation |
 |---|---|---|
-| Source landing | Preserve incoming Open-Meteo responses and the three synthetic cafe feeds for ingestion. | Unity Catalog Volume under `bronze_coffee.raw_landing`. |
-| Bronze | Keep the received records available with ingestion context; don't apply business interpretation here. | Auto Loader and Bronze Delta tables in `bronze_coffee`. |
+| Source landing | Preserve incoming Open-Meteo responses and the three synthetic cafe feeds (POS, fridge telemetry, loyalty CDC). | Unity Catalog Volume at `<catalog>.bronze_coffee.raw_landing`. |
+| Bronze | Keep the received records available with ingestion context; don't apply business interpretation here. | Auto Loader tables `<catalog>.bronze_coffee.bronze_weather_hourly`, `<catalog>.bronze_coffee.bronze_pos_orders`, `<catalog>.bronze_coffee.bronze_fridge_telemetry`, and `<catalog>.bronze_coffee.bronze_loyalty_cdc`. |
 | Business meaning | Define shared types, constraints, annotations, and Gold model fields once. | LinkML YAML in `models/linkml/`; compiler package in `src/kowhai_lakehouse/`. |
-| Silver | Apply generated expectations, preserve rejected records for investigation, reconcile member changes, and mask loyalty PII for Silver readers. | Lakeflow Declarative Pipeline, Delta tables in `silver_coffee`, quarantine outputs, AUTO CDC, and Unity Catalog column mask. |
-| Gold | Shape trusted records into cafe operations and weather/sales summaries; keep valid cold-chain alerts visible. | Spark transformations and Gold materialized views in `gold_coffee`. |
-| Semantic layer | Give Genie and SQL users consistent measures and dimensions. | Unity Catalog Metric Views. |
-| Contract audit | Run ODCS v3.1.0 checks against governed tables and record the results. | Databricks job task using the Python wheel and Spark; ledger in `governance_coffee.contract_audit_results`. |
-| Operator experience | Explain cafe performance and support alert triage. | Databricks Genie Space and Barista Cockpit app resources. |
+| Silver | Apply generated expectations, preserve rejected records for investigation, reconcile member changes, and mask loyalty PII for Silver readers. | `<catalog>.silver_coffee.silver_orders`, `<catalog>.silver_coffee.silver_fridge_telemetry`, `<catalog>.silver_coffee.silver_loyalty_members`, `<catalog>.silver_coffee.silver_loyalty_members_history`, `<catalog>.silver_coffee.silver_weather_hourly`, `<catalog>.silver_coffee.quarantine_orders`, and `<catalog>.silver_coffee.quarantine_fridge_telemetry`; Lakeflow Declarative Pipeline and AUTO CDC. |
+| Gold | Shape trusted records into cafe operations and weather/sales summaries; keep valid cold-chain alerts visible. | `<catalog>.gold_coffee.gold_daily_store_weather_sales` and `<catalog>.gold_coffee.gold_fridge_cold_chain_alerts`, built as Spark materialized views. |
+| Semantic layer | Give Genie and SQL users consistent measures and dimensions. | Unity Catalog Metric Views `<catalog>.gold_coffee.mv_daily_cafe_kpis` and `<catalog>.gold_coffee.mv_fridge_health_kpis`. |
+| Contract audit | Run ODCS v3.1.0 checks against governed tables and record the results. | Databricks job task using the Python wheel and Spark; ledger in `<catalog>.governance_coffee.contract_audit_results`. |
+| Operator experience | Explain cafe performance and support alert triage. | Databricks Genie Space and Barista Cockpit app resources; triage records go to `<catalog>.governance_coffee.operator_triage_log`. |
 
 **Boundary rule:** Bronze records what arrived; Silver applies the model's
 physical and governance rules; Gold presents operational meaning. The
@@ -152,12 +173,10 @@ Databricks execution.
 
 ## Build It Yourself (2-Min Local / 10-Min Databricks Free Edition)
 
-These are the target quick-start commands. **At the time this README was
-written, `setup.sh` and `run.sh` were not yet present in the checkout**, so
-the first three commands below are placeholders for the launch wrappers, not
-verified commands. The deployment script is present; workspace permissions,
-network access, quotas, and first-time resource creation can change the
-elapsed time.
+The local wrappers are included: `setup.sh` syncs dependencies and builds the
+wheel; `run.sh --serve-app` launches the FastAPI demo. The deployment script
+is also included. Workspace permissions, network access, quotas, and
+first-time resource creation can change the elapsed time.
 
 ### Local learning path
 
@@ -188,29 +207,37 @@ the live tables, masks, Metric Views, and audit ledger.
 | Path | What's there |
 |---|---|
 | [`docs/LEARNING_LINKML.md`](docs/LEARNING_LINKML.md) | Friendly explanation of LinkML, compilation, physical validity, and the Silver boundary. |
+| [`docs/CONCEPTS_AND_PORTABILITY.md`](docs/CONCEPTS_AND_PORTABILITY.md) | Plain-English roles for each Databricks component and examples of carrying the contract pattern to other domains. |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Pure-Databricks architecture from source feeds through Genie and the operator app. |
 | [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) | Local and workspace deployment notes plus live verification queries. |
 | [`docs/LINKEDIN_LAUNCH_KIT.md`](docs/LINKEDIN_LAUNCH_KIT.md) | Six-panel infographic storyboard and follow-up post prompts. |
+| [`docs/VIDEO_STORYBOARD.md`](docs/VIDEO_STORYBOARD.md) | Capture-ready 65-second animation and live-workspace walkthrough plan. |
 | [`LINKEDIN_POST.md`](LINKEDIN_POST.md) | Human-first project story with a live-verification placeholder. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Local development workflow and contribution guardrails. |
+| [`SECURITY.md`](SECURITY.md) | Vulnerability reporting, synthetic/live data boundaries, and governance notes. |
 | [`models/linkml/`](models/linkml/) | Shared, POS/IoT, loyalty/weather, and enterprise LinkML schemas. |
 | [`contracts/odcs/`](contracts/odcs/) | Compiled ODCS v3.1.0 Silver and Gold data contracts. |
 | [`generated/`](generated/) | Compiled expectations, governance SQL, JSON Schema, and Pydantic models. |
 | [`notebooks/`](notebooks/) | Four Databricks notebooks for learning, ingestion, governance, and audit. |
 | [`src/`](src/) | Python compiler, ingestion and contract tools, plus medallion pipeline code. |
+| [`tests/`](tests/) | Compiler, contracts, ingestion, pipeline, bundle, hygiene, and app tests. |
+| [`apps/barista-cockpit/`](apps/barista-cockpit/) | Databricks Native App and local FastAPI demo for the cafe operator experience. |
 | [`resources/`](resources/) | DAB definitions for the pipeline, job, Genie Space, and app. |
 | [`databricks.yml`](databricks.yml) | Bundle name, wheel build, catalog and warehouse variables, and deployment targets. |
 | [`scripts/deploy_databricks.sh`](scripts/deploy_databricks.sh) | One-command workspace deploy and optional app deployment. |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI for lint, compilation, generated-artifact drift, wheel build, and tests. |
-| [`docs/infographics/`](docs/infographics/) | Six current visual learning assets and their source pages. |
-| `docs/diagrams/` and `docs/media/` | Planned interactive diagrams and walkthrough video assets; not present yet. |
+| [`docs/infographics/`](docs/infographics/) | Six visual learning assets, each with a source HTML page. |
+| `docs/diagrams/` | Three interactive HTML sources and their PNG previews. |
+| [`docs/media/`](docs/media/) | Animated preview GIF and finished 65-second H.264 walkthrough. |
 
 ## Build Log
 
 | Date | Milestone |
 |---|---|
-| 2026-12-07 | Began assembling the LinkML learning guide, architecture and deployment references, visual explainers, notebooks, ODCS contracts, and Databricks bundle. Live workspace verification remains pending. |
+| 2026-12-07 | Began assembling the LinkML learning guide, architecture and deployment references, visual explainers, notebooks, ODCS contracts, and Databricks bundle. |
+| 2026-12-07 | Delivered Waves 1–4: learning docs and diagrams, compiled contracts and tests, live-verified Databricks pipeline and Native App, and the 65-second walkthrough with animated preview. |
 
 ## License
 
-The project metadata declares the MIT License. See the `license` field in
-[`pyproject.toml`](pyproject.toml).
+The project is licensed under MIT; see [`LICENSE`](LICENSE) and the `license`
+field in [`pyproject.toml`](pyproject.toml).

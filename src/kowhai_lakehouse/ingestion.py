@@ -124,6 +124,62 @@ def _iso(dt: datetime) -> str:
     return dt.isoformat(timespec="seconds")
 
 
+def _parse_iso(value: str) -> datetime:
+    """Parse an ISO-8601 timestamp (including ``+13:00`` NZ offsets)."""
+    return datetime.fromisoformat(value)
+
+
+def _cafe_event_base(
+    weather_rows: list[dict[str, Any]] | None,
+    *,
+    hour: int = 7,
+    minute: int = 0,
+) -> datetime:
+    """Anchor synthetic cafe feeds to the live weather window when present.
+
+    Open-Meteo returns the last few local days; POS / fridge / loyalty must share
+    those ``sales_date`` values so Gold weather×sales joins are non-null.
+    Falls back to the deterministic March 2026 demo window used by offline weather.
+    """
+    fallback = datetime(2026, 3, 15, hour, minute, tzinfo=timezone(timedelta(hours=13)))
+    if not weather_rows:
+        return fallback
+    parsed: list[datetime] = []
+    for row in weather_rows:
+        raw = row.get("observed_at")
+        if not raw:
+            continue
+        try:
+            parsed.append(_parse_iso(str(raw)))
+        except ValueError:
+            continue
+    if not parsed:
+        return fallback
+    earliest = min(parsed)
+    if earliest.tzinfo is None:
+        earliest = earliest.replace(tzinfo=timezone(timedelta(hours=13)))
+    return earliest.replace(hour=hour, minute=minute, second=0, microsecond=0)
+
+
+def _weather_span_minutes(weather_rows: list[dict[str, Any]] | None) -> int:
+    """Randomize cafe event times across the available weather window."""
+    if not weather_rows:
+        return 3 * 24 * 60
+    parsed: list[datetime] = []
+    for row in weather_rows:
+        raw = row.get("observed_at")
+        if not raw:
+            continue
+        try:
+            parsed.append(_parse_iso(str(raw)))
+        except ValueError:
+            continue
+    if len(parsed) < 2:
+        return 3 * 24 * 60
+    span = int((max(parsed) - min(parsed)).total_seconds() // 60)
+    return max(span, 12 * 60)
+
+
 def _write_jsonl(path: Path, records: list[dict[str, Any]]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(rec, separators=(",", ":"), ensure_ascii=False) for rec in records]
@@ -283,7 +339,8 @@ def generate_pos_orders(
     """Land ~120 POS orders including exactly 3 deliberate LinkML poison pills."""
     rng = random.Random(seed)
     avg_temps = _avg_temp_by_store(weather_rows or [])
-    base = datetime(2026, 3, 15, 7, 0, tzinfo=timezone(timedelta(hours=13)))
+    base = _cafe_event_base(weather_rows, hour=7, minute=0)
+    span_minutes = _weather_span_minutes(weather_rows)
 
     records: list[dict[str, Any]] = []
     for i in range(1, n_orders + 1):
@@ -303,7 +360,7 @@ def generate_pos_orders(
         item_name, unit_price = rng.choice(DRINK_MENU[category])
         quantity = rng.choices([1, 2, 3], weights=[0.7, 0.22, 0.08], k=1)[0]
         order_total = round(unit_price * quantity, 2)
-        ordered_at = base + timedelta(minutes=rng.randint(0, 3 * 24 * 60))
+        ordered_at = base + timedelta(minutes=rng.randint(0, span_minutes))
         member_roll = rng.random()
         member_id = None if member_roll < 0.25 else f"MEM-{rng.randint(1, 18):04d}"
         status = rng.choices(ORDER_STATUSES, weights=[0.9, 0.06, 0.04], k=1)[0]
@@ -382,17 +439,19 @@ def generate_fridge_telemetry(
     *,
     seed: int = 42,
     n_readings: int = 78,
+    weather_rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Land ~80 fridge readings including FRG-BAD-001 and FRG-ALERT-001."""
     rng = random.Random(seed)
-    base = datetime(2026, 3, 15, 6, 0, tzinfo=timezone(timedelta(hours=13)))
+    base = _cafe_event_base(weather_rows, hour=6, minute=0)
+    span_minutes = _weather_span_minutes(weather_rows)
     fridges = ("FRIDGE-01", "FRIDGE-02")
 
     records: list[dict[str, Any]] = []
     for i in range(1, n_readings + 1):
         cafe = CAFES[rng.randrange(len(CAFES))]
         fridge_id = fridges[i % 2]
-        recorded_at = base + timedelta(minutes=rng.randint(0, 3 * 24 * 60))
+        recorded_at = base + timedelta(minutes=rng.randint(0, span_minutes))
         # Healthy milk fridge sits roughly 1.5–4.0°C.
         milk_temp_c = round(rng.uniform(1.5, 4.0), 1)
         door_open_seconds = int(
@@ -457,10 +516,11 @@ def generate_loyalty_cdc(
     *,
     seed: int = 42,
     n_members: int = 18,
+    weather_rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Land ~35 loyalty CDC events with out-of-order sequence_ts and one GDPR DELETE."""
     rng = random.Random(seed)
-    base = datetime(2026, 3, 14, 8, 0, tzinfo=timezone(timedelta(hours=13)))
+    base = _cafe_event_base(weather_rows, hour=8, minute=0) - timedelta(days=1)
 
     members: list[dict[str, Any]] = []
     for i in range(1, n_members + 1):
@@ -563,15 +623,24 @@ def generate_and_land_all(
     landing.mkdir(parents=True, exist_ok=True)
 
     weather = generate_weather(landing, seed=seed, fetch_live=fetch_live_weather)
+    weather_records = weather.get("records")
     pos = generate_pos_orders(
         landing,
         seed=seed,
-        weather_rows=weather.get("records"),
+        weather_rows=weather_records,
     )
     # Drop bulky inline records from the summary payload.
     weather_summary = {k: v for k, v in weather.items() if k != "records"}
-    fridge = generate_fridge_telemetry(landing, seed=seed)
-    loyalty = generate_loyalty_cdc(landing, seed=seed)
+    fridge = generate_fridge_telemetry(
+        landing,
+        seed=seed,
+        weather_rows=weather_records,
+    )
+    loyalty = generate_loyalty_cdc(
+        landing,
+        seed=seed,
+        weather_rows=weather_records,
+    )
 
     summary: dict[str, Any] = {
         "output_dir": str(landing),

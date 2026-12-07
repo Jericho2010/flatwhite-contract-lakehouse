@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-400.woff2") format("woff2"); font-weight: 400; }
+        @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-700.woff2") format("woff2"); font-weight: 700; }
+        @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-700.woff2") format("woff2"); font-weight: 700; }
+
+        #a5-root {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          color: #f5ead8;
+          font-family: "Inter", sans-serif;
+          background:
+            radial-gradient(900px 700px at 85% 50%, rgba(232, 163, 61, 0.14), transparent 70%),
+            linear-gradient(180deg, #1b120d, #0e0806);
+        }
+        .a5-top {
+          position: absolute;
+          left: 70px;
+          top: 44px;
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          opacity: 0;
+        }
+        .a5-app {
+          font-family: "JetBrains Mono", monospace;
+          font-size: 28px;
+          font-weight: 700;
+          color: #fff8ee;
+        }
+        .a5-chip {
+          padding: 8px 16px;
+          border-radius: 999px;
+          background: rgba(255, 54, 33, 0.16);
+          border: 2px solid rgba(255, 54, 33, 0.5);
+          color: #ffb3a8;
+          font-size: 26px;
+          font-weight: 700;
+        }
+        .a5-frame {
+          position: absolute;
+          left: 70px;
+          top: 130px;
+          width: 1360px;
+          height: 809px;
+          border-radius: 20px;
+          overflow: hidden;
+          background: #0b0705;
+          border: 2px solid rgba(245, 234, 216, 0.16);
+          box-shadow: 0 50px 100px -40px rgba(0, 0, 0, 0.95);
+          opacity: 0;
+        }
+        .a5-bar { height: 44px; display: flex; align-items: center; gap: 9px; padding: 0 18px; background: #24170f; }
+        .a5-bar span { width: 12px; height: 12px; border-radius: 50%; background: #5a4535; }
+        .a5-bar span:first-child { background: #ff5f46; }
+        .a5-screen { position: absolute; left: 0; top: 44px; width: 1360px; height: 765px; }
+        .a5-screen video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+
+        .a5-pills {
+          position: absolute;
+          left: 1480px;
+          top: 170px;
+          width: 380px;
+          display: flex;
+          flex-direction: column;
+          gap: 22px;
+        }
+        .a5-pill {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          padding: 22px 22px;
+          border-radius: 20px;
+          background: rgba(42, 28, 20, 0.85);
+          border: 2px solid rgba(245, 234, 216, 0.14);
+          font-size: 26px;
+          font-weight: 700;
+          color: #b9a593;
+          opacity: 0;
+        }
+        .a5-pill i {
+          flex: none;
+          width: 46px;
+          height: 46px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-style: normal;
+          font-size: 24px;
+          background: rgba(245, 234, 216, 0.1);
+          color: #f5ead8;
+        }
+        .a5-caption {
+          position: absolute;
+          left: 70px;
+          top: 968px;
+          width: 1360px;
+          height: 70px;
+        }
+        .a5-caption b {
+          position: absolute;
+          left: 0;
+          top: 0;
+          font-family: "Inter", sans-serif;
+          font-size: 46px;
+          font-weight: 700;
+          color: #fff8ee;
+          white-space: nowrap;
+          opacity: 0;
+        }
+        .a5-caption b em { font-style: normal; color: #f0b85a; }
+      </style>
+
+      <div id="a5-root" data-composition-id="act5" data-width="1920" data-height="1080">
+        <div class="a5-top" id="a5-top">
+          <span class="a5-app">kowhai-barista-cockpit</span>
+          <span class="a5-chip">running in Databricks Apps</span>
+        </div>
+
+        <div class="a5-frame" id="a5-frame">
+          <div class="a5-bar"><span></span><span></span><span></span></div>
+          <div class="a5-screen">
+            <video id="a5-v0" class="clip" src="assets/live_barista_app.mp4" muted playsinline data-start="0" data-duration="12" data-track-index="0"></video>
+          </div>
+        </div>
+
+        <div class="a5-pills">
+          <div class="a5-pill" id="a5-pill-0"><i>1</i>Live UC Metric Views</div>
+          <div class="a5-pill" id="a5-pill-1"><i>2</i>Silver Quarantine Inspector</div>
+          <div class="a5-pill" id="a5-pill-2"><i>3</i>Barista Triage Write-Back</div>
+          <div class="a5-pill" id="a5-pill-3"><i>4</i>Live Genie</div>
+        </div>
+
+        <div class="a5-caption">
+          <b id="a5-cap-0">Weather meets <em>cafe pulse.</em></b>
+          <b id="a5-cap-1">See why a <em>row moved.</em></b>
+          <b id="a5-cap-2">Triage. <em>Write back.</em></b>
+          <b id="a5-cap-3">Ask <em>the data.</em></b>
+        </div>
+      </div>
+
+      <script>
+        (function () {
+          const tl = gsap.timeline({ paused: true });
+          tl.fromTo("#a5-frame", { opacity: 0, scale: 0.92, x: -40 }, { opacity: 1, scale: 1, x: 0, duration: 0.6, ease: "power3.out" }, 0);
+          tl.fromTo("#a5-top", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.4 }, 0.15);
+          tl.fromTo(".a5-pill", { opacity: 0, x: 40 }, { opacity: 0.55, x: 0, duration: 0.4, stagger: 0.08, ease: "power3.out" }, 0.25);
+          [0, 1, 2, 3].forEach((i) => {
+            const start = i * 3;
+            tl.to(`#a5-pill-${i}`, { opacity: 1, color: "#fff8ee", borderColor: "rgba(240,184,90,0.9)", backgroundColor: "rgba(240,184,90,0.16)", scale: 1.04, duration: 0.3, ease: "power2.out" }, start + 0.2);
+            if (i < 3) tl.to(`#a5-pill-${i}`, { opacity: 0.7, color: "#b9a593", borderColor: "rgba(95,211,165,0.55)", backgroundColor: "rgba(42,28,20,0.85)", scale: 1, duration: 0.3 }, start + 2.85);
+            tl.fromTo(`#a5-cap-${i}`, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, start + 0.3);
+            if (i < 3) tl.to(`#a5-cap-${i}`, { opacity: 0, y: -10, duration: 0.25 }, start + 2.7);
+          });
+          window.__timelines["act5"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

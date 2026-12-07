@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "LinkML Compilation Flow — YAML Meaning to Silver Gate & ODCS Audit",
+    "output": "docs/diagrams/kowhai-linkml-compilation-flow.html",
+    "quality_profile": "showcase",
+    "viewBox": [1080, 640],
+    "repository": {
+      "url": "https://github.com/kowhai-coffee/flat-white-lakehouse",
+      "revision": "b76a88ac3884aefcbbbc6f20fe4055862bc1a097",
+      "link_mode": "local-only",
+      "provider": "github"
+    }
+  },
+  "stages": [
+    { "label": "Author" },
+    { "label": "Compile" },
+    { "label": "Artefacts" },
+    { "label": "Enforce" },
+    { "label": "Verify" }
+  ],
+  "nodes": [
+    {
+      "id": "linkml_yaml",
+      "type": "database",
+      "label": "LinkML YAML",
+      "sublabel": "kowhai_*.yaml",
+      "stage": 0,
+      "row": 1,
+      "tag": "SSOT",
+      "width": 140,
+      "sources": [
+        { "path": "models/linkml/kowhai_enterprise.yaml", "line": 1, "end_line": 18, "label": "umbrella" },
+        { "path": "models/linkml/kowhai_pos_iot.yaml", "line": 1, "end_line": 20, "label": "POS/IoT" }
+      ]
+    },
+    {
+      "id": "compiler",
+      "type": "backend",
+      "label": "SchemaView Compiler",
+      "sublabel": "kowhai-compile",
+      "stage": 1,
+      "row": 1,
+      "tag": "build-time",
+      "width": 150,
+      "sources": [
+        { "path": "src/kowhai_lakehouse/compiler.py", "line": 764, "end_line": 805, "label": "compile_all" },
+        { "path": "pyproject.toml", "line": 33, "end_line": 33, "label": "kowhai-compile" },
+        { "path": "src/kowhai_lakehouse/compiler.py", "line": 775, "end_line": 776, "label": "Pydantic out" }
+      ]
+    },
+    {
+      "id": "contract_pack",
+      "type": "security",
+      "label": "ODCS + Pydantic",
+      "sublabel": "ODCS + pydantic_models",
+      "stage": 2,
+      "row": 0,
+      "tag": "v3.1.0",
+      "width": 160,
+      "sources": [
+        { "path": "src/kowhai_lakehouse/compiler.py", "line": 793, "end_line": 798, "label": "write ODCS" },
+        { "path": "contracts/odcs/silver_orders.odcs.yaml", "line": 1, "end_line": 30, "label": "orders contract" },
+        { "path": "generated/pydantic_models.py", "line": 1, "end_line": 40, "label": "Pydantic" }
+      ]
+    },
+    {
+      "id": "runtime_pack",
+      "type": "messagebus",
+      "label": "LDP + UC SQL",
+      "sublabel": "LDP + uc_governance",
+      "stage": 2,
+      "row": 2,
+      "tag": "Spark + masks",
+      "width": 160,
+      "sources": [
+        { "path": "src/kowhai_lakehouse/compiler.py", "line": 783, "end_line": 790, "label": "write LDP+UC" },
+        { "path": "generated/ldp_expectations.json", "line": 1, "end_line": 40, "label": "expectations" },
+        { "path": "generated/uc_governance.sql", "line": 11, "end_line": 21, "label": "mask_pii_email" }
+      ]
+    },
+    {
+      "id": "silver_gate",
+      "type": "security",
+      "label": "Silver Gate",
+      "sublabel": "expect_all_or_drop",
+      "stage": 3,
+      "row": 2,
+      "tag": "quarantine",
+      "width": 150,
+      "sources": [
+        { "path": "src/pipelines/coffee_medallion/silver_governed.py", "line": 76, "end_line": 89, "label": "orders gate" },
+        { "path": "src/pipelines/coffee_medallion/expectations_loader.py", "line": 43, "end_line": 55, "label": "load rules" }
+      ]
+    },
+    {
+      "id": "odcs_audit",
+      "type": "backend",
+      "label": "Pure-Spark ODCS Audit",
+      "sublabel": "verify-contracts",
+      "stage": 4,
+      "row": 0,
+      "tag": "ZERO DuckDB",
+      "width": 150,
+      "sources": [
+        { "path": "src/kowhai_lakehouse/contract_verifier.py", "line": 178, "end_line": 194, "label": "verify object" },
+        { "path": "src/kowhai_lakehouse/contract_verifier.py", "line": 368, "end_line": 397, "label": "run_all" }
+      ]
+    },
+    {
+      "id": "audit_ledger",
+      "type": "database",
+      "label": "Audit Ledger",
+      "sublabel": "audit_results",
+      "stage": 4,
+      "row": 2,
+      "tag": "Delta",
+      "width": 140,
+      "sources": [
+        { "path": "src/kowhai_lakehouse/contract_verifier.py", "line": 33, "end_line": 33, "label": "AUDIT_TABLE" },
+        { "path": "src/kowhai_lakehouse/contract_verifier.py", "line": 339, "end_line": 364, "label": "write rows" }
+      ]
+    }
+  ],
+  "flows": [
+    { "id": "yaml-to-compiler", "from": "linkml_yaml", "to": "compiler", "label": "SchemaView", "classification": "build-time", "variant": "emphasis", "route": "straight" },
+    { "id": "compiler-contracts", "from": "compiler", "to": "contract_pack", "label": "ODCS", "classification": "contracts", "variant": "security", "route": "straight", "labelAt": [420, 200] },
+    { "id": "compiler-runtime", "from": "compiler", "to": "runtime_pack", "label": "LDP+UC", "classification": "runtime artefacts", "variant": "emphasis", "route": "straight", "labelAt": [420, 315] },
+    { "id": "runtime-silver", "from": "runtime_pack", "to": "silver_gate", "label": "enforce", "classification": "enforce", "variant": "emphasis", "route": "straight", "labelDy": -28 },
+    { "id": "contracts-audit", "from": "contract_pack", "to": "odcs_audit", "label": "contracts", "classification": "upward verify", "variant": "security", "route": "straight", "labelDy": -28 },
+    { "id": "silver-audit", "from": "silver_gate", "to": "odcs_audit", "label": "live UC", "classification": "Spark SQL", "variant": "emphasis", "route": "straight", "labelAt": [820, 300] },
+    { "id": "audit-ledger", "from": "odcs_audit", "to": "audit_ledger", "label": "append", "classification": "ledger", "variant": "emphasis", "route": "straight", "labelAt": [960, 201] }
+  ],
+  "cards": [
+    {
+      "dot": "orange",
+      "title": "Four compiled outputs",
+      "items": [
+        "contracts/odcs/*.odcs.yaml — ODCS v3.1.0 physical contracts",
+        "generated/ldp_expectations.json — Spark Silver predicates",
+        "generated/uc_governance.sql — UC comments, mask_pii_email, Metric Views",
+        "generated/pydantic_models.py — typed validators from LinkML"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Downward enforce",
+      "items": [
+        "Silver @dp.expect_all_or_drop loads compiled LDP expectations",
+        "Silver-only dynamic PII mask applied from uc_governance.sql"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Upward verify",
+      "items": [
+        "Pure-Spark ODCS audit reads live UC tables — ZERO DuckDB",
+        "Results append to governance_coffee.contract_audit_results"
+      ]
+    }
+  ]
+}

@@ -80,6 +80,18 @@ print("  governance tables ready: contract_audit_results, operator_triage_log")
 from kowhai_lakehouse.ingestion import generate_and_land_all
 
 landing_path = f"/Volumes/{catalog}/bronze_coffee/raw_landing"
+# Clear prior JSONL so Auto Loader / full-refresh always sees a fresh land.
+for rel in (
+    "weather/weather_hourly.jsonl",
+    "pos_orders/orders.jsonl",
+    "fridge_telemetry/readings.jsonl",
+    "loyalty_cdc/events.jsonl",
+):
+    try:
+        dbutils.fs.rm(f"{landing_path}/{rel}")
+    except Exception as exc:  # noqa: BLE001 — first-run volume may be empty
+        print(f"  (skip rm {rel}: {exc})")
+
 summary = generate_and_land_all(
     landing_path,
     seed=42,

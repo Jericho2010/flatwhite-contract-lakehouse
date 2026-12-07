@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-400.woff2") format("woff2"); font-weight: 400; }
+        @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-700.woff2") format("woff2"); font-weight: 700; }
+        @font-face { font-family: "EB Garamond"; src: url("assets/fonts/EBGaramond-700.woff2") format("woff2"); font-weight: 700; }
+        @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-400.woff2") format("woff2"); font-weight: 400; }
+        @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-700.woff2") format("woff2"); font-weight: 700; }
+
+        #a2-root {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          color: #f5ead8;
+          font-family: "Inter", sans-serif;
+          background:
+            radial-gradient(1000px 600px at 20% 70%, rgba(232, 163, 61, 0.12), transparent 70%),
+            radial-gradient(900px 600px at 95% 10%, rgba(255, 54, 33, 0.12), transparent 70%),
+            linear-gradient(180deg, #1b120d, #100a07);
+        }
+        .a2-head {
+          position: absolute;
+          left: 120px;
+          right: 120px;
+          top: 64px;
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+        }
+        .a2-head h1 {
+          position: absolute;
+          left: 0;
+          top: 0;
+          font-family: "EB Garamond", serif;
+          font-weight: 700;
+          font-size: 88px;
+          color: #fff8ee;
+          white-space: nowrap;
+          opacity: 0;
+        }
+        .a2-head h1 em { font-style: normal; color: #f0b85a; }
+        .a2-badge {
+          position: absolute;
+          right: 120px;
+          top: 178px;
+          padding: 12px 22px;
+          border-radius: 999px;
+          border: 2px solid rgba(255, 95, 70, 0.6);
+          color: #ffb3a8;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 26px;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          opacity: 0;
+        }
+
+        .a2-panel {
+          position: absolute;
+          border-radius: 18px;
+          background: #0d0806;
+          border: 1px solid rgba(245, 234, 216, 0.14);
+          box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.9);
+          overflow: hidden;
+          opacity: 0;
+        }
+        .a2-bar {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 14px 20px;
+          background: #24170f;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 24px;
+          color: #d9c7b1;
+        }
+        .a2-dot { width: 13px; height: 13px; border-radius: 50%; background: #5a4535; }
+        .a2-dot:first-child { background: #ff5f46; }
+        .a2-code {
+          padding: 18px 0;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 27px;
+          line-height: 46px;
+          color: #e9dccb;
+        }
+        .a2-line {
+          display: flex;
+          padding: 0 24px 0 0;
+          white-space: pre;
+          opacity: 0;
+        }
+        .a2-ln {
+          width: 70px;
+          padding-right: 18px;
+          text-align: right;
+          color: #6e5a4a;
+          flex: none;
+        }
+        .a2-k { color: #f0b85a; }
+        .a2-v { color: #9fe0b9; }
+        .a2-n { color: #7cc7ff; font-weight: 700; }
+        .a2-gap { color: #6e5a4a; }
+        .a2-hl {
+          border-radius: 6px;
+          background: rgba(232, 163, 61, 0);
+        }
+        .a2-tag {
+          position: absolute;
+          padding: 8px 16px;
+          border-radius: 999px;
+          font-size: 24px;
+          font-weight: 700;
+          white-space: nowrap;
+          opacity: 0;
+        }
+        .a2-tag-shared { background: rgba(245, 234, 216, 0.1); color: #f5ead8; }
+        .a2-tag-pos { background: rgba(124, 199, 255, 0.16); color: #a9dbff; }
+        .a2-tag-loy { background: rgba(255, 95, 70, 0.16); color: #ffb3a8; }
+        .a2-pii {
+          display: inline-block;
+          margin-left: 12px;
+          padding: 2px 12px;
+          border-radius: 8px;
+          background: #ff5f46;
+          color: #1b0b05;
+          font-family: "Inter", sans-serif;
+          font-size: 24px;
+          font-weight: 700;
+          line-height: 34px;
+        }
+        .a2-links { position: absolute; inset: 0; pointer-events: none; }
+        .a2-links svg { width: 100%; height: 100%; display: block; }
+
+        /* ---- fan-out ---- */
+        .a2-node {
+          position: absolute;
+          left: 110px;
+          top: 520px;
+          width: 470px;
+          padding: 28px 30px;
+          border-radius: 22px;
+          background: #0d0806;
+          border: 2px solid rgba(232, 163, 61, 0.55);
+          box-shadow: 0 0 60px -10px rgba(232, 163, 61, 0.45);
+          opacity: 0;
+        }
+        .a2-node-title { font-family: "JetBrains Mono", monospace; font-size: 26px; font-weight: 700; color: #f0b85a; }
+        .a2-node-sub { margin-top: 10px; font-size: 28px; color: #b9a593; }
+        .a2-compile {
+          position: absolute;
+          left: 660px;
+          top: 568px;
+          width: 300px;
+          padding: 20px 0;
+          border-radius: 999px;
+          text-align: center;
+          background: linear-gradient(135deg, #f0b85a, #ff5f46);
+          color: #2a1306;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 28px;
+          font-weight: 700;
+          box-shadow: 0 18px 40px -14px rgba(255, 95, 70, 0.7);
+          opacity: 0;
+        }
+        .a2-card {
+          position: absolute;
+          left: 1060px;
+          width: 760px;
+          height: 140px;
+          padding: 22px 30px;
+          border-radius: 20px;
+          background: linear-gradient(160deg, rgba(70, 48, 33, 0.96), rgba(28, 18, 12, 0.96));
+          border: 2px solid rgba(245, 234, 216, 0.12);
+          display: flex;
+          align-items: center;
+          gap: 26px;
+          opacity: 0;
+        }
+        .a2-card-num {
+          flex: none;
+          width: 66px;
+          height: 66px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: "EB Garamond", serif;
+          font-weight: 700;
+          font-size: 38px;
+          color: #2a1306;
+          background: #f0b85a;
+        }
+        .a2-card-title { font-size: 31px; font-weight: 700; color: #fff8ee; }
+        .a2-card-path { margin-top: 6px; font-family: "JetBrains Mono", monospace; font-size: 27px; color: #d9c7b1; }
+      </style>
+
+      <div id="a2-root" data-composition-id="act2" data-width="1920" data-height="1080">
+        <div class="a2-head">
+          <h1 id="a2-h1">One model.</h1>
+          <h1 id="a2-h2">Business meaning, <em>in Git.</em></h1>
+          <h1 id="a2-h3">Compile once. <em>Govern four ways.</em></h1>
+        </div>
+        <div class="a2-badge" id="a2-badge">BUILD-TIME COMPILER · NOT A RUNTIME</div>
+
+        <!-- umbrella schema excerpt (real lines 1-3 and 12-18) -->
+        <div class="a2-panel" id="a2-ent" style="left: 110px; top: 250px; width: 900px">
+          <div class="a2-bar"><span class="a2-dot"></span><span class="a2-dot"></span><span class="a2-dot"></span>&nbsp;models/linkml/kowhai_enterprise.yaml</div>
+          <div class="a2-code">
+            <div class="a2-line"><span class="a2-ln">1</span><span class="a2-k">id</span>: <span class="a2-v">https://kowhaicoffee.example/linkml/enterprise</span></div>
+            <div class="a2-line"><span class="a2-ln">2</span><span class="a2-k">name</span>: <span class="a2-v">kowhai_enterprise</span></div>
+            <div class="a2-line"><span class="a2-ln">3</span><span class="a2-k">title</span>: <span class="a2-v">Kōwhai Coffee Co. Enterprise Umbrella Schema</span></div>
+            <div class="a2-line"><span class="a2-ln a2-gap">⋮</span></div>
+            <div class="a2-line"><span class="a2-ln">13</span><span class="a2-k">default_range</span>: <span class="a2-v">string</span></div>
+            <div class="a2-line"><span class="a2-ln">14</span><span class="a2-k">imports</span>:</div>
+            <div class="a2-line"><span class="a2-ln">15</span>  - <span class="a2-v">linkml:types</span></div>
+            <div class="a2-line"><span class="a2-ln">16</span>  - <span class="a2-v a2-hl" id="a2-imp-common">kowhai_common</span></div>
+            <div class="a2-line"><span class="a2-ln">17</span>  - <span class="a2-v a2-hl" id="a2-imp-pos">kowhai_pos_iot</span></div>
+            <div class="a2-line"><span class="a2-ln">18</span>  - <span class="a2-v a2-hl" id="a2-imp-loy">kowhai_loyalty_weather</span></div>
+          </div>
+        </div>
+        <div class="a2-tag a2-tag-shared" id="a2-tag-common" style="left: 500px; top: 642px">shared types</div>
+        <div class="a2-tag a2-tag-pos" id="a2-tag-pos" style="left: 500px; top: 688px">POS / IoT</div>
+        <div class="a2-tag a2-tag-loy" id="a2-tag-loy" style="left: 640px; top: 734px">loyalty / weather</div>
+
+        <!-- imported POS/IoT schema -->
+        <div class="a2-panel" id="a2-pos" style="left: 1110px; top: 250px; width: 700px">
+          <div class="a2-bar"><span class="a2-dot"></span><span class="a2-dot"></span><span class="a2-dot"></span>&nbsp;kowhai_pos_iot.yaml</div>
+          <div class="a2-code">
+            <div class="a2-line"><span class="a2-ln">73</span>  <span class="a2-k">FridgeTelemetry</span>:</div>
+            <div class="a2-line"><span class="a2-ln a2-gap">⋮</span></div>
+            <div class="a2-line"><span class="a2-ln">100</span>      <span class="a2-k">milk_temp_c</span>:</div>
+            <div class="a2-line"><span class="a2-ln">102</span>        <span class="a2-k">range</span>: <span class="a2-v">float</span></div>
+            <div class="a2-line"><span class="a2-ln">103</span>        <span class="a2-k">minimum_value</span>: <span class="a2-n">-15.0</span></div>
+            <div class="a2-line"><span class="a2-ln">104</span>        <span class="a2-k">maximum_value</span>: <span class="a2-n">40.0</span></div>
+          </div>
+        </div>
+
+        <!-- imported loyalty/weather schema -->
+        <div class="a2-panel" id="a2-loy" style="left: 1110px; top: 690px; width: 700px">
+          <div class="a2-bar"><span class="a2-dot"></span><span class="a2-dot"></span><span class="a2-dot"></span>&nbsp;kowhai_loyalty_weather.yaml</div>
+          <div class="a2-code">
+            <div class="a2-line"><span class="a2-ln">87</span>      <span class="a2-k">customer_email</span>:</div>
+            <div class="a2-line"><span class="a2-ln">93</span>          <span class="a2-k">pii</span>: <span class="a2-v">"true"</span><span class="a2-pii">LoyaltyMember · PII</span></div>
+          </div>
+        </div>
+
+        <div class="a2-links">
+          <svg viewBox="0 0 1920 1080" aria-hidden="true">
+            <path id="a2-link-pos" d="M660 708 C 900 708, 900 470, 1110 470" fill="none" stroke="#7cc7ff" stroke-width="4" stroke-linecap="round" />
+            <path id="a2-link-loy" d="M880 754 C 1000 754, 1000 800, 1110 800" fill="none" stroke="#ff5f46" stroke-width="4" stroke-linecap="round" />
+            <g id="a2-fan" fill="none" stroke="#f0b85a" stroke-width="4" stroke-linecap="round">
+              <path id="a2-c0" d="M960 612 C 1010 612, 1010 400, 1060 400" />
+              <path id="a2-c1" d="M960 612 C 1010 612, 1010 566, 1060 566" />
+              <path id="a2-c2" d="M960 612 C 1010 612, 1010 732, 1060 732" />
+              <path id="a2-c3" d="M960 612 C 1010 612, 1010 898, 1060 898" />
+            </g>
+            <path id="a2-c-in" d="M580 612 L 660 612" fill="none" stroke="#f0b85a" stroke-width="4" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <div class="a2-node" id="a2-node">
+          <div class="a2-node-title">kowhai_enterprise.yaml</div>
+          <div class="a2-node-sub">+ 3 imported domain schemas</div>
+        </div>
+        <div class="a2-compile" id="a2-compile">kowhai-compile</div>
+
+        <div class="a2-card" id="a2-card-0" style="top: 330px">
+          <div class="a2-card-num">1</div>
+          <div><div class="a2-card-title">ODCS v3.1.0 contracts</div><div class="a2-card-path">contracts/odcs/</div></div>
+        </div>
+        <div class="a2-card" id="a2-card-1" style="top: 496px">
+          <div class="a2-card-num">2</div>
+          <div><div class="a2-card-title">Spark Silver expectations</div><div class="a2-card-path">generated/ldp_expectations.json</div></div>
+        </div>
+        <div class="a2-card" id="a2-card-2" style="top: 662px">
+          <div class="a2-card-num">3</div>
+          <div><div class="a2-card-title">UC comments + Silver PII mask</div><div class="a2-card-path">generated/uc_governance.sql</div></div>
+        </div>
+        <div class="a2-card" id="a2-card-3" style="top: 828px">
+          <div class="a2-card-num">4</div>
+          <div><div class="a2-card-title">Pydantic v2 models</div><div class="a2-card-path">generated/pydantic_models.py</div></div>
+        </div>
+      </div>
+
+      <script>
+        (function () {
+          const tl = gsap.timeline({ paused: true });
+          const drawable = ["#a2-link-pos", "#a2-link-loy", "#a2-c0", "#a2-c1", "#a2-c2", "#a2-c3", "#a2-c-in"];
+          drawable.forEach((sel) => {
+            const el = document.querySelector(sel);
+            const len = Math.ceil(el.getTotalLength());
+            el.setAttribute("stroke-dasharray", String(len));
+            tl.set(el, { attr: { "stroke-dashoffset": len } }, 0);
+          });
+          const draw = (sel, at, dur = 0.5) =>
+            tl.to(sel, { attr: { "stroke-dashoffset": 0 }, duration: dur, ease: "power2.inOut" }, at);
+
+          // 0–3s: the umbrella schema draws in, in short groups
+          tl.fromTo("#a2-h1", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.05);
+          tl.fromTo("#a2-ent", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.1);
+          const entLines = gsap.utils.toArray("#a2-ent .a2-line");
+          tl.fromTo(entLines.slice(0, 4), { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.08 }, 0.4);
+          tl.fromTo(entLines.slice(4, 6), { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.08 }, 0.95);
+          tl.fromTo(entLines.slice(6), { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.12 }, 1.3);
+          tl.to(["#a2-imp-common", "#a2-imp-pos", "#a2-imp-loy"], { backgroundColor: "rgba(232,163,61,0.22)", duration: 0.3, stagger: 0.15 }, 1.9);
+          tl.fromTo(["#a2-tag-common", "#a2-tag-pos", "#a2-tag-loy"], { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.35, stagger: 0.15, ease: "power2.out" }, 2.0);
+          tl.fromTo("#a2-badge", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.4 }, 2.3);
+
+          // 3–5s: follow the imports to the real rule and the PII tag
+          tl.to("#a2-h1", { opacity: 0, y: -20, duration: 0.3 }, 2.85);
+          tl.fromTo("#a2-h2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 3.05);
+          draw("#a2-link-pos", 3.0, 0.45);
+          tl.fromTo("#a2-pos", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 3.2);
+          tl.fromTo("#a2-pos .a2-line", { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.07 }, 3.35);
+          tl.fromTo("#a2-pos .a2-n", { scale: 1 }, { scale: 1.18, duration: 0.25, yoyo: true, repeat: 1, ease: "power1.inOut", transformOrigin: "0% 50%" }, 3.95);
+          draw("#a2-link-loy", 3.9, 0.35);
+          tl.fromTo("#a2-loy", { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 4.05);
+          tl.fromTo("#a2-loy .a2-line", { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.1 }, 4.2);
+
+          // 5–12s: collapse to one source node, compile, fan out to four artefacts
+          tl.to("#a2-h2", { opacity: 0, y: -20, duration: 0.3 }, 5.0);
+          tl.to(["#a2-ent", "#a2-pos", "#a2-loy", "#a2-tag-common", "#a2-tag-pos", "#a2-tag-loy", "#a2-link-pos", "#a2-link-loy"], { opacity: 0, scale: 0.92, duration: 0.45, ease: "power2.in" }, 5.0);
+          tl.fromTo("#a2-h3", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 5.4);
+          tl.fromTo("#a2-node", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.6)" }, 5.45);
+          draw("#a2-c-in", 5.95, 0.3);
+          tl.fromTo("#a2-compile", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" }, 6.15);
+          tl.to("#a2-compile", { scale: 1.07, duration: 0.2, yoyo: true, repeat: 1, ease: "power1.inOut" }, 6.7);
+          [0, 1, 2, 3].forEach((i) => {
+            draw(`#a2-c${i}`, 6.9 + i * 0.35, 0.4);
+            tl.fromTo(`#a2-card-${i}`, { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 7.1 + i * 0.35);
+            tl.to(`#a2-card-${i}`, { borderColor: "rgba(240,184,90,0.75)", boxShadow: "0 0 50px -12px rgba(240,184,90,0.6)", duration: 0.4 }, 7.4 + i * 0.35);
+          });
+          window.__timelines["act2"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

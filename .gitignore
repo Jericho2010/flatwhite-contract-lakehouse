@@ -28,3 +28,14 @@ data/sample_landing/
 # Video render outputs
 video/out/
 video/.hyperframes/
+
+# Live workspace IDs (never commit)
+.live_ids.json
+
+# Raw live screen captures (only docs/media/ final walkthrough mp4 + preview gif are tracked)
+video/assets/live_recordings/
+video/assets/live_*.mp4
+
+# Node dependencies
+node_modules/
+video/node_modules/

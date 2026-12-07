@@ -52,100 +52,102 @@ the very event the team needs to investigate.
 
 ## One small model, several useful outputs
 
-The following YAML is a teaching excerpt. The project's compiler conventions
-may add identifiers, mappings, and metadata around it.
+The umbrella model at `models/linkml/kowhai_enterprise.yaml` imports shared
+types and domain schemas. These excerpts use the actual class and field names:
+`FridgeTelemetry` is defined in `kowhai_pos_iot.yaml`; `LoyaltyMember` is
+defined in `kowhai_loyalty_weather.yaml`.
 
 ```yaml
-id: https://kowhai.example/models/cold-chain
-name: cold_chain
-prefixes:
-  linkml: https://w3id.org/linkml/
-  kohwai: https://kowhai.example/
-default_prefix: kohwai
-imports:
-  - linkml:types
-
 classes:
-  MilkFridgeReading:
-    description: A temperature reported by a cafe milk-fridge probe.
+  FridgeTelemetry:
     attributes:
       reading_id:
         identifier: true
         range: string
         required: true
-      cafe_id:
+      store_id:
         range: string
         required: true
-      captured_at:
-        range: datetime
+      milk_temp_c:
+        range: float
+        minimum_value: -15.0
+        maximum_value: 40.0
         required: true
-      temperature_c:
-        description: Probe temperature in degrees Celsius.
-        range: decimal
-        minimum_value: -15
-        maximum_value: 40
-        required: true
-      contact_email:
+  LoyaltyMember:
+    attributes:
+      customer_email:
         range: string
+        required: true
         annotations:
-          pii:
-            tag: pii
-            value: direct_identifier
+          pii: "true"
+          pii_category: email
+          classification: confidential
 ```
 
-In plain language, this says a reading has an ID, cafe, timestamp, and
-temperature. The temperature must be between -15 and +40 inclusive. An email
-is a direct identifier and should receive the configured PII treatment.
+The full schema also defines the timestamp, fridge ID, and other fields. In
+plain language, its `milk_temp_c` must be between -15 and +40 inclusive.
+`customer_email` is confidential PII and receives the configured catalog mask.
 
-### Example compiled Silver expectation
+### Example compiled Spark SQL expectations
 
-The compiler can turn the physical limit into a Databricks pipeline
-expectation. This is illustrative SQL: a real pipeline also needs its source,
-target, and quarantine routing.
+The compiler emits Spark SQL predicates in
+`generated/ldp_expectations.json`. The Silver pipeline applies the rules with
+`dp.expect_all_or_drop`; a separate flow writes the rejected readings to
+`silver_coffee.quarantine_fridge_telemetry`.
 
-```sql
-CONSTRAINT temperature_in_physical_range
-EXPECT (temperature_c >= -15 AND temperature_c <= 40)
-ON VIOLATION DROP ROW
+```json
+{
+  "silver_coffee.silver_fridge_telemetry": {
+    "rules": [
+      {
+        "name": "milk_temp_c_min_bound",
+        "sql": "milk_temp_c >= -15.0"
+      },
+      {
+        "name": "milk_temp_c_max_bound",
+        "sql": "milk_temp_c <= 40.0"
+      }
+    ]
+  }
+}
 ```
 
-In a two-output pipeline, the accepted Silver table contains readings in the
-physical range; a companion quarantine flow captures out-of-range readings
-with their original payload and a reason such as
-`temperature_out_of_physical_range`. `DROP ROW` here means “do not put it in
-this accepted table,” not “erase the evidence from the Bronze source.”
+Both expressions must pass for a row to enter
+`silver_coffee.silver_fridge_telemetry`. The pipeline's
+`quarantine_fridge_telemetry` table keeps out-of-range readings with their raw
+record and violated-rule reason; Bronze remains the arrival record.
 
 ### Example compiled ODCS contract
 
 The contract makes the promise visible to producers and consumers as well as
-to the pipeline. This abbreviated ODCS v3.1.0 example shows the same field
-range; it is not a complete deployable contract.
+to the pipeline. This abbreviated excerpt follows the generated ODCS
+v3.1.0 structure and names for the fridge table.
 
 ```yaml
 apiVersion: v3.1.0
 kind: DataContract
-id: kohwai.cold-chain.readings
-info:
-  title: Cafe cold-chain readings
-  version: 1.0.0
-models:
-  MilkFridgeReading:
+id: kowhai-silver-fridge-telemetry
+servers:
+  - server: databricks_workspace
+    type: databricks
+    catalog: workspace
+    schema: silver_coffee
+schema:
+  - name: silver_fridge_telemetry
+    physicalName: silver_fridge_telemetry
+    physicalType: table
     properties:
-      reading_id:
-        type: string
+      - name: milk_temp_c
+        logicalType: number
+        physicalType: DOUBLE
         required: true
-      temperature_c:
-        type: number
-        required: true
-        quality:
-          - type: library
-            metric: valid-temperature-range
-            description: Value is between -15 and 40 degrees Celsius.
+        logicalTypeOptions:
+          minimum: -15.0
+          maximum: 40.0
 ```
 
-The production compiler should validate its generated contract against the
-ODCS version it targets. The example is here to make the translation
-understandable, not to replace that validation.
+The complete generated version, including every field and SQL quality rule,
+lives at `contracts/odcs/silver_fridge_telemetry.odcs.yaml`.
 
 ### Example Unity Catalog PII mask
 
@@ -155,21 +157,20 @@ other readers see a redacted value. Exact group names and grants belong to
 workspace configuration.
 
 ```sql
-CREATE OR REPLACE FUNCTION catalog_name.governance.mask_email(value STRING)
-RETURNS STRING
-RETURN CASE
-  WHEN is_account_group_member('kohwai_pii_readers') THEN value
-  ELSE 'REDACTED'
-END;
+ALTER TABLE ${catalog}.silver_coffee.silver_loyalty_members
+  ALTER COLUMN customer_email
+  SET MASK ${catalog}.governance_coffee.mask_pii_email;
 
-ALTER TABLE catalog_name.silver.milk_fridge_readings
-  ALTER COLUMN contact_email
-  SET MASK catalog_name.governance.mask_email;
+ALTER TABLE ${catalog}.silver_coffee.silver_loyalty_members_history
+  ALTER COLUMN customer_email
+  SET MASK ${catalog}.governance_coffee.mask_pii_email;
 ```
 
-Masking is not a reason to put secrets in the model or to expose raw Bronze
-widely. Restrict Bronze access separately, keep only the necessary personal
-data, and test the actual workspace's identity and group configuration.
+The generated function is
+`${catalog}.governance_coffee.mask_pii_email`; it returns full email to the
+`kowhai_pii_readers` group and a masked form to other readers. The mask is
+applied to Silver's current and SCD2 history tables, never to Bronze. Restrict
+Bronze access separately and test the actual workspace's group configuration.
 
 The same model can also produce a Pydantic representation for Python code.
 That is useful when an API, test, or ingestion adapter needs a typed object

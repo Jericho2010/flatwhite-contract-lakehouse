@@ -1,0 +1,787 @@
+{
+  "generated_at": "2026-12-07T08:56:28.601705+00:00",
+  "workspace_host": "<your-workspace>",
+  "catalog": "workspace",
+  "warehouse_id": "<auto-detected>",
+  "profile": "<your-profile>",
+  "note": "Workspace-specific Pipeline/Job/Genie IDs are intentionally omitted here; see gitignored .live_ids.json.",
+  "job_run_proof": {
+    "result_state": "SUCCESS",
+    "run_id_omitted": true,
+    "tasks_all_terminated_success": [
+      "bootstrap_and_ingest",
+      "run_coffee_medallion_pipeline",
+      "apply_uc_governance_and_metrics",
+      "verify_odcs_contracts_wheel"
+    ],
+    "anneal_notes": [
+      "Genie tables sorted by identifier in kowhai_coffee_genie.geniespace.json",
+      "Synthetic cafe feeds now anchor to live Open-Meteo weather window so Gold weather\u00d7sales temps are non-null",
+      "Pipeline task uses full_refresh=true for deterministic demo re-runs"
+    ]
+  },
+  "queries": {
+    "bronze_coffee_counts": {
+      "sql": "SELECT 'bronze_pos_orders' AS table_name, COUNT(*) AS row_count FROM workspace.bronze_coffee.bronze_pos_orders UNION ALL SELECT 'bronze_fridge_telemetry', COUNT(*) FROM workspace.bronze_coffee.bronze_fridge_telemetry UNION ALL SELECT 'bronze_loyalty_cdc', COUNT(*) FROM workspace.bronze_coffee.bronze_loyalty_cdc UNION ALL SELECT 'bronze_weather_hourly', COUNT(*) FROM workspace.bronze_coffee.bronze_weather_hourly ORDER BY table_name",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-17a0-1b27-9dfa-265a0f963f67",
+      "columns": [
+        "table_name",
+        "row_count"
+      ],
+      "rows": [
+        {
+          "table_name": "bronze_fridge_telemetry",
+          "row_count": "80"
+        },
+        {
+          "table_name": "bronze_loyalty_cdc",
+          "row_count": "35"
+        },
+        {
+          "table_name": "bronze_pos_orders",
+          "row_count": "120"
+        },
+        {
+          "table_name": "bronze_weather_hourly",
+          "row_count": "384"
+        }
+      ],
+      "error": null
+    },
+    "silver_coffee_counts": {
+      "sql": "SELECT 'silver_orders' AS table_name, COUNT(*) AS row_count FROM workspace.silver_coffee.silver_orders UNION ALL SELECT 'silver_fridge_telemetry', COUNT(*) FROM workspace.silver_coffee.silver_fridge_telemetry UNION ALL SELECT 'silver_loyalty_members', COUNT(*) FROM workspace.silver_coffee.silver_loyalty_members UNION ALL SELECT 'quarantine_orders', COUNT(*) FROM workspace.silver_coffee.quarantine_orders UNION ALL SELECT 'quarantine_fridge_telemetry', COUNT(*) FROM workspace.silver_coffee.quarantine_fridge_telemetry ORDER BY table_name",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-18bc-1e0b-a6df-43a2c5e8a2a4",
+      "columns": [
+        "table_name",
+        "row_count"
+      ],
+      "rows": [
+        {
+          "table_name": "quarantine_fridge_telemetry",
+          "row_count": "1"
+        },
+        {
+          "table_name": "quarantine_orders",
+          "row_count": "3"
+        },
+        {
+          "table_name": "silver_fridge_telemetry",
+          "row_count": "79"
+        },
+        {
+          "table_name": "silver_loyalty_members",
+          "row_count": "17"
+        },
+        {
+          "table_name": "silver_orders",
+          "row_count": "117"
+        }
+      ],
+      "error": null
+    },
+    "quarantine_orders_poison_pills": {
+      "sql": "SELECT order_id, store_id, drink_category, item_name, quantity, unit_price_nzd, order_total_nzd, quarantine_reason FROM workspace.silver_coffee.quarantine_orders WHERE order_id IN ('ORD-BAD-001','ORD-BAD-002','ORD-BAD-003') ORDER BY order_id",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-1a05-198e-9bc3-380ac01320ac",
+      "columns": [
+        "order_id",
+        "store_id",
+        "drink_category",
+        "item_name",
+        "quantity",
+        "unit_price_nzd",
+        "order_total_nzd",
+        "quarantine_reason"
+      ],
+      "rows": [
+        {
+          "order_id": "ORD-BAD-001",
+          "store_id": "KC-AKL-01",
+          "drink_category": "HOT_ESPRESSO",
+          "item_name": "Flat White",
+          "quantity": "2",
+          "unit_price_nzd": "5.5",
+          "order_total_nzd": "-45.0",
+          "quarantine_reason": "order_total_nzd_min_bound"
+        },
+        {
+          "order_id": "ORD-BAD-002",
+          "store_id": "POPUP_99",
+          "drink_category": "ICED_COFFEE",
+          "item_name": "Cold Brew",
+          "quantity": "1",
+          "unit_price_nzd": "6.0",
+          "order_total_nzd": "6.0",
+          "quarantine_reason": "store_id_pattern"
+        },
+        {
+          "order_id": "ORD-BAD-003",
+          "store_id": "KC-ZQN-01",
+          "drink_category": "BAKERY",
+          "item_name": "Almond Croissant",
+          "quantity": "999",
+          "unit_price_nzd": "5.5",
+          "order_total_nzd": "5494.5",
+          "quarantine_reason": "quantity_max_bound; order_total_nzd_max_bound"
+        }
+      ],
+      "error": null
+    },
+    "quarantine_fridge_poison_pills": {
+      "sql": "SELECT reading_id, store_id, fridge_id, milk_temp_c, door_open_seconds, quarantine_reason FROM workspace.silver_coffee.quarantine_fridge_telemetry WHERE reading_id = 'FRG-BAD-001'",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-1aeb-19f2-bcce-e0dbe5fd4f7c",
+      "columns": [
+        "reading_id",
+        "store_id",
+        "fridge_id",
+        "milk_temp_c",
+        "door_open_seconds",
+        "quarantine_reason"
+      ],
+      "rows": [
+        {
+          "reading_id": "FRG-BAD-001",
+          "store_id": "KC-WLG-01",
+          "fridge_id": "FRIDGE-01",
+          "milk_temp_c": "-99.9",
+          "door_open_seconds": "0",
+          "quarantine_reason": "milk_temp_c_min_bound"
+        }
+      ],
+      "error": null
+    },
+    "gold_daily_store_weather_sales_sample": {
+      "sql": "SELECT store_id, city, sales_date, paid_order_count, net_revenue_nzd, iced_drink_share_pct, avg_temp_c, total_precip_mm FROM workspace.gold_coffee.gold_daily_store_weather_sales WHERE avg_temp_c IS NOT NULL ORDER BY sales_date DESC, store_id LIMIT 16",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-1bc1-1852-98a0-f0fc9c4b23ba",
+      "columns": [
+        "store_id",
+        "city",
+        "sales_date",
+        "paid_order_count",
+        "net_revenue_nzd",
+        "iced_drink_share_pct",
+        "avg_temp_c",
+        "total_precip_mm"
+      ],
+      "rows": [
+        {
+          "store_id": "KC-AKL-01",
+          "city": "Auckland",
+          "sales_date": "2026-12-07",
+          "paid_order_count": "4",
+          "net_revenue_nzd": "17.5",
+          "iced_drink_share_pct": "0.0",
+          "avg_temp_c": "22.45",
+          "total_precip_mm": "0.0"
+        },
+        {
+          "store_id": "KC-CHC-01",
+          "city": "Christchurch",
+          "sales_date": "2026-12-07",
+          "paid_order_count": "6",
+          "net_revenue_nzd": "45.5",
+          "iced_drink_share_pct": "85.71",
+          "avg_temp_c": "23.08",
+          "total_precip_mm": "0.0"
+        },
+        {
+          "store_id": "KC-WLG-01",
+          "city": "Wellington",
+          "sales_date": "2026-12-07",
+          "paid_order_count": "3",
+          "net_revenue_nzd": "27.0",
+          "iced_drink_share_pct": "40.0",
+          "avg_temp_c": "17.9",
+          "total_precip_mm": "0.3"
+        },
+        {
+          "store_id": "KC-ZQN-01",
+          "city": "Queenstown",
+          "sales_date": "2026-12-07",
+          "paid_order_count": "4",
+          "net_revenue_nzd": "29.5",
+          "iced_drink_share_pct": "40.0",
+          "avg_temp_c": "15.82",
+          "total_precip_mm": "31.4"
+        },
+        {
+          "store_id": "KC-AKL-01",
+          "city": "Auckland",
+          "sales_date": "2026-12-06",
+          "paid_order_count": "5",
+          "net_revenue_nzd": "41.0",
+          "iced_drink_share_pct": "57.14",
+          "avg_temp_c": "21.0",
+          "total_precip_mm": "1.6"
+        },
+        {
+          "store_id": "KC-CHC-01",
+          "city": "Christchurch",
+          "sales_date": "2026-12-06",
+          "paid_order_count": "14",
+          "net_revenue_nzd": "94.5",
+          "iced_drink_share_pct": "29.41",
+          "avg_temp_c": "19.38",
+          "total_precip_mm": "0.0"
+        },
+        {
+          "store_id": "KC-WLG-01",
+          "city": "Wellington",
+          "sales_date": "2026-12-06",
+          "paid_order_count": "9",
+          "net_revenue_nzd": "82.0",
+          "iced_drink_share_pct": "83.33",
+          "avg_temp_c": "18.29",
+          "total_precip_mm": "0.0"
+        },
+        {
+          "store_id": "KC-ZQN-01",
+          "city": "Queenstown",
+          "sales_date": "2026-12-06",
+          "paid_order_count": "8",
+          "net_revenue_nzd": "58.0",
+          "iced_drink_share_pct": "9.09",
+          "avg_temp_c": "12.99",
+          "total_precip_mm": "6.2"
+        },
+        {
+          "store_id": "KC-AKL-01",
+          "city": "Auckland",
+          "sales_date": "2026-12-05",
+          "paid_order_count": "4",
+          "net_revenue_nzd": "25.0",
+          "iced_drink_share_pct": "20.0",
+          "avg_temp_c": "20.53",
+          "total_precip_mm": "0.0"
+        },
+        {
+          "store_id": "KC-CHC-01",
+          "city": "Christchurch",
+          "sales_date": "2026-12-05",
+          "paid_order_count": "9",
+          "net_revenue_nzd": "90.5",
+          "iced_drink_share_pct": "73.33",
+          "avg_temp_c": "20.37",
+          "total_precip_mm": "0.0"
+        },
+        {
+          "store_id": "KC-WLG-01",
+          "city": "Wellington",
+          "sales_date": "2026-12-05",
+          "paid_order_count": "5",
+          "net_revenue_nzd": "24.5",
+          "iced_drink_share_pct": "20.0",
+          "avg_temp_c": "18.17",
+          "total_precip_mm": "0.1"
+        },
+        {
+          "store_id": "KC-ZQN-01",
+          "city": "Queenstown",
+          "sales_date": "2026-12-05",
+          "paid_order_count": "5",
+          "net_revenue_nzd": "42.0",
+          "iced_drink_share_pct": "22.22",
+          "avg_temp_c": "13.25",
+          "total_precip_mm": "5.0"
+        },
+        {
+          "store_id": "KC-AKL-01",
+          "city": "Auckland",
+          "sales_date": "2026-12-04",
+          "paid_order_count": "10",
+          "net_revenue_nzd": "74.5",
+          "iced_drink_share_pct": "28.57",
+          "avg_temp_c": "19.71",
+          "total_precip_mm": "0.0"
+        },
+        {
+          "store_id": "KC-CHC-01",
+          "city": "Christchurch",
+          "sales_date": "2026-12-04",
+          "paid_order_count": "6",
+          "net_revenue_nzd": "43.0",
+          "iced_drink_share_pct": "57.14",
+          "avg_temp_c": "24.37",
+          "total_precip_mm": "0.3"
+        },
+        {
+          "store_id": "KC-WLG-01",
+          "city": "Wellington",
+          "sales_date": "2026-12-04",
+          "paid_order_count": "4",
+          "net_revenue_nzd": "50.0",
+          "iced_drink_share_pct": "75.0",
+          "avg_temp_c": "17.8",
+          "total_precip_mm": "0.1"
+        },
+        {
+          "store_id": "KC-ZQN-01",
+          "city": "Queenstown",
+          "sales_date": "2026-12-04",
+          "paid_order_count": "5",
+          "net_revenue_nzd": "40.0",
+          "iced_drink_share_pct": "28.57",
+          "avg_temp_c": "17.26",
+          "total_precip_mm": "29.6"
+        }
+      ],
+      "error": null
+    },
+    "gold_fridge_cold_chain_alerts": {
+      "sql": "SELECT reading_id, store_id, fridge_id, milk_temp_c, door_open_seconds, cold_chain_status, cold_chain_alert_flag FROM workspace.gold_coffee.gold_fridge_cold_chain_alerts WHERE reading_id = 'FRG-ALERT-001' OR milk_temp_c > 5.0 ORDER BY milk_temp_c DESC LIMIT 20",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-1c9d-1b3a-9239-047e4668d5c0",
+      "columns": [
+        "reading_id",
+        "store_id",
+        "fridge_id",
+        "milk_temp_c",
+        "door_open_seconds",
+        "cold_chain_status",
+        "cold_chain_alert_flag"
+      ],
+      "rows": [
+        {
+          "reading_id": "FRG-ALERT-001",
+          "store_id": "KC-AKL-01",
+          "fridge_id": "FRIDGE-02",
+          "milk_temp_c": "9.4",
+          "door_open_seconds": "420",
+          "cold_chain_status": "COLD_CHAIN_ALERT",
+          "cold_chain_alert_flag": "1"
+        }
+      ],
+      "error": null
+    },
+    "masked_loyalty_emails": {
+      "sql": "SELECT member_id, customer_email, home_store_id, tier FROM workspace.silver_coffee.silver_loyalty_members LIMIT 10",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-1d7e-1f32-a3ad-37d901aa1b16",
+      "columns": [
+        "member_id",
+        "customer_email",
+        "home_store_id",
+        "tier"
+      ],
+      "rows": [
+        {
+          "member_id": "MEM-0001",
+          "customer_email": "ar***@kiwi-coffee.example",
+          "home_store_id": "KC-AKL-01",
+          "tier": "SILVER"
+        },
+        {
+          "member_id": "MEM-0002",
+          "customer_email": "wi***@kiwi-coffee.example",
+          "home_store_id": "KC-WLG-01",
+          "tier": "BRONZE"
+        },
+        {
+          "member_id": "MEM-0003",
+          "customer_email": "mi***@kiwi-coffee.example",
+          "home_store_id": "KC-CHC-01",
+          "tier": "GOLD"
+        },
+        {
+          "member_id": "MEM-0004",
+          "customer_email": "ja***@kiwi-coffee.example",
+          "home_store_id": "KC-ZQN-01",
+          "tier": "BRONZE"
+        },
+        {
+          "member_id": "MEM-0005",
+          "customer_email": "hi***@kiwi-coffee.example",
+          "home_store_id": "KC-AKL-01",
+          "tier": "BRONZE"
+        },
+        {
+          "member_id": "MEM-0006",
+          "customer_email": "ol***@kiwi-coffee.example",
+          "home_store_id": "KC-WLG-01",
+          "tier": "BRONZE"
+        },
+        {
+          "member_id": "MEM-0007",
+          "customer_email": "ta***@kiwi-coffee.example",
+          "home_store_id": "KC-CHC-01",
+          "tier": "GOLD"
+        },
+        {
+          "member_id": "MEM-0008",
+          "customer_email": "so***@kiwi-coffee.example",
+          "home_store_id": "KC-ZQN-01",
+          "tier": "SILVER"
+        },
+        {
+          "member_id": "MEM-0010",
+          "customer_email": "li***@kiwi-coffee.example",
+          "home_store_id": "KC-WLG-01",
+          "tier": "SILVER"
+        },
+        {
+          "member_id": "MEM-0011",
+          "customer_email": "me***@kiwi-coffee.example",
+          "home_store_id": "KC-CHC-01",
+          "tier": "SILVER"
+        }
+      ],
+      "error": null
+    },
+    "mv_daily_cafe_kpis_measures": {
+      "sql": "SELECT store_id, MEASURE(total_net_revenue_nzd) AS total_net_revenue_nzd, MEASURE(total_paid_orders) AS total_paid_orders, MEASURE(avg_iced_drink_share_pct) AS avg_iced_drink_share_pct, MEASURE(avg_daily_temp_c) AS avg_daily_temp_c FROM workspace.gold_coffee.mv_daily_cafe_kpis GROUP BY store_id ORDER BY store_id",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-1e6c-145c-9091-97f3acbe2208",
+      "columns": [
+        "store_id",
+        "total_net_revenue_nzd",
+        "total_paid_orders",
+        "avg_iced_drink_share_pct",
+        "avg_daily_temp_c"
+      ],
+      "rows": [
+        {
+          "store_id": "KC-AKL-01",
+          "total_net_revenue_nzd": "158.0",
+          "total_paid_orders": "23",
+          "avg_iced_drink_share_pct": "26.427500000000002",
+          "avg_daily_temp_c": "20.328"
+        },
+        {
+          "store_id": "KC-CHC-01",
+          "total_net_revenue_nzd": "293.0",
+          "total_paid_orders": "37",
+          "avg_iced_drink_share_pct": "62.452",
+          "avg_daily_temp_c": "21.398"
+        },
+        {
+          "store_id": "KC-WLG-01",
+          "total_net_revenue_nzd": "187.5",
+          "total_paid_orders": "22",
+          "avg_iced_drink_share_pct": "43.666",
+          "avg_daily_temp_c": "17.979999999999997"
+        },
+        {
+          "store_id": "KC-ZQN-01",
+          "total_net_revenue_nzd": "179.5",
+          "total_paid_orders": "23",
+          "avg_iced_drink_share_pct": "19.976",
+          "avg_daily_temp_c": "14.907999999999998"
+        }
+      ],
+      "error": null
+    },
+    "mv_fridge_health_kpis_measures": {
+      "sql": "SELECT store_id, MEASURE(avg_milk_temp_c) AS avg_milk_temp_c, MEASURE(max_milk_temp_c) AS max_milk_temp_c, MEASURE(cold_chain_alert_rate_pct) AS cold_chain_alert_rate_pct, MEASURE(avg_door_open_seconds) AS avg_door_open_seconds FROM workspace.gold_coffee.mv_fridge_health_kpis GROUP BY store_id ORDER BY store_id",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-1f38-10af-a1bf-003caf8f148c",
+      "columns": [
+        "store_id",
+        "avg_milk_temp_c",
+        "max_milk_temp_c",
+        "cold_chain_alert_rate_pct",
+        "avg_door_open_seconds"
+      ],
+      "rows": [
+        {
+          "store_id": "KC-AKL-01",
+          "avg_milk_temp_c": "3.0480000000000005",
+          "max_milk_temp_c": "9.4",
+          "cold_chain_alert_rate_pct": "4.00000000000000",
+          "avg_door_open_seconds": "25.24"
+        },
+        {
+          "store_id": "KC-CHC-01",
+          "avg_milk_temp_c": "2.6578947368421053",
+          "max_milk_temp_c": "4.0",
+          "cold_chain_alert_rate_pct": "0E-14",
+          "avg_door_open_seconds": "12.421052631578947"
+        },
+        {
+          "store_id": "KC-WLG-01",
+          "avg_milk_temp_c": "2.7117647058823535",
+          "max_milk_temp_c": "3.9",
+          "cold_chain_alert_rate_pct": "0E-14",
+          "avg_door_open_seconds": "5.882352941176471"
+        },
+        {
+          "store_id": "KC-ZQN-01",
+          "avg_milk_temp_c": "2.6222222222222222",
+          "max_milk_temp_c": "4.0",
+          "cold_chain_alert_rate_pct": "0E-14",
+          "avg_door_open_seconds": "9.055555555555555"
+        }
+      ],
+      "error": null
+    },
+    "contract_audit_summary": {
+      "sql": "SELECT contract_id, passed, checks_total, checks_failed, summary, executed_at, run_id FROM workspace.governance_coffee.contract_audit_results ORDER BY executed_at DESC, contract_id LIMIT 20",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-2005-1229-bb16-e5ac82f46b5e",
+      "columns": [
+        "contract_id",
+        "passed",
+        "checks_total",
+        "checks_failed",
+        "summary",
+        "executed_at",
+        "run_id"
+      ],
+      "rows": [
+        {
+          "contract_id": "kowhai-gold-daily-store-weather-sales",
+          "passed": "true",
+          "checks_total": "25",
+          "checks_failed": "0",
+          "summary": "{\"engine\": \"pyspark\", \"failed_checks\": [], \"passed_checks\": [\"table_exists\", \"row_count_positive\", \"column_sales_date\", \"column_store_id\", \"column_city\", \"column_avg_temp_c\", \"column_total_precip_mm\", \"column_paid_order_count\", \"column_voided_or_refunded_count\", \"column_net_revenue_nzd\", \"column_iced_drink_share_pct\", \"primary_key_unique\", \"gold_daily_store_weather_sales_sales_date_not_null\", \"gold_daily_store_weather_sales_store_id_not_null\", \"gold_daily_store_weather_sales_store_id_pattern\", \"gold_daily_store_weather_sales_city_not_null\", \"gold_daily_store_weather_sales_paid_order_count_not_null\", \"gold_daily_store_weather_sales_paid_order_count_min_bound\", \"gold_daily_store_weather_sales_voided_or_refunded_count_not_null\", \"gold_daily_store_weather_sales_voided_or_refunded_count_min_bound\", \"gold_daily_store_weather_sales_net_revenue_nzd_not_null\", \"gold_daily_store_weather_sales_net_revenue_nzd_min_bound\", \"gold_daily_store_weather_sales_iced_drink_share_pct_min_bound\", \"gold_daily_store_weather_sales_iced_drink_share_pct_max_bound\", \"gold_daily_store_weather_sales_primary_key_unique\"]}",
+          "executed_at": "2026-12-07T08:55:06.198Z",
+          "run_id": "43d99df4-5286-44e8-b238-dbae55c5ff60"
+        },
+        {
+          "contract_id": "kowhai-silver-fridge-telemetry",
+          "passed": "true",
+          "checks_total": "26",
+          "checks_failed": "0",
+          "summary": "{\"engine\": \"pyspark\", \"failed_checks\": [], \"passed_checks\": [\"table_exists\", \"row_count_positive\", \"column_reading_id\", \"column_store_id\", \"column_fridge_id\", \"column_recorded_at\", \"column_milk_temp_c\", \"column_door_open_seconds\", \"column_battery_pct\", \"primary_key_unique\", \"silver_fridge_telemetry_reading_id_not_null\", \"silver_fridge_telemetry_store_id_not_null\", \"silver_fridge_telemetry_store_id_pattern\", \"silver_fridge_telemetry_fridge_id_not_null\", \"silver_fridge_telemetry_fridge_id_pattern\", \"silver_fridge_telemetry_recorded_at_not_null\", \"silver_fridge_telemetry_milk_temp_c_not_null\", \"silver_fridge_telemetry_milk_temp_c_min_bound\", \"silver_fridge_telemetry_milk_temp_c_max_bound\", \"silver_fridge_telemetry_door_open_seconds_not_null\", \"silver_fridge_telemetry_door_open_seconds_min_bound\", \"silver_fridge_telemetry_door_open_seconds_max_bound\", \"silver_fridge_telemetry_battery_pct_not_null\", \"silver_fridge_telemetry_battery_pct_min_bound\", \"silver_fridge_telemetry_battery_pct_max_bound\", \"silver_fridge_telemetry_primary_key_unique\"]}",
+          "executed_at": "2026-12-07T08:55:06.198Z",
+          "run_id": "43d99df4-5286-44e8-b238-dbae55c5ff60"
+        },
+        {
+          "contract_id": "kowhai-silver-loyalty-members",
+          "passed": "true",
+          "checks_total": "26",
+          "checks_failed": "0",
+          "summary": "{\"engine\": \"pyspark\", \"failed_checks\": [], \"passed_checks\": [\"table_exists\", \"row_count_positive\", \"column_member_id\", \"column_home_store_id\", \"column_full_name\", \"column_customer_email\", \"column_tier\", \"column_points_balance\", \"column_sequence_ts\", \"primary_key_unique\", \"silver_loyalty_members_member_id_not_null\", \"silver_loyalty_members_member_id_pattern\", \"silver_loyalty_members_home_store_id_not_null\", \"silver_loyalty_members_home_store_id_pattern\", \"silver_loyalty_members_full_name_not_null\", \"silver_loyalty_members_customer_email_not_null\", \"silver_loyalty_members_customer_email_pattern\", \"silver_loyalty_members_tier_not_null\", \"silver_loyalty_members_tier_enum_values\", \"silver_loyalty_members_points_balance_not_null\", \"silver_loyalty_members_points_balance_min_bound\", \"silver_loyalty_members_points_balance_max_bound\", \"silver_loyalty_members_sequence_ts_not_null\", \"silver_loyalty_members_primary_key_unique\", \"pii_mask_customer_email\", \"pii_mask_customer_email\"]}",
+          "executed_at": "2026-12-07T08:55:06.198Z",
+          "run_id": "43d99df4-5286-44e8-b238-dbae55c5ff60"
+        },
+        {
+          "contract_id": "kowhai-silver-orders",
+          "passed": "true",
+          "checks_total": "32",
+          "checks_failed": "0",
+          "summary": "{\"engine\": \"pyspark\", \"failed_checks\": [], \"passed_checks\": [\"table_exists\", \"row_count_positive\", \"column_order_id\", \"column_store_id\", \"column_member_id\", \"column_ordered_at\", \"column_drink_category\", \"column_item_name\", \"column_quantity\", \"column_unit_price_nzd\", \"column_order_total_nzd\", \"column_order_status\", \"primary_key_unique\", \"silver_orders_order_id_not_null\", \"silver_orders_store_id_not_null\", \"silver_orders_store_id_pattern\", \"silver_orders_ordered_at_not_null\", \"silver_orders_drink_category_not_null\", \"silver_orders_drink_category_enum_values\", \"silver_orders_item_name_not_null\", \"silver_orders_quantity_not_null\", \"silver_orders_quantity_min_bound\", \"silver_orders_quantity_max_bound\", \"silver_orders_unit_price_nzd_not_null\", \"silver_orders_unit_price_nzd_min_bound\", \"silver_orders_unit_price_nzd_max_bound\", \"silver_orders_order_total_nzd_not_null\", \"silver_orders_order_total_nzd_min_bound\", \"silver_orders_order_total_nzd_max_bound\", \"silver_orders_order_status_not_null\", \"silver_orders_order_status_enum_values\", \"silver_orders_primary_key_unique\"]}",
+          "executed_at": "2026-12-07T08:55:06.198Z",
+          "run_id": "43d99df4-5286-44e8-b238-dbae55c5ff60"
+        },
+        {
+          "contract_id": "kowhai-gold-daily-store-weather-sales",
+          "passed": "true",
+          "checks_total": "25",
+          "checks_failed": "0",
+          "summary": "{\"engine\": \"pyspark\", \"failed_checks\": [], \"passed_checks\": [\"table_exists\", \"row_count_positive\", \"column_sales_date\", \"column_store_id\", \"column_city\", \"column_avg_temp_c\", \"column_total_precip_mm\", \"column_paid_order_count\", \"column_voided_or_refunded_count\", \"column_net_revenue_nzd\", \"column_iced_drink_share_pct\", \"primary_key_unique\", \"gold_daily_store_weather_sales_sales_date_not_null\", \"gold_daily_store_weather_sales_store_id_not_null\", \"gold_daily_store_weather_sales_store_id_pattern\", \"gold_daily_store_weather_sales_city_not_null\", \"gold_daily_store_weather_sales_paid_order_count_not_null\", \"gold_daily_store_weather_sales_paid_order_count_min_bound\", \"gold_daily_store_weather_sales_voided_or_refunded_count_not_null\", \"gold_daily_store_weather_sales_voided_or_refunded_count_min_bound\", \"gold_daily_store_weather_sales_net_revenue_nzd_not_null\", \"gold_daily_store_weather_sales_net_revenue_nzd_min_bound\", \"gold_daily_store_weather_sales_iced_drink_share_pct_min_bound\", \"gold_daily_store_weather_sales_iced_drink_share_pct_max_bound\", \"gold_daily_store_weather_sales_primary_key_unique\"]}",
+          "executed_at": "2026-12-07T08:45:56.957Z",
+          "run_id": "8804f0e9-febf-4f2f-836b-be9f49739132"
+        },
+        {
+          "contract_id": "kowhai-silver-fridge-telemetry",
+          "passed": "true",
+          "checks_total": "26",
+          "checks_failed": "0",
+          "summary": "{\"engine\": \"pyspark\", \"failed_checks\": [], \"passed_checks\": [\"table_exists\", \"row_count_positive\", \"column_reading_id\", \"column_store_id\", \"column_fridge_id\", \"column_recorded_at\", \"column_milk_temp_c\", \"column_door_open_seconds\", \"column_battery_pct\", \"primary_key_unique\", \"silver_fridge_telemetry_reading_id_not_null\", \"silver_fridge_telemetry_store_id_not_null\", \"silver_fridge_telemetry_store_id_pattern\", \"silver_fridge_telemetry_fridge_id_not_null\", \"silver_fridge_telemetry_fridge_id_pattern\", \"silver_fridge_telemetry_recorded_at_not_null\", \"silver_fridge_telemetry_milk_temp_c_not_null\", \"silver_fridge_telemetry_milk_temp_c_min_bound\", \"silver_fridge_telemetry_milk_temp_c_max_bound\", \"silver_fridge_telemetry_door_open_seconds_not_null\", \"silver_fridge_telemetry_door_open_seconds_min_bound\", \"silver_fridge_telemetry_door_open_seconds_max_bound\", \"silver_fridge_telemetry_battery_pct_not_null\", \"silver_fridge_telemetry_battery_pct_min_bound\", \"silver_fridge_telemetry_battery_pct_max_bound\", \"silver_fridge_telemetry_primary_key_unique\"]}",
+          "executed_at": "2026-12-07T08:45:56.957Z",
+          "run_id": "8804f0e9-febf-4f2f-836b-be9f49739132"
+        },
+        {
+          "contract_id": "kowhai-silver-loyalty-members",
+          "passed": "true",
+          "checks_total": "26",
+          "checks_failed": "0",
+          "summary": "{\"engine\": \"pyspark\", \"failed_checks\": [], \"passed_checks\": [\"table_exists\", \"row_count_positive\", \"column_member_id\", \"column_home_store_id\", \"column_full_name\", \"column_customer_email\", \"column_tier\", \"column_points_balance\", \"column_sequence_ts\", \"primary_key_unique\", \"silver_loyalty_members_member_id_not_null\", \"silver_loyalty_members_member_id_pattern\", \"silver_loyalty_members_home_store_id_not_null\", \"silver_loyalty_members_home_store_id_pattern\", \"silver_loyalty_members_full_name_not_null\", \"silver_loyalty_members_customer_email_not_null\", \"silver_loyalty_members_customer_email_pattern\", \"silver_loyalty_members_tier_not_null\", \"silver_loyalty_members_tier_enum_values\", \"silver_loyalty_members_points_balance_not_null\", \"silver_loyalty_members_points_balance_min_bound\", \"silver_loyalty_members_points_balance_max_bound\", \"silver_loyalty_members_sequence_ts_not_null\", \"silver_loyalty_members_primary_key_unique\", \"pii_mask_customer_email\", \"pii_mask_customer_email\"]}",
+          "executed_at": "2026-12-07T08:45:56.957Z",
+          "run_id": "8804f0e9-febf-4f2f-836b-be9f49739132"
+        },
+        {
+          "contract_id": "kowhai-silver-orders",
+          "passed": "true",
+          "checks_total": "32",
+          "checks_failed": "0",
+          "summary": "{\"engine\": \"pyspark\", \"failed_checks\": [], \"passed_checks\": [\"table_exists\", \"row_count_positive\", \"column_order_id\", \"column_store_id\", \"column_member_id\", \"column_ordered_at\", \"column_drink_category\", \"column_item_name\", \"column_quantity\", \"column_unit_price_nzd\", \"column_order_total_nzd\", \"column_order_status\", \"primary_key_unique\", \"silver_orders_order_id_not_null\", \"silver_orders_store_id_not_null\", \"silver_orders_store_id_pattern\", \"silver_orders_ordered_at_not_null\", \"silver_orders_drink_category_not_null\", \"silver_orders_drink_category_enum_values\", \"silver_orders_item_name_not_null\", \"silver_orders_quantity_not_null\", \"silver_orders_quantity_min_bound\", \"silver_orders_quantity_max_bound\", \"silver_orders_unit_price_nzd_not_null\", \"silver_orders_unit_price_nzd_min_bound\", \"silver_orders_unit_price_nzd_max_bound\", \"silver_orders_order_total_nzd_not_null\", \"silver_orders_order_total_nzd_min_bound\", \"silver_orders_order_total_nzd_max_bound\", \"silver_orders_order_status_not_null\", \"silver_orders_order_status_enum_values\", \"silver_orders_primary_key_unique\"]}",
+          "executed_at": "2026-12-07T08:45:56.957Z",
+          "run_id": "8804f0e9-febf-4f2f-836b-be9f49739132"
+        }
+      ],
+      "error": null
+    },
+    "open_meteo_source_proof": {
+      "sql": "SELECT source_system, COUNT(*) AS n, ROUND(AVG(temperature_c),2) AS avg_temp_c FROM workspace.silver_coffee.silver_weather_hourly GROUP BY source_system",
+      "state": "SUCCEEDED",
+      "statement_id": "01f1f21c-20db-1419-b3ef-ff1a466193cd",
+      "columns": [
+        "source_system",
+        "n",
+        "avg_temp_c"
+      ],
+      "rows": [
+        {
+          "source_system": "open_meteo_live",
+          "n": "384",
+          "avg_temp_c": "18.61"
+        }
+      ],
+      "error": null
+    }
+  },
+  "assertions": {
+    "quarantine_orders_poison_pills": {
+      "rows": [
+        {
+          "order_id": "ORD-BAD-001",
+          "store_id": "KC-AKL-01",
+          "drink_category": "HOT_ESPRESSO",
+          "item_name": "Flat White",
+          "quantity": "2",
+          "unit_price_nzd": "5.5",
+          "order_total_nzd": "-45.0",
+          "quarantine_reason": "order_total_nzd_min_bound"
+        },
+        {
+          "order_id": "ORD-BAD-002",
+          "store_id": "POPUP_99",
+          "drink_category": "ICED_COFFEE",
+          "item_name": "Cold Brew",
+          "quantity": "1",
+          "unit_price_nzd": "6.0",
+          "order_total_nzd": "6.0",
+          "quarantine_reason": "store_id_pattern"
+        },
+        {
+          "order_id": "ORD-BAD-003",
+          "store_id": "KC-ZQN-01",
+          "drink_category": "BAKERY",
+          "item_name": "Almond Croissant",
+          "quantity": "999",
+          "unit_price_nzd": "5.5",
+          "order_total_nzd": "5494.5",
+          "quarantine_reason": "quantity_max_bound; order_total_nzd_max_bound"
+        }
+      ],
+      "checks": {
+        "ORD-BAD-001_neg_45": true,
+        "ORD-BAD-002_POPUP_99_store": true,
+        "ORD-BAD-003_qty_999": true
+      },
+      "pass": true
+    },
+    "quarantine_fridge_FRG_BAD_001": {
+      "rows": [
+        {
+          "reading_id": "FRG-BAD-001",
+          "store_id": "KC-WLG-01",
+          "fridge_id": "FRIDGE-01",
+          "milk_temp_c": "-99.9",
+          "door_open_seconds": "0",
+          "quarantine_reason": "milk_temp_c_min_bound"
+        }
+      ],
+      "pass": true
+    },
+    "FRG_ALERT_001_warm_auckland_milk": {
+      "rows": [
+        {
+          "reading_id": "FRG-ALERT-001",
+          "store_id": "KC-AKL-01",
+          "fridge_id": "FRIDGE-02",
+          "milk_temp_c": "9.4",
+          "door_open_seconds": "420",
+          "cold_chain_status": "COLD_CHAIN_ALERT",
+          "cold_chain_alert_flag": "1"
+        }
+      ],
+      "pass": true
+    },
+    "pii_email_masked": {
+      "samples": [
+        "ar***@kiwi-coffee.example",
+        "wi***@kiwi-coffee.example",
+        "mi***@kiwi-coffee.example",
+        "ja***@kiwi-coffee.example",
+        "hi***@kiwi-coffee.example",
+        "ol***@kiwi-coffee.example",
+        "ta***@kiwi-coffee.example",
+        "so***@kiwi-coffee.example",
+        "li***@kiwi-coffee.example",
+        "me***@kiwi-coffee.example"
+      ],
+      "pass": true
+    },
+    "open_meteo_temps_present": {
+      "sample_temps_c": [
+        22.45,
+        23.08,
+        17.9,
+        15.82,
+        21.0,
+        19.38,
+        18.29,
+        12.99,
+        20.53,
+        20.37,
+        18.17,
+        13.25
+      ],
+      "source_systems": [
+        {
+          "source_system": "open_meteo_live",
+          "n": "384",
+          "avg_temp_c": "18.61"
+        }
+      ],
+      "pass": true
+    },
+    "metric_view_measure_queries": {
+      "mv_daily_cafe_kpis_ok": true,
+      "mv_fridge_health_kpis_ok": true,
+      "pass": true
+    },
+    "odcs_audit_all_pass_pure_spark": {
+      "latest_run_id": "43d99df4-5286-44e8-b238-dbae55c5ff60",
+      "latest_rows": [
+        {
+          "contract_id": "kowhai-gold-daily-store-weather-sales",
+          "passed": "true",
+          "checks_total": "25",
+          "checks_failed": "0",
+          "executed_at": "2026-12-07T08:55:06.198Z",
+          "run_id": "43d99df4-5286-44e8-b238-dbae55c5ff60",
+          "engine": "pyspark"
+        },
+        {
+          "contract_id": "kowhai-silver-fridge-telemetry",
+          "passed": "true",
+          "checks_total": "26",
+          "checks_failed": "0",
+          "executed_at": "2026-12-07T08:55:06.198Z",
+          "run_id": "43d99df4-5286-44e8-b238-dbae55c5ff60",
+          "engine": "pyspark"
+        },
+        {
+          "contract_id": "kowhai-silver-loyalty-members",
+          "passed": "true",
+          "checks_total": "26",
+          "checks_failed": "0",
+          "executed_at": "2026-12-07T08:55:06.198Z",
+          "run_id": "43d99df4-5286-44e8-b238-dbae55c5ff60",
+          "engine": "pyspark"
+        },
+        {
+          "contract_id": "kowhai-silver-orders",
+          "passed": "true",
+          "checks_total": "32",
+          "checks_failed": "0",
+          "executed_at": "2026-12-07T08:55:06.198Z",
+          "run_id": "43d99df4-5286-44e8-b238-dbae55c5ff60",
+          "engine": "pyspark"
+        }
+      ],
+      "all_passed": true,
+      "zero_failures": true,
+      "pure_spark": true,
+      "pass": true
+    }
+  },
+  "overall_pass": true
+}
