@@ -1,15 +1,19 @@
-/* Kōwhai Barista & Data Contract Cockpit: vanilla JS front end (no build step). */
+/* Kōwhai Barista Cockpit: vanilla JS front end (no build step). Colours mirror tokens.css. */
 "use strict";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const cache = {};
 
+const C = {
+  indigo: "#6366F1", indigoText: "#818CF8", teal: "#10B981", sky: "#38BDF8",
+  rose: "#F43F5E", amber: "#FBBF24", muted: "#94A3B8", text: "#F1F5F9", bg: "#0B1120",
+};
 const CAFE_COLORS = {
-  "KC-AKL-01": "#ff5f46",
-  "KC-WLG-01": "#e8a33d",
-  "KC-CHC-01": "#5fd3a5",
-  "KC-ZQN-01": "#7cc7ff",
+  "KC-AKL-01": C.sky,
+  "KC-WLG-01": C.indigoText,
+  "KC-CHC-01": C.teal,
+  "KC-ZQN-01": "#E2E8F0",
 };
 
 function esc(value) {
@@ -79,7 +83,8 @@ function moveIndicator() {
   ind.style.transform = `translateX(${active.offsetLeft + 8}px)`;
 }
 
-const loaders = { pulse: loadPulse, glass: loadGlass, audit: loadAudit, genie: () => {} };
+const loaders = { pulse: loadPulse, quarantine: loadGlass, audit: loadAudit, genie: () => {} };
+const LEGACY_TABS = { glass: "quarantine" };
 
 function showTab(name) {
   $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
@@ -116,10 +121,10 @@ async function loadPulse() {
   $("#kpi-source").textContent = `source: ${source}`;
 
   const kpis = [
-    { label: "Net revenue", value: fleet.net_revenue_nzd, f: nzd, sub: `${fleet.cafe_count} cafes · PAID orders only`, accent: "#e8a33d" },
-    { label: "Paid orders", value: fleet.paid_order_count, f: (v) => Math.round(v).toLocaleString(), sub: `${fleet.voided_or_refunded_count} voided or refunded`, accent: "#5fd3a5" },
-    { label: "Iced drink share", value: fleet.avg_iced_drink_share_pct ?? 0, f: (v) => `${v.toFixed(1)}%`, sub: `avg temp ${temp(fleet.avg_temp_c)}`, accent: "#7cc7ff" },
-    { label: "Void / refund rate", value: fleet.void_refund_rate_pct ?? 0, f: (v) => `${v.toFixed(1)}%`, sub: "of all order lines", accent: "#ff5f46" },
+    { label: "Money taken", value: fleet.net_revenue_nzd, f: nzd, sub: `${fleet.cafe_count} cafés · paid orders only`, accent: C.indigo },
+    { label: "Paid orders", value: fleet.paid_order_count, f: (v) => Math.round(v).toLocaleString(), sub: `${fleet.voided_or_refunded_count} voided or refunded`, accent: C.teal },
+    { label: "Iced drinks", value: fleet.avg_iced_drink_share_pct ?? 0, f: (v) => `${v.toFixed(1)}%`, sub: `of drinks · avg temp ${temp(fleet.avg_temp_c)}`, accent: C.sky },
+    { label: "Voided or refunded", value: fleet.void_refund_rate_pct ?? 0, f: (v) => `${v.toFixed(1)}%`, sub: "of all order lines", accent: C.muted },
   ];
   $("#kpi-grid").innerHTML = kpis.map((k, i) => `
     <div class="kpi" style="--accent:${k.accent}; animation-delay:${i * 90}ms">
@@ -132,20 +137,19 @@ async function loadPulse() {
   $("#cafe-grid").innerHTML = cafes.map((c, i) => {
     const iced = c.iced_drink_share_pct ?? 0;
     const t = c.latest_temp_c;
-    const tColor = t == null ? "#b9a593" : t >= 18 ? "#ff5f46" : t >= 13 ? "#f0b85a" : "#7cc7ff";
     return `
-    <article class="cafe" style="animation-delay:${200 + i * 90}ms; --temp-color:${tColor}">
+    <article class="cafe" style="animation-delay:${200 + i * 90}ms">
       <div class="cafe-top">
         <div><div class="cafe-city">${esc(c.city)}</div><div class="cafe-id">${esc(c.store_id)}</div></div>
         <div class="cafe-temp"><b>${esc(temp(t))}</b><small>Open-Meteo · ${esc(c.latest_date)}</small></div>
       </div>
       <div class="cafe-stats">
-        <div>Net revenue<b>${esc(nzd(c.net_revenue_nzd))}</b></div>
+        <div>Money taken<b>${esc(nzd(c.net_revenue_nzd))}</b></div>
         <div>Paid orders<b>${esc(c.paid_order_count)}</b></div>
         <div>Rainfall<b>${esc(fmt(c.total_precip_mm))} mm</b></div>
         <div>Void/refund<b>${esc(fmt(c.void_refund_rate_pct))}%</b></div>
       </div>
-      <div class="mix-label"><span>☕ Flat White &amp; hot ${esc(fmt(100 - iced))}%</span><span>🧊 Iced ${esc(fmt(iced))}%</span></div>
+      <div class="mix-label"><span>Hot ${esc(fmt(100 - iced))}%</span><span>Iced ${esc(fmt(iced))}%</span></div>
       <div class="mix-bar"><div class="mix-hot" data-w="${100 - iced}"></div><div class="mix-iced" data-w="${iced}"></div></div>
     </article>`;
   }).join("");
@@ -182,7 +186,7 @@ function renderScatter(daily) {
     grid += `<text x="${sx(x)}" y="${H - P.b + 18}" text-anchor="middle">${x}°C</text>`;
   }
   const dots = pts.map((p, i) => `
-    <circle class="dot" cx="${sx(p.avg_temp_c)}" cy="${sy(p.iced_drink_share_pct)}" r="7" style="animation-delay:${0.3 + i * 0.04}s" fill="${CAFE_COLORS[p.store_id] || "#f3e9dc"}" fill-opacity=".9" stroke="#140d09" stroke-width="2">
+    <circle class="dot" cx="${sx(p.avg_temp_c)}" cy="${sy(p.iced_drink_share_pct)}" r="7" style="animation-delay:${0.3 + i * 0.04}s" fill="${CAFE_COLORS[p.store_id] || C.text}" fill-opacity=".9" stroke="${C.bg}" stroke-width="2">
       <title>${esc(p.city)} ${esc(p.sales_date)}: ${temp(p.avg_temp_c)}, ${fmt(p.iced_drink_share_pct)}% iced, ${nzd(p.net_revenue_nzd)}</title>
     </circle>`).join("");
   const cities = [...new Map(pts.map((p) => [p.store_id, p.city])).entries()];
@@ -191,11 +195,11 @@ function renderScatter(daily) {
       ${grid}
       <line class="axis" x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}"/>
       <line x1="${sx(x0)}" y1="${sy(yAt(x0))}" x2="${sx(x1)}" y2="${sy(yAt(x1))}" stroke="url(#trend)" stroke-width="3" stroke-linecap="round" class="trend"/>
-      <defs><linearGradient id="trend"><stop offset="0" stop-color="#7cc7ff"/><stop offset="1" stop-color="#ff5f46"/></linearGradient></defs>
+      <defs><linearGradient id="trend"><stop offset="0" stop-color="${C.indigo}"/><stop offset="1" stop-color="${C.sky}"/></linearGradient></defs>
       ${dots}
     </svg>
-    <div class="legend">${cities.map(([id, city]) => `<span><i style="background:${CAFE_COLORS[id] || "#f3e9dc"}"></i>${esc(city)}</span>`).join("")}
-      <span>— trend: +${fmt(slope)} pts iced share per °C</span></div>`;
+    <div class="legend">${cities.map(([id, city]) => `<span><i style="background:${CAFE_COLORS[id] || C.text}"></i>${esc(city)}</span>`).join("")}
+      <span>— trend: ${slope >= 0 ? "+" : ""}${fmt(slope)} pts iced share per °C warmer</span></div>`;
 }
 
 /* ------------------------------------------------------------------ glass box */
@@ -239,14 +243,14 @@ async function loadGlass() {
     { key: "store_id", label: "Store", render: badVal("store_id") },
     { key: "quantity", label: "Qty", num: true, render: badVal("quantity") },
     { key: "order_total_nzd", label: "Total", num: true, render: (v, r) => badVal("order_total")(nzd(v), r) },
-    { key: "quarantine_reason", label: "Broken rule", render: (v) => `<code>${esc(v)}</code>` },
+    { key: "quarantine_reason", label: "Rule it broke", render: (v) => `<code>${esc(v)}</code>` },
   ], q.quarantine_orders, "No quarantined orders. Every POS row passed its contract.");
 
   $("#pii-table").innerHTML = table([
     { key: "member_id", label: "Member", render: (v) => `<span class="mono">${esc(v)}</span>` },
     { key: "full_name", label: "Name" },
     { key: "customer_email", label: "Email (masked)", render: (v) => `<span class="masked">${esc(v)}</span>` },
-    { key: "tier", label: "Tier", render: (v) => `<span class="pill ${v === "GOLD" ? "pill-warn" : "pill-ok"}">${esc(v)}</span>` },
+    { key: "tier", label: "Tier", render: (v) => `<span class="pill pill-info">${esc(v)}</span>` },
   ], q.masked_loyalty_members);
 
   renderInspector(c.linkml_rules);
@@ -309,10 +313,10 @@ async function loadAudit() {
 function renderAudit(c) {
   const s = c.summary;
   const cards = [
-    { label: "Contracts passing", value: `${s.passed}/${s.contracts}`, sub: "latest pure-Spark run", accent: "#5fd3a5" },
-    { label: "Checks executed", value: s.checks_total, sub: "schema · PK · SQL rules · PII mask", accent: "#e8a33d" },
-    { label: "Checks failed", value: s.checks_failed, sub: s.checks_failed ? "needs attention" : "all green", accent: s.checks_failed ? "#ff6b5b" : "#5fd3a5" },
-    { label: "Engine", value: "PySpark", sub: "100% Pure Databricks Spark · ODCS v3.1.0", accent: "#ff5f46" },
+    { label: "Tables keeping their promise", value: `${s.passed}/${s.contracts}`, sub: "latest run", accent: C.teal },
+    { label: "Checks run", value: s.checks_total, sub: "columns · unique IDs · rules · privacy", accent: C.indigo },
+    { label: "Checks failed", value: s.checks_failed, sub: s.checks_failed ? "needs attention" : "all green", accent: s.checks_failed ? C.rose : C.teal },
+    { label: "Checked by", value: "PySpark", sub: "on Databricks · ODCS v3.1.0 contracts", accent: C.sky },
   ];
   $("#audit-summary").innerHTML = cards.map((k, i) => `
     <div class="kpi" style="--accent:${k.accent}; animation-delay:${i * 80}ms">
@@ -320,13 +324,13 @@ function renderAudit(c) {
     </div>`).join("");
   $("#audit-meta").innerHTML = `<span class="mono">${esc(c.audit_table)}</span> · run <span class="mono">${esc(c.latest_run_id || "–")}</span>`;
   $("#audit-table").innerHTML = table([
-    { key: "contract_id", label: "Contract", render: (v) => `<span class="mono">${esc(v)}</span>` },
+    { key: "contract_id", label: "Table promise", render: (v) => `<span class="mono">${esc(v)}</span>` },
     { key: "contract_file", label: "File", render: (v) => `<span class="muted mono small">${esc(v)}</span>` },
-    { key: "passed", label: "Result", render: (v) => (v ? '<span class="status-pass">✓ PASS</span>' : '<span class="status-fail">✗ FAIL</span>') },
+    { key: "passed", label: "Result", render: (v) => (v ? '<span class="pill pill-ok">PASSED</span>' : '<span class="pill pill-bad">FAILED</span>') },
     { key: "checks_total", label: "Checks", render: (v, r) => `<div class="check-bar" title="${r.checks_total - r.checks_failed}/${r.checks_total} passed"><div style="width:${r.checks_total ? (100 * (r.checks_total - r.checks_failed)) / r.checks_total : 0}%"></div></div>` },
     { key: "checks_failed", label: "Failed", num: true },
     { key: "executed_at", label: "Executed", render: (v) => `<span class="small muted">${esc(v)}</span>` },
-  ], c.latest, "No audit rows yet. Run the kowhai-verify-contracts job.");
+  ], c.latest, "No checks yet. Run the kowhai-verify-contracts job.");
 }
 
 const EXCEPTION_META = {};
@@ -346,13 +350,13 @@ function fillTriageOptions(q) {
 async function loadTriage(freshId) {
   try {
     const t = await api("/api/triage");
-    $("#triage-count").textContent = `${t.count} entries · ${t.mode}`;
+    $("#triage-count").textContent = `${t.count} ${t.count === 1 ? "entry" : "entries"} · ${t.mode}`;
     $("#triage-list").innerHTML = t.items.length ? t.items.map((r) => `
       <li class="${r.triage_id === freshId ? "fresh" : ""}">
-        <div class="t-head"><span class="mono">${esc(r.exception_id)}</span><span class="pill ${r.severity === "HIGH" || r.severity === "CRITICAL" ? "pill-bad" : "pill-warn"}">${esc(r.severity)}</span></div>
+        <div class="t-head"><span class="mono">${esc(r.exception_id)}</span><span class="pill ${r.severity === "HIGH" || r.severity === "CRITICAL" ? "pill-alert" : "pill-info"}">${esc(r.severity)}</span></div>
         <div class="t-meta">${esc(r.disposition)} · ${esc(r.entity_type)} · ${esc(r.store_id || "–")} · ${esc(r.triaged_by)} · ${esc(r.triaged_at)}</div>
         ${r.operator_note ? `<div class="t-note">${esc(r.operator_note)}</div>` : ""}
-      </li>`).join("") : '<p class="empty">No triage actions yet.</p>';
+      </li>`).join("") : '<p class="empty">Nothing logged yet.</p>';
   } catch (e) {
     toast(`Could not load triage log: ${e.message}`, true);
   }
@@ -368,7 +372,7 @@ async function submitTriage(ev) {
   btn.disabled = true;
   try {
     const res = await api("/api/triage", { method: "POST", body: JSON.stringify(payload) });
-    toast(`Triage appended (${res.mode}): ${res.record.triage_id}`);
+    toast(`Saved to the team log (${res.mode}): ${res.record.triage_id}`);
     form.operator_note.value = "";
     await loadTriage(res.record.triage_id);
   } catch (e) {
@@ -385,17 +389,17 @@ async function askGenie(question) {
   $("#genie-input").value = q;
   const box = $("#genie-answer");
   box.classList.remove("hidden");
-  box.innerHTML = `<div class="card"><div class="thinking"><i></i><i></i><i></i></div> <span class="muted">Genie is reading the Metric Views…</span></div>`;
+  box.innerHTML = `<div class="card"><div class="thinking"><i></i><i></i><i></i></div> <span class="muted">Genie is looking it up…</span></div>`;
   try {
     const r = await api("/api/genie/ask", { method: "POST", body: JSON.stringify({ question: q }) });
     const cols = r.rows && r.rows.length ? Object.keys(r.rows[0]).map((k) => ({ key: k, label: k })) : [];
     box.innerHTML = `
       <div class="card">
-        <div class="section-head"><h2>${esc(r.question)}</h2><span class="pill ${r.mode === "live" ? "pill-ok" : "pill-warn"}">${r.mode === "live" ? "LIVE GENIE" : "DEMO GENIE"}</span></div>
+        <div class="section-head"><h2>${esc(r.question)}</h2><span class="pill ${r.mode === "live" ? "pill-ok" : "pill-info"}">${r.mode === "live" ? "LIVE GENIE" : "DEMO GENIE"}</span></div>
         ${r.genie_fallback ? `<p class="muted small">Fallback: ${esc(r.genie_fallback)}</p>` : ""}
         <div class="answer-text" id="answer-text"></div>
       </div>
-      ${r.generated_sql ? `<div class="card"><div class="pane-title">Generated SQL</div><pre class="code">${highlightSql(r.generated_sql).replace(/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|MEASURE|AS|DESC|LIMIT)\b/g, '<span class="kw">$1</span>')}</pre></div>` : ""}
+      ${r.generated_sql ? `<div class="card"><div class="pane-title">The SQL Genie wrote</div><pre class="code">${highlightSql(r.generated_sql).replace(/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|MEASURE|AS|DESC|LIMIT)\b/g, '<span class="kw">$1</span>')}</pre></div>` : ""}
       ${cols.length ? `<div class="card"><div class="pane-title">Result</div>${table(cols, r.rows)}</div>` : ""}`;
     typeOut($("#answer-text"), r.answer);
   } catch (e) {
@@ -414,6 +418,17 @@ function typeOut(el, text) {
   tick();
 }
 
+/* ------------------------------------------------------------------ glossary */
+function initGlossary() {
+  const drawer = $("#glossary"), scrim = $("#glossary-scrim"), opener = $("#glossary-open");
+  const open = () => { drawer.hidden = false; scrim.hidden = false; $("#glossary-close").focus(); };
+  const close = () => { drawer.hidden = true; scrim.hidden = true; opener.focus(); };
+  opener.addEventListener("click", open);
+  $("#glossary-close").addEventListener("click", close);
+  scrim.addEventListener("click", close);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawer.hidden) close(); });
+}
+
 /* ------------------------------------------------------------------ boot */
 document.addEventListener("DOMContentLoaded", () => {
   $$(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
@@ -422,7 +437,9 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#genie-form").addEventListener("submit", (e) => { e.preventDefault(); askGenie($("#genie-input").value); });
   $$("#genie-chips .prompt").forEach((b) => b.addEventListener("click", () => askGenie(b.textContent)));
   loadHealth();
-  const initial = location.hash.slice(1);
+  const hash = location.hash.slice(1);
+  const initial = LEGACY_TABS[hash] || hash;
   showTab(loaders[initial] ? initial : "pulse");
+  initGlossary();
   if (document.fonts) document.fonts.ready.then(moveIndicator);
 });

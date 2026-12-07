@@ -1,6 +1,6 @@
-"""Pure-PySpark ODCS v3.1.0 contract verifier for live Unity Catalog tables.
+"""PySpark ODCS v3.1.0 contract verifier for live Unity Catalog tables.
 
-Every check runs on 100% native Databricks Spark, with no local SQL fallback engine.
+Every check runs with Databricks Spark.
 For each ``contracts/odcs/*.odcs.yaml`` and each schema object:
 
 1. the table exists in ``<catalog>.<server.schema>.<physicalName>``

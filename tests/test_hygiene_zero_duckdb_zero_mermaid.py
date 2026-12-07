@@ -22,6 +22,15 @@ _NON_PERSONAL_EMAIL_DOMAINS = (
 _WORKSPACE_HOST_PATTERN = re.compile(r"dbc-[a-z0-9-]+\.cloud\.databricks\.com", re.IGNORECASE)
 _PRIVATE_PROFILE_PATTERN = re.compile(r'(?im)"profile"\s*:\s*"(?!<your-profile>)[^"]+"')
 _LIVE_RECEIPT = Path("docs/LIVE_VERIFICATION_RECEIPT.json")
+_COLD_READER_COPY_PATTERN = re.compile(
+    r"duckdb|dcsa|maritime|\bshipping\b|\bshipped\b|my\s+last\s+post|previous\s+post",
+    re.IGNORECASE,
+)
+_OLD_THEME_PATTERN = re.compile(
+    r"\b(?:eb garamond|garamond|georgia|fraunces)\b"
+    r"|#(?:1c120c|2a1a10|231710|1a110b|3b2314)\b",
+    re.IGNORECASE,
+)
 
 
 def _project_files() -> list[Path]:
@@ -37,6 +46,19 @@ def _project_files() -> list[Path]:
         for path in result.stdout.splitlines()
         if (ROOT / path).is_file()
     ]
+
+
+def _cold_reader_surface_files() -> list[Path]:
+    candidates = [
+        ROOT / "README.md",
+        ROOT / "LINKEDIN_POST.md",
+        *ROOT.glob("docs/**/*.md"),
+        *ROOT.glob("docs/infographics/*.html"),
+        *ROOT.glob("docs/diagrams/*.candidate.json"),
+        *ROOT.glob("apps/barista-cockpit/static/*"),
+        *ROOT.glob("video/compositions/*.html"),
+    ]
+    return sorted({path for path in candidates if path.is_file()})
 
 
 def test_banned_engine_name_is_absent_from_runtime_and_resource_files() -> None:
@@ -73,6 +95,31 @@ def test_markdown_contains_no_mermaid_code_fences() -> None:
     ]
 
     assert not violations, f"Mermaid code fences found in: {violations}"
+
+
+def test_cold_reader_surfaces_avoid_old_terms() -> None:
+    violations = []
+    for path in _cold_reader_surface_files():
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if match := _COLD_READER_COPY_PATTERN.search(text):
+            violations.append(f"{path.relative_to(ROOT)}: {match.group()}")
+
+    assert not violations, f"Outdated cold-reader wording found in: {violations}"
+
+
+def test_cold_reader_visuals_use_the_new_theme() -> None:
+    visual_files = [
+        *ROOT.glob("apps/barista-cockpit/static/*"),
+        *ROOT.glob("docs/infographics/*.html"),
+        *ROOT.glob("video/compositions/*.html"),
+    ]
+    violations = []
+    for path in sorted(path for path in visual_files if path.is_file()):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if match := _OLD_THEME_PATTERN.search(text):
+            violations.append(f"{path.relative_to(ROOT)}: {match.group()}")
+
+    assert not violations, f"Outdated visual theme found in: {violations}"
 
 
 def test_project_files_contain_no_hardcoded_tokens_or_personal_emails() -> None:

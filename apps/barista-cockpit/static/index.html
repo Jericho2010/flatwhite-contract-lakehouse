@@ -3,54 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kōwhai Barista &amp; Data Contract Cockpit</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <meta name="color-scheme" content="dark">
+  <title>Kōwhai Barista Cockpit · The Flat White Lakehouse</title>
+  <link rel="preload" href="/static/fonts/PlusJakartaSans-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/Inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/tokens.css">
   <link rel="stylesheet" href="/static/styles.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23e8a33d'/><path d='M10 17c3-6 9-6 12 0-3 4-9 4-12 0z' fill='%232a1a12'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230B1120'/><path d='M9 10h14l-1.6 14.2a2 2 0 0 1-2 1.8h-6.8a2 2 0 0 1-2-1.8z' fill='%23F1F5F9'/><rect x='9.6' y='15' width='12.8' height='4' fill='%236366F1'/></svg>">
 </head>
 <body>
-  <div class="steam" aria-hidden="true"><span></span><span></span><span></span></div>
-
   <header class="topbar">
     <div class="brand">
       <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
-        <defs>
-          <radialGradient id="crema" cx="50%" cy="45%" r="55%">
-            <stop offset="0%" stop-color="#f6d7a7"/><stop offset="60%" stop-color="#d9893a"/><stop offset="100%" stop-color="#6b3a1e"/>
-          </radialGradient>
-        </defs>
-        <circle cx="24" cy="24" r="21" fill="#2a1a12" stroke="#e8a33d" stroke-width="2"/>
-        <circle cx="24" cy="24" r="15" fill="url(#crema)"/>
-        <path d="M24 12c-4 5-4 9 0 12 4-3 4-7 0-12zM24 24c-5 1-8 4-8 8 5 0 8-3 8-8zM24 24c5 1 8 4 8 8-5 0-8-3-8-8z" fill="#fff4e2" opacity=".85"/>
+        <rect width="48" height="48" rx="12" fill="#0F172A" stroke="#334155"/>
+        <path d="M13 14h22l-2.4 21a3 3 0 0 1-3 2.6H18.4a3 3 0 0 1-3-2.6z" fill="#F1F5F9"/>
+        <rect x="14" y="21.5" width="20" height="6" fill="#6366F1"/>
+        <rect x="11.5" y="10.5" width="25" height="4" rx="2" fill="#38BDF8"/>
       </svg>
       <div>
         <h1>Kōwhai Barista Cockpit</h1>
-        <p class="tagline">The Flat White Lakehouse · LinkML → ODCS → Databricks Unity Catalog</p>
+        <p class="tagline">One rulebook for a fictional four-café coffee chain: clean data, real alerts, plain-English answers.</p>
       </div>
     </div>
     <div class="status">
-      <span id="catalog-chip" class="chip mono">catalog: …</span>
+      <span id="catalog-chip" class="chip mono" title="Unity Catalog catalog this app reads">catalog: …</span>
       <span id="mode-badge" class="badge badge-pending"><i></i><b>connecting</b></span>
+      <button type="button" class="help-btn" id="glossary-open" aria-haspopup="dialog" aria-controls="glossary" title="What do these words mean?">?</button>
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" role="tab" data-tab="pulse"><span class="tab-ico">☕</span>Live Cafe &amp; Weather Pulse</button>
-    <button class="tab" role="tab" data-tab="glass"><span class="tab-ico">🔬</span>LinkML Glass-Box &amp; Quarantine</button>
-    <button class="tab" role="tab" data-tab="audit"><span class="tab-ico">🛡️</span>Pure-Spark ODCS Audit &amp; Triage</button>
-    <button class="tab" role="tab" data-tab="genie"><span class="tab-ico">✨</span>Ask Barista Genie</button>
+  <nav class="tabs" role="tablist" aria-label="Cockpit sections">
+    <button class="tab active" role="tab" data-tab="pulse" aria-controls="tab-pulse"><span class="tab-dot sky"></span>Café Pulse</button>
+    <button class="tab" role="tab" data-tab="quarantine" aria-controls="tab-quarantine"><span class="tab-dot rose"></span>Bad Data vs Real Alerts</button>
+    <button class="tab" role="tab" data-tab="audit" aria-controls="tab-audit"><span class="tab-dot teal"></span>Promise Checks</button>
+    <button class="tab" role="tab" data-tab="genie" aria-controls="tab-genie"><span class="tab-dot indigo"></span>Ask the Data</button>
     <span class="tab-indicator" aria-hidden="true"></span>
   </nav>
 
   <main>
-    <!-- ============ TAB 1: PULSE ============ -->
+    <!-- ============ TAB 1: CAFÉ PULSE ============ -->
     <section id="tab-pulse" class="panel active" role="tabpanel">
+      <div class="explainer">
+        <p class="explainer-line">How each café is doing today, next to the real weather outside.</p>
+        <details class="gloss">
+          <summary><span class="i-chip" aria-hidden="true">i</span>How does this work?</summary>
+          <p>Sales, orders and iced-drink share per café, beside real Open-Meteo temperatures. Every number is defined once in a shared business glossary, so the same figure means the same thing everywhere. <span class="term">Databricks term: Unity Catalog Metric View</span></p>
+        </details>
+      </div>
+
       <div class="kpi-grid" id="kpi-grid"></div>
 
       <div class="section-head">
-        <h2>Cafe pulse</h2>
+        <h2>The four cafés</h2>
         <p id="kpi-source" class="muted mono small"></p>
       </div>
       <div class="cafe-grid" id="cafe-grid"></div>
@@ -58,36 +62,44 @@
       <div class="card chart-card">
         <div class="section-head">
           <h2>Does warm weather sell iced coffee?</h2>
-          <p class="muted small">Each dot is one cafe-day from <span class="mono">gold_daily_store_weather_sales</span>.</p>
+          <p class="muted small">Each dot is one café on one day (<span class="mono">gold_daily_store_weather_sales</span>).</p>
         </div>
         <div id="scatter" class="scatter"></div>
       </div>
     </section>
 
-    <!-- ============ TAB 2: GLASS BOX ============ -->
-    <section id="tab-glass" class="panel" role="tabpanel">
+    <!-- ============ TAB 2: BAD DATA VS REAL ALERTS ============ -->
+    <section id="tab-quarantine" class="panel" role="tabpanel">
+      <div class="explainer">
+        <p class="explainer-line">Why one fridge reading was set aside and another raised an alarm.</p>
+        <details class="gloss">
+          <summary><span class="i-chip" aria-hidden="true">i</span>How does this work?</summary>
+          <p>−99.9 °C is physically impossible (a broken sensor), so it goes to a <b class="rose-text">quarantine</b> table: kept as evidence, left out of every average. +9.4 °C is possible but too warm for milk, so it stays in the data and raises an <b class="amber-text">alert</b>. Both rules come from one rulebook file. <span class="term">Terms: LinkML schema → Silver quarantine</span></p>
+        </details>
+      </div>
+
       <div class="lesson">
         <article class="lesson-card bad">
-          <header><span class="pill pill-bad">QUARANTINED · Silver</span><span class="mono small" id="bad-id">FRG-BAD-001</span></header>
+          <header><span class="pill pill-bad">SET ASIDE · quarantine</span><span class="mono small" id="bad-id">FRG-BAD-001</span></header>
           <div class="thermo-row">
             <div class="thermo"><div class="thermo-fill cold" style="--h:4%"></div></div>
             <div>
-              <div class="big-temp" id="bad-temp">-99.9°C</div>
-              <p class="lesson-title">Sensor glitch</p>
-              <p class="muted">Breaks the LinkML physical contract <code>milk_temp_c: -15.0 … 40.0</code>. The row never reaches Silver.</p>
+              <div class="big-temp rose-text" id="bad-temp">-99.9°C</div>
+              <p class="lesson-title">Broken sensor: impossible reading</p>
+              <p class="muted">The rulebook says milk temperature must be between −15 °C and 40 °C (<code>milk_temp_c: -15.0 … 40.0</code>). This row is kept as evidence but never reaches the clean tables.</p>
               <code class="rule-tag" id="bad-reason">milk_temp_c_min_bound</code>
             </div>
           </div>
         </article>
-        <div class="lesson-vs"><span>contract<br>≠<br>business rule</span></div>
+        <div class="lesson-vs"><span>impossible<br>≠<br>urgent</span></div>
         <article class="lesson-card warm">
-          <header><span class="pill pill-warn">VALID · Gold alert</span><span class="mono small" id="alert-id">FRG-ALERT-001</span></header>
+          <header><span class="pill pill-alert">REAL ALERT</span><span class="mono small" id="alert-id">FRG-ALERT-001</span></header>
           <div class="thermo-row">
             <div class="thermo"><div class="thermo-fill warm" style="--h:62%"></div></div>
             <div>
-              <div class="big-temp warm-text" id="alert-temp">+9.4°C</div>
+              <div class="big-temp amber-text" id="alert-temp">+9.4°C</div>
               <p class="lesson-title">Warm milk in <span id="alert-store">KC-AKL-01</span></p>
-              <p class="muted">Inside the sensor range, so the data is trustworthy. Above 5.0°C, Gold raises <code>COLD_CHAIN_ALERT</code>.</p>
+              <p class="muted">A believable reading, so it passes the check. Above 5.0 °C the milk is unsafe, so the business view raises <code>COLD_CHAIN_ALERT</code> for the barista.</p>
               <code class="rule-tag warn" id="alert-detail">door open 420 s</code>
             </div>
           </div>
@@ -96,32 +108,33 @@
 
       <div class="two-col">
         <div class="card">
-          <div class="section-head"><h2>POS poison pills</h2><p class="muted small mono">silver_coffee.quarantine_orders</p></div>
+          <div class="section-head"><h2>Orders set aside</h2><p class="muted small mono">silver_coffee.quarantine_orders</p></div>
+          <p class="muted small">Each row broke a rule (negative total, unknown café, impossible quantity). The broken rule is recorded next to it.</p>
           <div id="orders-table"></div>
         </div>
         <div class="card">
-          <div class="section-head"><h2>Masked Silver PII</h2><p class="muted small mono">silver_coffee.silver_loyalty_members</p></div>
-          <p class="muted small">Unity Catalog column mask <code>governance_coffee.mask_pii_email</code>. Only <code>kowhai_pii_readers</code> see clear text.</p>
+          <div class="section-head"><h2>Customer emails stay private</h2><p class="muted small mono">silver_coffee.silver_loyalty_members</p></div>
+          <p class="muted small">A privacy rule hides each email unless you are on the approved list (<code>kowhai_pii_readers</code>). <span class="term">Unity Catalog column mask</span></p>
           <div id="pii-table"></div>
         </div>
       </div>
 
       <div class="card inspector">
         <div class="section-head">
-          <h2>Rule inspector: LinkML YAML → compiled Spark SQL</h2>
-          <p class="muted small">Click a column. Every rule below is generated by <span class="mono">kowhai-compile</span>; none is hand-written.</p>
+          <h2>From rulebook to automatic check</h2>
+          <p class="muted small">Pick a column. Left: the rule as written in the rulebook. Right: the check generated from it by <span class="mono">kowhai-compile</span>. Nothing on the right is hand-written.</p>
         </div>
         <div class="chip-row" id="table-chips"></div>
         <div class="inspector-body">
           <ul class="slot-list" id="slot-list"></ul>
           <div class="inspector-panes">
             <div class="pane">
-              <div class="pane-title">LinkML slot</div>
+              <div class="pane-title">Rulebook (LinkML YAML)</div>
               <pre class="code yaml" id="slot-yaml"></pre>
             </div>
-            <div class="pane-arrow">→</div>
+            <div class="pane-arrow" aria-hidden="true">→</div>
             <div class="pane">
-              <div class="pane-title">Lakeflow <span class="mono">@dp.expect_all_or_drop</span> rules</div>
+              <div class="pane-title">Automatic checks (Spark SQL)</div>
               <div id="slot-rules"></div>
             </div>
           </div>
@@ -129,12 +142,20 @@
       </div>
     </section>
 
-    <!-- ============ TAB 3: AUDIT & TRIAGE ============ -->
+    <!-- ============ TAB 3: PROMISE CHECKS ============ -->
     <section id="tab-audit" class="panel" role="tabpanel">
+      <div class="explainer">
+        <p class="explainer-line">Each table promises a shape and rules; we check every promise on every run.</p>
+        <details class="gloss">
+          <summary><span class="i-chip" aria-hidden="true">i</span>How does this work?</summary>
+          <p>A <b>data contract</b> is a written promise about a table ("order totals are never negative", "emails are masked"). Green means every promise held on the latest run. Baristas can record what they did about an alert, and it is saved back to the lakehouse. <span class="term">Terms: ODCS v3.1.0 contracts, PySpark checker, triage write-back</span></p>
+        </details>
+      </div>
+
       <div class="kpi-grid compact" id="audit-summary"></div>
       <div class="card">
         <div class="section-head">
-          <h2>ODCS v3.1.0 contract audit</h2>
+          <h2>Latest promise checks</h2>
           <p class="muted small" id="audit-meta"></p>
         </div>
         <div id="audit-table"></div>
@@ -142,17 +163,17 @@
 
       <div class="two-col">
         <form class="card triage-form" id="triage-form">
-          <div class="section-head"><h2>Barista triage write-back</h2><p class="muted small mono">→ governance_coffee.operator_triage_log</p></div>
-          <label>Exception
+          <div class="section-head"><h2>What did the team do?</h2><p class="muted small mono">→ governance_coffee.operator_triage_log</p></div>
+          <label>Problem
             <select name="exception_id" id="triage-exception" required></select>
           </label>
           <div class="form-row">
-            <label>Severity
+            <label>How serious?
               <select name="severity">
                 <option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>CRITICAL</option>
               </select>
             </label>
-            <label>Disposition
+            <label>Action taken
               <select name="disposition" id="triage-disposition">
                 <option>DISCARD_MILK</option><option>RECALIBRATE_SENSOR</option><option>CORRECT_AND_REPLAY</option>
                 <option>VOID_ORDER</option><option>ESCALATE_MANAGER</option><option>ACCEPT_AS_IS</option>
@@ -160,35 +181,42 @@
             </label>
           </div>
           <label>Note
-            <textarea name="operator_note" rows="3" maxlength="500" placeholder="What did the team do?"></textarea>
+            <textarea name="operator_note" rows="3" maxlength="500" placeholder="e.g. Binned 2 L of milk, door seal replaced"></textarea>
           </label>
-          <label>Triaged by
+          <label>Recorded by
             <input name="triaged_by" value="barista.on.shift" minlength="2" maxlength="80" required>
           </label>
-          <button type="submit" class="btn-primary">Append to triage log</button>
+          <button type="submit" class="btn-primary">Save to the log</button>
         </form>
         <div class="card">
-          <div class="section-head"><h2>Triage log</h2><p class="muted small" id="triage-count"></p></div>
+          <div class="section-head"><h2>Team log</h2><p class="muted small" id="triage-count"></p></div>
           <ul class="timeline" id="triage-list"></ul>
         </div>
       </div>
     </section>
 
-    <!-- ============ TAB 4: GENIE ============ -->
+    <!-- ============ TAB 4: ASK THE DATA ============ -->
     <section id="tab-genie" class="panel" role="tabpanel">
+      <div class="explainer">
+        <p class="explainer-line">Type a question in plain English; Databricks AI answers from the same governed tables.</p>
+        <details class="gloss">
+          <summary><span class="i-chip" aria-hidden="true">i</span>How does this work?</summary>
+          <p>Genie turns your question into SQL against the same tables and number definitions as Café Pulse, so its answer matches the dashboard. Customer emails stay masked. <span class="term">Databricks term: AI/BI Genie</span></p>
+        </details>
+      </div>
       <div class="genie-hero">
-        <h2 class="genie-title">Ask Barista Genie</h2>
-        <p class="muted">Plain-English questions answered from Unity Catalog Metric Views.</p>
+        <h2 class="genie-title">Ask the Data</h2>
+        <p class="muted">No SQL needed. Try one of these:</p>
         <form id="genie-form" class="genie-bar">
-          <span class="genie-spark">✨</span>
-          <input id="genie-input" name="question" placeholder="Which cafe had a warm milk alert?" autocomplete="off" minlength="2" maxlength="500">
+          <span class="genie-spark" aria-hidden="true">✦</span>
+          <input id="genie-input" name="question" placeholder="Which café had a warm milk alert?" autocomplete="off" minlength="2" maxlength="500" aria-label="Your question">
           <button type="submit" class="btn-primary">Ask</button>
         </form>
         <div class="chip-row center" id="genie-chips">
-          <button class="chip prompt">Which cafe had a warm milk alert?</button>
-          <button class="chip prompt">How does Auckland temperature affect iced coffee?</button>
-          <button class="chip prompt">Which orders are sitting in quarantine?</button>
-          <button class="chip prompt">Which cafe made the most revenue?</button>
+          <button class="chip prompt" type="button">Which café had a warm milk alert?</button>
+          <button class="chip prompt" type="button">How does Auckland temperature affect iced coffee?</button>
+          <button class="chip prompt" type="button">Which orders are sitting in quarantine?</button>
+          <button class="chip prompt" type="button">Which café made the most revenue?</button>
         </div>
       </div>
       <div id="genie-answer" class="genie-answer hidden"></div>
@@ -196,9 +224,27 @@
   </main>
 
   <footer class="foot">
-    <span>Kōwhai Coffee Co. is fictional. All data is synthetic, apart from the Open-Meteo weather in live mode.</span>
-    <span class="mono">100% Pure Databricks Spark</span>
+    <span>Kōwhai Coffee Co. is fictional. All data is synthetic, apart from the live Open-Meteo weather.</span>
+    <span>Runs entirely on Databricks Free Edition.</span>
   </footer>
+
+  <!-- ============ GLOSSARY DRAWER ============ -->
+  <div class="scrim" id="glossary-scrim" hidden></div>
+  <aside class="drawer" id="glossary" role="dialog" aria-modal="true" aria-labelledby="glossary-title" hidden>
+    <div class="drawer-head">
+      <h2 id="glossary-title">Plain-English glossary</h2>
+      <button type="button" class="drawer-close" id="glossary-close" aria-label="Close glossary">×</button>
+    </div>
+    <dl class="glossary">
+      <dt>Lakehouse</dt><dd>One place that stores all the raw data and the cleaned, business-ready tables built from it.</dd>
+      <dt>Bronze → Silver → Gold</dt><dd>Three stations, like a kitchen: raw as it arrived → checked and cleaned → ready for the business.</dd>
+      <dt>Data contract</dt><dd>A written, testable promise about a table: its columns, allowed values and privacy rules.</dd>
+      <dt>LinkML</dt><dd>One readable rulebook file in Git that describes the business, compiled into every check and contract.</dd>
+      <dt>Quarantine</dt><dd>A holding shelf for impossible data, kept with the reason so nothing is silently lost.</dd>
+      <dt>Metric View</dt><dd>A shared definition of a number (like “net revenue”) so every chart and question agrees.</dd>
+      <dt>Genie</dt><dd>Databricks AI that answers plain-English questions from your governed tables.</dd>
+    </dl>
+  </aside>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/static/app.js"></script>

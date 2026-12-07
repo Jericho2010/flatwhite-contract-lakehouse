@@ -2,106 +2,104 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Pure Databricks Executive One-Pager</title>
+<title>One platform from landing zone to barista questions</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Source+Sans+3:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     width: 1600px; height: 900px; overflow: hidden;
-    font-family: "Source Sans 3", "Segoe UI", sans-serif;
-    background: #faf6f1; color: #1a120b; padding: 30px 38px;
+    font-family: "Inter", system-ui, sans-serif;
+    background: #F8FAFC; color: #0F172A; padding: 30px 38px;
   }
   .header {
     display: flex; justify-content: space-between; align-items: flex-end;
-    padding-bottom: 12px; border-bottom: 2px solid #e8dcc8; margin-bottom: 16px;
+    padding-bottom: 12px; border-bottom: 1.5px solid #E2E8F0; margin-bottom: 16px;
   }
   .kicker {
     display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em;
-    text-transform: uppercase; color: #9a3412; background: #ffedd5;
+    text-transform: uppercase; color: #4F46E5; background: #EEF2FF;
     padding: 5px 12px; border-radius: 999px; margin-bottom: 6px;
   }
   h1 {
-    font-family: Fraunces, Georgia, serif;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
     font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;
   }
-  .sub { font-size: 13.5px; color: #5c4636; margin-top: 4px; }
+  .sub { font-size: 13.5px; color: #475569; margin-top: 4px; max-width: 1100px; }
   .verified {
-    background: #ecfdf5; border: 1.5px solid #047857; color: #065f46;
+    background: #ECFDF5; border: 1.5px solid #0D9488; color: #0F766E;
     padding: 10px 14px; border-radius: 12px; text-align: right;
   }
-  .verified .top { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #047857; }
+  .verified .top { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #0D9488; }
   .verified .val { font-size: 15px; font-weight: 800; margin-top: 2px; }
 
   .flow {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 10px;
-    align-items: stretch;
-    margin-bottom: 14px;
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px;
+    align-items: stretch; margin-bottom: 14px;
   }
   .col {
-    background: #fffdf9; border: 1.5px solid #e8dcc8; border-radius: 14px;
+    background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 14px;
     padding: 12px 12px 14px; min-height: 520px;
-    display: flex; flex-direction: column; gap: 8px;
-    position: relative;
+    display: flex; flex-direction: column; gap: 8px; position: relative;
   }
   .col::after {
     content: "›"; position: absolute; right: -9px; top: 42%;
-    font-size: 22px; font-weight: 900; color: #FF3621; z-index: 2;
+    font-size: 22px; font-weight: 900; color: #4F46E5; z-index: 2;
   }
   .col:last-child::after { content: none; }
   .col-h {
     font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
-    color: #fffdf9; background: #FF3621; border-radius: 8px; padding: 7px 8px; text-align: center;
+    color: #FFFFFF; background: #4F46E5; border-radius: 8px; padding: 7px 8px; text-align: center;
   }
-  .col.c2 .col-h { background: #44403c; }
-  .col.c3 .col-h { background: #94a3b8; color: #0f172a; }
-  .col.c4 .col-h { background: #e8b923; color: #1a120b; }
-  .col.c5 .col-h { background: #1e293b; }
-  .col.c6 .col-h { background: #047857; }
-  .col.c7 .col-h { background: #9f1239; }
+  .col.c2 .col-h { background: #334155; }
+  .col.c3 .col-h { background: #0284C7; }
+  .col.c4 .col-h { background: #0D9488; }
+  .col.c5 .col-h { background: #0F172A; }
+  .col.c6 .col-h { background: #6366F1; }
+  .col.c7 .col-h { background: #E11D48; }
   .col h3 {
-    font-family: Fraunces, Georgia, serif;
-    font-size: 15px; font-weight: 800; line-height: 1.2; margin-top: 2px;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    font-size: 15px; font-weight: 800; line-height: 1.2; margin-top: 2px; letter-spacing: -0.02em;
   }
   .item {
-    background: #faf6f1; border: 1px solid #e8dcc8; border-radius: 9px;
-    padding: 8px 9px; font-size: 12px; line-height: 1.35; color: #3d2317;
+    background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px;
+    padding: 8px 9px; font-size: 12px; line-height: 1.35; color: #475569;
   }
-  .item strong { display: block; font-size: 12.5px; color: #1a120b; margin-bottom: 2px; }
-  .item code { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: #9a3412; }
+  .item strong { display: block; font-size: 12.5px; color: #0F172A; margin-bottom: 2px; }
+  .item code { font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: #4F46E5; }
   .spacer { flex: 1; }
 
   .bottom {
     display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 12px;
   }
   .card {
-    background: #1a120b; color: #faf6f1; border-radius: 14px; padding: 14px 16px;
+    background: #0B1120; color: #F1F5F9; border-radius: 14px; padding: 14px 16px;
   }
   .card.light {
-    background: #fffdf9; color: #1a120b; border: 1.5px solid #e8dcc8;
+    background: #FFFFFF; color: #0F172A; border: 1.5px solid #E2E8F0;
   }
   .card h4 {
     font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-    color: #e8b923; margin-bottom: 6px;
+    color: #38BDF8; margin-bottom: 6px;
   }
-  .card.light h4 { color: #9a3412; }
-  .card p { font-size: 13px; line-height: 1.4; color: #e8dcc8; }
-  .card.light p { color: #5c4636; }
+  .card.light h4 { color: #4F46E5; }
+  .card p { font-size: 13px; line-height: 1.4; color: #94A3B8; }
+  .card.light p { color: #475569; }
+  .card code { font-family: "JetBrains Mono", monospace; font-size: 12px; color: #818CF8; }
+  .card.light code { color: #4F46E5; }
 </style>
 </head>
 <body>
   <div class="header">
     <div>
-      <div class="kicker">Executive Reference Architecture · Kōwhai Coffee Co.</div>
-      <h1>100% Native Databricks Substrate — Zero DuckDB</h1>
-      <div class="sub">Open-Meteo + synthetic cafe feeds → UC Volumes → LinkML-governed medallion → pure-Spark ODCS wheel → Genie &amp; Barista Cockpit</div>
+      <div class="kicker">Executive map · Kōwhai Coffee Co.</div>
+      <h1>One platform from landing zone to barista questions</h1>
+      <div class="sub">Weather, tills, fridges, and loyalty land once. Rules clean the data. Privacy masks protect emails. A chat box and a cockpit app answer cafe questions from the trusted tables.</div>
     </div>
     <div class="verified">
-      <div class="top">Substrate rule</div>
-      <div class="val">Serverless · DABs · Unity Catalog</div>
+      <div class="top">Runs in-platform</div>
+      <div class="val">109/109 Spark Checks · Unity Catalog</div>
     </div>
   </div>
 
@@ -109,48 +107,48 @@
     <div class="col c1">
       <div class="col-h">Sources</div>
       <h3>Live + Synthetic</h3>
-      <div class="item"><strong>Open-Meteo API</strong>Hourly weather · 4 NZ cafes · <code>open_meteo_live</code></div>
+      <div class="item"><strong>Open-Meteo API</strong>Hourly weather · 4 NZ cafes</div>
       <div class="item"><strong>POS Orders</strong>~120 rows + 3 poison pills</div>
       <div class="item"><strong>Fridge Telemetry</strong>~80 rows · FRG-BAD / ALERT</div>
-      <div class="item"><strong>Loyalty CDC</strong>~35 events · ooo + GDPR DELETE</div>
+      <div class="item"><strong>Loyalty CDC</strong>~35 events · GDPR DELETE</div>
       <div class="spacer"></div>
     </div>
     <div class="col c2">
-      <div class="col-h">Landing</div>
-      <h3>UC Volume</h3>
-      <div class="item"><strong>bronze_coffee.raw_landing</strong>JSONL folders per feed</div>
-      <div class="item"><strong>Auto Loader</strong>CloudFiles → Bronze Delta</div>
+      <div class="col-h">Receiving</div>
+      <h3>Landing dock</h3>
+      <div class="item"><strong>UC Volume</strong>JSONL folders per feed</div>
+      <div class="item"><strong>Auto Loader</strong>CloudFiles → raw Delta</div>
       <div class="item"><strong>Notebook 02</strong>Bootstrap schemas + ingest</div>
       <div class="spacer"></div>
     </div>
     <div class="col c3">
-      <div class="col-h">Silver</div>
-      <h3>LinkML Gate</h3>
-      <div class="item"><strong>Expectations</strong><code>@dp.expect_all_or_drop</code></div>
-      <div class="item"><strong>Quarantine</strong>orders · fridge telemetry</div>
-      <div class="item"><strong>AUTO CDC</strong>SCD1/SCD2 loyalty</div>
-      <div class="item"><strong>PII mask</strong>Silver-only email</div>
+      <div class="col-h">Rulebook</div>
+      <h3>Clean &amp; quarantine</h3>
+      <div class="item"><strong>Quality checks</strong>compiled from YAML</div>
+      <div class="item"><strong>Quarantine</strong>impossible orders · fridge</div>
+      <div class="item"><strong>Loyalty CDC</strong>SCD1/SCD2 + deletes</div>
+      <div class="item"><strong>Privacy</strong>emails masked unless allowed</div>
       <div class="spacer"></div>
     </div>
     <div class="col c4">
-      <div class="col-h">Gold</div>
-      <h3>Marts + Alerts</h3>
+      <div class="col-h">Serving</div>
+      <h3>Cafe KPIs</h3>
       <div class="item"><strong>Weather × Sales</strong>iced share vs temp</div>
-      <div class="item"><strong>Cold-chain alerts</strong>&gt; 5.0°C milk</div>
+      <div class="item"><strong>Warm-milk alerts</strong>&gt; 5.0°C milk</div>
       <div class="item"><strong>Metric Views</strong>cafe KPIs · fridge health</div>
       <div class="spacer"></div>
     </div>
     <div class="col c5">
-      <div class="col-h">Contracts</div>
-      <h3>ODCS Wheel</h3>
-      <div class="item"><strong>Pure Spark</strong>ZERO DuckDB</div>
+      <div class="col-h">Prove</div>
+      <h3>Promise checks</h3>
+      <div class="item"><strong>Trusted checks</strong>run where data lives</div>
       <div class="item"><strong>Entry</strong><code>kowhai-verify-contracts</code></div>
-      <div class="item"><strong>Ledger</strong>contract_audit_results</div>
+      <div class="item"><strong>Ledger</strong>pass/fail next to tables</div>
       <div class="spacer"></div>
     </div>
     <div class="col c6">
-      <div class="col-h">Serve</div>
-      <h3>Genie Space</h3>
+      <div class="col-h">Ask</div>
+      <h3>Plain English</h3>
       <div class="item"><strong>Barista Genie</strong>NL over Metric Views</div>
       <div class="item"><strong>Tables</strong>alerts · quarantine</div>
       <div class="item"><strong>MEASURE()</strong>governed KPIs</div>
@@ -158,8 +156,8 @@
     </div>
     <div class="col c7">
       <div class="col-h">Act</div>
-      <h3>Native App</h3>
-      <div class="item"><strong>Barista Cockpit</strong>triage write-back</div>
+      <h3>Barista Cockpit</h3>
+      <div class="item"><strong>Live app</strong>triage write-back</div>
       <div class="item"><strong>SQL Warehouse</strong>Serverless</div>
       <div class="item"><strong>Env</strong>KOWHAI_CATALOG</div>
       <div class="spacer"></div>
@@ -169,19 +167,19 @@
   <div class="bottom">
     <div class="card">
       <h4>One command deploy</h4>
-      <p><code>./scripts/deploy_databricks.sh --deploy-app</code> — validates DABs, auto-detects Serverless warehouse, defers Genie on first bootstrap, runs <code>kowhai_e2e_orchestrator</code>.</p>
+      <p><code>./scripts/deploy_databricks.sh --deploy-app</code> — validates the bundle, detects a Serverless warehouse, runs the end-to-end job.</p>
     </div>
     <div class="card light">
       <h4>Teaching payload</h4>
-      <p>−99.9°C quarantined · +9.4°C Gold alert · three POS poison pills · GDPR DELETE in loyalty CDC.</p>
+      <p>−99.9°C quarantined · +9.4°C warm-milk alert · three POS poison pills · GDPR DELETE in loyalty.</p>
     </div>
     <div class="card light">
       <h4>Compile once</h4>
-      <p><code>kowhai-compile</code> keeps ODCS, expectations, UC SQL, and Pydantic in lockstep from LinkML YAML.</p>
+      <p><code>kowhai-compile</code> keeps contracts, checks, UC SQL, and models in lockstep from the YAML rulebook.</p>
     </div>
     <div class="card light">
-      <h4>Non-negotiable</h4>
-      <p>100% Databricks substrate. No DuckDB shims. No Mermaid. Notebooks graduate into wheels.</p>
+      <h4>Closing line</h4>
+      <p>Everything you see in this demo runs on the same lakehouse stack the cafes’ data already lives in.</p>
     </div>
   </div>
 </body>

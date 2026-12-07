@@ -4,253 +4,91 @@
   <body>
     <template>
       <style>
+        @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-700.woff2") format("woff2"); font-weight: 700; }
+        @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-800.woff2") format("woff2"); font-weight: 800; }
         @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-400.woff2") format("woff2"); font-weight: 400; }
         @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-700.woff2") format("woff2"); font-weight: 700; }
-        @font-face { font-family: "EB Garamond"; src: url("assets/fonts/EBGaramond-700.woff2") format("woff2"); font-weight: 700; }
         @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-400.woff2") format("woff2"); font-weight: 400; }
         @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-700.woff2") format("woff2"); font-weight: 700; }
 
         #a1-root {
-          position: relative;
-          width: 100%;
-          height: 100%;
-          overflow: hidden;
-          color: #f5ead8;
-          font-family: "Inter", sans-serif;
-          background:
-            radial-gradient(1100px 640px at 50% 58%, rgba(232, 163, 61, 0.16), transparent 70%),
-            radial-gradient(900px 500px at 92% 4%, rgba(255, 54, 33, 0.16), transparent 70%),
-            linear-gradient(180deg, #1e140e, #120b08);
+          position: relative; width: 100%; height: 100%; overflow: hidden;
+          color: #F1F5F9; font-family: "Inter", sans-serif;
+          background: radial-gradient(1100px 700px at 85% -10%, rgba(99, 102, 241, 0.12), transparent 65%), #0B1120;
         }
         .a1-head {
-          position: absolute;
-          left: 0;
-          right: 0;
-          top: 92px;
-          display: flex;
-          justify-content: center;
+          position: absolute; left: 0; right: 0; top: 96px; text-align: center;
+          font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 100px;
+          letter-spacing: -0.02em; line-height: 1.1; color: #F1F5F9; white-space: nowrap; opacity: 0;
         }
-        .a1-head h1 {
-          font-family: "EB Garamond", serif;
-          font-weight: 700;
-          font-size: 104px;
-          letter-spacing: -0.01em;
-          color: #fff8ee;
-          white-space: nowrap;
-          opacity: 0;
-        }
-        .a1-head h1 em { font-style: normal; color: #f0b85a; }
+        .a1-head em { font-style: normal; }
+        .a1-amber { color: #FBBF24; }
+        .a1-rose { color: #F43F5E; }
+        .a1-sky { color: #38BDF8; }
 
-        /* ---- shipping labels -> cup ---- */
-        .a1-stage {
-          position: absolute;
-          left: 0;
-          right: 0;
-          top: 300px;
-          height: 600px;
-          display: flex;
-          justify-content: center;
-          align-items: center;
+        .a1-probe {
+          position: absolute; top: 330px; width: 680px; height: 560px; padding: 40px 44px;
+          border-radius: 28px; background: #0F172A; border: 2px solid #1E293B;
+          box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9); opacity: 0;
         }
-        .a1-labels {
-          position: absolute;
-          width: 640px;
-          height: 420px;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          align-items: center;
-          gap: 10px;
+        #a1-probe-a { left: 230px; }
+        #a1-probe-b { left: 1010px; }
+        .a1-probe-top { display: flex; flex-direction: column; gap: 6px; }
+        .a1-probe-label { font-size: 30px; font-weight: 700; letter-spacing: 0.12em; color: #94A3B8; }
+        .a1-probe-id { font-family: "JetBrains Mono", monospace; font-size: 28px; font-weight: 700; color: #CBD5E1; }
+        .a1-probe-body { display: flex; align-items: center; gap: 44px; margin-top: 30px; }
+        .a1-thermo { position: relative; width: 52px; height: 220px; border-radius: 26px; background: #162033; border: 2px solid #1E293B; overflow: hidden; flex: none; }
+        .a1-thermo-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; transform-origin: 50% 100%; }
+        #a1-fill-a { background: #FBBF24; }
+        #a1-fill-b { background: #F43F5E; }
+        .a1-temp { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 112px; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
+        .a1-pill {
+          position: absolute; left: 44px; bottom: 44px; padding: 14px 26px; border-radius: 999px;
+          font-size: 30px; font-weight: 700; white-space: nowrap; opacity: 0;
         }
-        .a1-label {
-          display: block;
-          width: 560px;
-          padding: 16px 22px;
-          border-radius: 8px;
-          background: #2c3440;
-          border: 2px dashed #6b7a8f;
-          color: #c9d4e2;
-          font-family: "JetBrains Mono", monospace;
-          font-size: 25px;
-          font-weight: 700;
-          letter-spacing: 0.02em;
-          opacity: 0;
-        }
-        .a1-cup-wrap {
-          position: absolute;
-          width: 420px;
-          height: 460px;
-          opacity: 0;
-        }
-        .a1-cup-wrap svg { width: 100%; height: 100%; display: block; }
-
-        /* ---- map ---- */
-        .a1-map {
-          position: absolute;
-          right: 250px;
-          top: 250px;
-          width: 470px;
-          height: 700px;
-          opacity: 0;
-        }
-        .a1-map svg { width: 100%; height: 100%; display: block; overflow: visible; }
-        .a1-pin-label {
-          font-family: "Inter", sans-serif;
-          font-size: 25px;
-          font-weight: 700;
-          fill: #f5ead8;
-        }
-        .a1-pin-code {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 21px;
-          fill: #b9a593;
-        }
-        .a1-counter {
-          position: absolute;
-          left: 220px;
-          top: 860px;
-          width: 760px;
-          height: 10px;
-          border-radius: 6px;
-          background: linear-gradient(90deg, rgba(232, 163, 61, 0), rgba(232, 163, 61, 0.7), rgba(232, 163, 61, 0));
-          opacity: 0;
+        #a1-pill-a { background: #FBBF24; color: #0B1120; }
+        #a1-pill-b { background: rgba(244, 63, 94, 0.14); color: #F43F5E; border: 2px solid rgba(244, 63, 94, 0.6); }
+        .a1-glitch {
+          position: absolute; right: 44px; top: 40px; padding: 8px 18px; border-radius: 12px;
+          border: 4px solid #F43F5E; color: #F43F5E; font-family: "JetBrains Mono", monospace;
+          font-size: 30px; font-weight: 700; letter-spacing: 0.12em; opacity: 0;
         }
 
-        /* ---- cafe tiles ---- */
-        .a1-tiles {
-          position: absolute;
-          left: 0;
-          right: 0;
-          top: 330px;
-          display: flex;
-          justify-content: center;
-          gap: 36px;
-        }
+        .a1-tiles { position: absolute; left: 165px; top: 330px; display: flex; gap: 30px; }
         .a1-tile {
-          position: relative;
-          width: 390px;
-          height: 470px;
-          padding: 34px 30px;
-          border-radius: 26px;
-          background: linear-gradient(170deg, rgba(70, 48, 33, 0.95), rgba(30, 20, 14, 0.95));
-          border: 1px solid rgba(245, 234, 216, 0.14);
-          box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          opacity: 0;
+          position: relative; width: 375px; height: 470px; padding: 38px 34px; border-radius: 26px;
+          background: #0F172A; border: 2px solid #1E293B; opacity: 0;
         }
-        .a1-tile-city {
-          font-family: "EB Garamond", serif;
-          font-weight: 700;
-          font-size: 52px;
-          color: #fff8ee;
-        }
-        .a1-tile-code {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 28px;
-          color: #b9a593;
-        }
-        .a1-tile-weather {
-          margin-top: auto;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-        .a1-temp {
-          font-family: "EB Garamond", serif;
-          font-weight: 700;
-          font-size: 92px;
-          line-height: 1;
-          color: #f0b85a;
-        }
-        .a1-feed {
-          font-size: 30px;
-          font-weight: 700;
-          color: #f5ead8;
-        }
-        .a1-stamp {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 26px;
-          color: #b9a593;
-        }
-        .a1-iced {
-          position: absolute;
-          top: -58px;
-          right: -30px;
-          width: 104px;
-          height: 104px;
-          opacity: 0;
-        }
-        .a1-iced svg { width: 100%; height: 100%; display: block; }
+        .a1-city { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 46px; letter-spacing: -0.02em; }
+        .a1-code { margin-top: 6px; font-family: "JetBrains Mono", monospace; font-size: 28px; color: #94A3B8; }
+        .a1-tile-temp { position: absolute; left: 34px; bottom: 120px; font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 100px; letter-spacing: -0.03em; color: #38BDF8; }
+        .a1-stamp { position: absolute; left: 34px; bottom: 34px; font-family: "JetBrains Mono", monospace; font-size: 28px; line-height: 1.45; color: #94A3B8; }
+        .a1-stamp div { white-space: nowrap; }
+        .a1-live { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: #38BDF8; margin-right: 10px; vertical-align: 3px; }
       </style>
 
       <div id="a1-root" data-composition-id="act1" data-width="1920" data-height="1080">
-        <div class="a1-head"><h1 id="a1-h1">Shipping jargon?</h1></div>
-        <div class="a1-head"><h1 id="a1-h2">Try a <em>flat white.</em></h1></div>
-        <div class="a1-head"><h1 id="a1-h3">Four cafes. <em>Real weather.</em></h1></div>
+        <h1 class="a1-head" id="a1-h1">Is this milk <em class="a1-amber">safe to serve?</em></h1>
+        <h1 class="a1-head" id="a1-h2">Or is the sensor <em class="a1-rose">just broken?</em></h1>
+        <h1 class="a1-head" id="a1-h3">4 cafés. <em class="a1-sky">Real weather.</em> One answer.</h1>
 
-        <div class="a1-stage">
-          <div class="a1-labels" id="a1-labels" data-layout-ignore>
-            <span class="a1-label">BL# TCLBL20260001 · CY/CY · FCL</span>
-            <span class="a1-label">ISO 6346 · TCLU1000003 · 45R1</span>
-            <span class="a1-label">UN/LOCODE NZAKL → AUSYD · ETA</span>
-            <span class="a1-label">DCSA T&amp;T v3 · GTOT · TRANSPORT</span>
-            <span class="a1-label">REEFER SETPOINT −18.0°C · VGM</span>
+        <div class="a1-probe" id="a1-probe-a">
+          <div class="a1-probe-top"><span class="a1-probe-label">FRIDGE PROBE</span><span class="a1-probe-id">KC-AKL-01 · FRIDGE-02</span></div>
+          <div class="a1-probe-body">
+            <div class="a1-thermo"><div class="a1-thermo-fill" id="a1-fill-a"></div></div>
+            <div class="a1-temp a1-amber" id="a1-temp-a">+9.4°C</div>
           </div>
-          <div class="a1-cup-wrap" id="a1-cup">
-            <svg viewBox="0 0 420 460" aria-hidden="true">
-              <defs>
-                <clipPath id="a1-cup-clip">
-                  <path d="M70 110 L350 110 L318 420 Q316 440 296 440 L124 440 Q104 440 102 420 Z" />
-                </clipPath>
-                <linearGradient id="a1-coffee" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#e9c79a" />
-                  <stop offset="0.25" stop-color="#b8743f" />
-                  <stop offset="1" stop-color="#5a2f17" />
-                </linearGradient>
-              </defs>
-              <ellipse cx="210" cy="446" rx="190" ry="14" fill="rgba(0,0,0,0.45)" />
-              <path d="M70 110 L350 110 L318 420 Q316 440 296 440 L124 440 Q104 440 102 420 Z" fill="#f5ead8" />
-              <g clip-path="url(#a1-cup-clip)">
-                <rect id="a1-fill" x="60" y="110" width="300" height="340" fill="url(#a1-coffee)" />
-              </g>
-              <rect x="86" y="230" width="248" height="74" rx="8" fill="#e8a33d" />
-              <text x="210" y="279" text-anchor="middle" font-family="EB Garamond, serif" font-weight="700" font-size="40" fill="#2a1609">Kōwhai</text>
-              <rect x="56" y="80" width="308" height="36" rx="12" fill="#3a2418" />
-              <rect x="74" y="64" width="272" height="22" rx="10" fill="#4a2f20" />
-              <path id="a1-heart" d="M210 158 C190 136 160 150 172 174 C180 190 210 204 210 204 C210 204 240 190 248 174 C260 150 230 136 210 158 Z" fill="#fff4e2" opacity="0" />
-            </svg>
-          </div>
+          <div class="a1-pill" id="a1-pill-a">Too warm for milk (above 5 °C)</div>
         </div>
 
-        <div class="a1-counter" id="a1-counter"></div>
-
-        <div class="a1-map" id="a1-map">
-          <svg viewBox="0 0 400 600" aria-hidden="true">
-            <polygon points="150,10 175,40 200,70 215,90 240,110 270,130 300,140 330,150 320,175 290,190 285,220 270,250 260,285 240,290 225,260 200,230 205,200 185,170 200,140 185,120 170,90 155,60 140,30" fill="#3d2a1d" stroke="#e8a33d" stroke-width="3" stroke-linejoin="round" />
-            <polygon points="240,305 255,320 245,345 230,370 225,400 210,430 190,455 160,480 140,510 120,540 95,575 70,580 60,560 75,530 90,500 110,470 140,430 165,400 185,370 205,345 220,320" fill="#3d2a1d" stroke="#e8a33d" stroke-width="3" stroke-linejoin="round" />
-            <g transform="translate(200 95)"><g class="a1-pin" id="a1-pin-0">
-              <circle r="11" fill="#ff5f46" stroke="#fff8ee" stroke-width="3" />
-              <text class="a1-pin-label" x="20" y="-4">Auckland</text>
-              <text class="a1-pin-code" x="20" y="20">KC-AKL-01</text>
-            </g></g>
-            <g transform="translate(258 283)"><g class="a1-pin" id="a1-pin-1">
-              <circle r="11" fill="#ff5f46" stroke="#fff8ee" stroke-width="3" />
-              <text class="a1-pin-label" x="20" y="-4">Wellington</text>
-              <text class="a1-pin-code" x="20" y="20">KC-WLG-01</text>
-            </g></g>
-            <g transform="translate(212 418)"><g class="a1-pin" id="a1-pin-2">
-              <circle r="11" fill="#ff5f46" stroke="#fff8ee" stroke-width="3" />
-              <text class="a1-pin-label" x="20" y="-4">Christchurch</text>
-              <text class="a1-pin-code" x="20" y="20">KC-CHC-01</text>
-            </g></g>
-            <g transform="translate(108 505)"><g class="a1-pin" id="a1-pin-3">
-              <circle r="11" fill="#ff5f46" stroke="#fff8ee" stroke-width="3" />
-              <text class="a1-pin-label" x="20" y="-4">Queenstown</text>
-              <text class="a1-pin-code" x="20" y="20">KC-ZQN-01</text>
-            </g></g>
-          </svg>
+        <div class="a1-probe" id="a1-probe-b">
+          <div class="a1-probe-top"><span class="a1-probe-label">FRIDGE PROBE</span><span class="a1-probe-id">KC-WLG-01 · FRIDGE-01</span></div>
+          <div class="a1-probe-body">
+            <div class="a1-thermo"><div class="a1-thermo-fill" id="a1-fill-b"></div></div>
+            <div class="a1-temp a1-rose" id="a1-temp-b">−99.9°C</div>
+          </div>
+          <div class="a1-glitch" id="a1-glitch">GLITCH</div>
+          <div class="a1-pill" id="a1-pill-b">Impossible for a fridge</div>
         </div>
 
         <div class="a1-tiles" id="a1-tiles"></div>
@@ -263,93 +101,59 @@
           // sales_date 2026-12-07, column avg_temp_c (statement 01f1f21c-1bc1-1852-98a0-f0fc9c4b23ba).
           // Source rows are 100% source_system = "open_meteo_live" (queries.open_meteo_source_proof).
           // These are daily averages of the live hourly feed, so the stamp says so.
+          // Fridge readings: FRG-ALERT-001 (gold_fridge_cold_chain_alerts) and FRG-BAD-001
+          // (quarantine_fridge_telemetry) from the same receipt.
           const LIVE_WEATHER = {
             capturedAt: "daily avg · 7 Dec",
             tempsC: { "KC-AKL-01": 22.45, "KC-WLG-01": 17.9, "KC-CHC-01": 23.08, "KC-ZQN-01": 15.82 },
           };
-
           const CAFES = [
             { id: "KC-AKL-01", city: "Auckland" },
             { id: "KC-WLG-01", city: "Wellington" },
             { id: "KC-CHC-01", city: "Christchurch" },
             { id: "KC-ZQN-01", city: "Queenstown" },
           ];
-          const ICED_SVG =
-            '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#7cc7ff"/>' +
-            '<path d="M30 28 L70 28 L64 80 Q63 84 59 84 L41 84 Q37 84 36 80 Z" fill="#eaf6ff"/>' +
-            '<rect x="38" y="42" width="11" height="11" rx="2" fill="#7cc7ff"/><rect x="51" y="52" width="11" height="11" rx="2" fill="#7cc7ff"/>' +
-            '<rect x="56" y="12" width="5" height="26" rx="2" fill="#ff5f46"/></svg>';
-
-          const hasLive = !!(LIVE_WEATHER && LIVE_WEATHER.tempsC);
-          let warmest = -1;
-          if (hasLive) {
-            let best = -Infinity;
-            CAFES.forEach((c, i) => {
-              const t = LIVE_WEATHER.tempsC[c.id];
-              if (typeof t === "number" && t > best) { best = t; warmest = i; }
-            });
-          }
-
           const tiles = document.getElementById("a1-tiles");
           CAFES.forEach((c, i) => {
-            const t = hasLive ? LIVE_WEATHER.tempsC[c.id] : null;
-            const weather =
-              typeof t === "number"
-                ? `<div class="a1-temp">${(Math.round(t * 10 + 1e-9) / 10).toFixed(1)}°C</div>` +
-                  `<div class="a1-stamp">Open-Meteo live</div><div class="a1-stamp">${LIVE_WEATHER.capturedAt || "live capture"}</div>`
-                : `<div class="a1-feed">Open-Meteo</div><div class="a1-stamp">hourly feed</div>`;
+            const t = LIVE_WEATHER.tempsC[c.id];
             const tile = document.createElement("div");
             tile.className = "a1-tile";
             tile.id = `a1-tile-${i}`;
             tile.innerHTML =
-              `<div class="a1-tile-city">${c.city}</div><div class="a1-tile-code">${c.id}</div>` +
-              `<div class="a1-tile-weather">${weather}</div>` +
-              (i === warmest ? `<div class="a1-iced" id="a1-iced">${ICED_SVG}</div>` : "");
+              `<div class="a1-city">${c.city}</div><div class="a1-code">${c.id}</div>` +
+              `<div class="a1-tile-temp">${(Math.round(t * 10 + 1e-9) / 10).toFixed(1)}°C</div>` +
+              `<div class="a1-stamp"><div><span class="a1-live"></span>Open-Meteo live</div><div>${LIVE_WEATHER.capturedAt}</div></div>`;
             tiles.appendChild(tile);
           });
 
           const tl = gsap.timeline({ paused: true });
-          const labels = gsap.utils.toArray("#a1-labels .a1-label");
-          const tilts = [-9, 6, -4, 8, -6];
+          const swap = (out, inn, at) => {
+            tl.to(out, { opacity: 0, y: -20, duration: 0.25, ease: "power2.in" }, at);
+            tl.fromTo(inn, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, at + 0.2);
+          };
 
-          // 0–2s: jargon clatters in, folds into a cup, flat white pours
-          tl.fromTo("#a1-h1", { opacity: 1, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 0);
-          labels.forEach((el, i) => {
-            tl.fromTo(
-              el,
-              { opacity: 0, y: -620, rotation: tilts[i] * 2 },
-              { opacity: 1, y: 0, rotation: tilts[i], duration: 0.42, ease: "bounce.out" },
-              0.08 + i * 0.1
-            );
+          // 0–3s: the warm-milk reading (headline already on screen for the thumbnail)
+          tl.fromTo("#a1-h1", { opacity: 1, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 0);
+          tl.fromTo("#a1-probe-a", { opacity: 0, y: 40, x: 390 }, { opacity: 1, y: 0, x: 390, duration: 0.5, ease: "power3.out" }, 0.1);
+          tl.fromTo("#a1-fill-a", { scaleY: 0.05 }, { scaleY: 0.62, duration: 1.1, ease: "power2.out" }, 0.4);
+          tl.fromTo("#a1-temp-a", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 0.8);
+          tl.fromTo("#a1-pill-a", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: "back.out(2)" }, 1.4);
+
+          // 3–6s: the impossible reading next to it
+          swap("#a1-h1", "#a1-h2", 2.85);
+          tl.to("#a1-probe-a", { x: 0, duration: 0.5, ease: "power3.inOut" }, 2.95);
+          tl.fromTo("#a1-probe-b", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 3.1);
+          tl.fromTo("#a1-fill-b", { scaleY: 0.05 }, { scaleY: 0.02, duration: 0.6, ease: "power2.out" }, 3.3);
+          tl.fromTo("#a1-temp-b", { opacity: 0 }, { opacity: 1, duration: 0.1, repeat: 4, yoyo: true, ease: "none" }, 3.45);
+          tl.fromTo("#a1-glitch", { opacity: 0, scale: 1.8, rotation: -12 }, { opacity: 1, scale: 1, rotation: -6, duration: 0.3, ease: "back.out(2.5)" }, 3.95);
+          tl.fromTo("#a1-pill-b", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: "back.out(2)" }, 4.2);
+
+          // 6–9s: four real cafés, real Open-Meteo weather
+          swap("#a1-h2", "#a1-h3", 5.85);
+          tl.to(["#a1-probe-a", "#a1-probe-b"], { opacity: 0, y: -30, duration: 0.3, ease: "power2.in" }, 5.8);
+          CAFES.forEach((c, i) => {
+            tl.fromTo(`#a1-tile-${i}`, { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 6.15 + i * 0.12);
           });
-          tl.to(labels, { scaleY: 0.08, scaleX: 0.5, y: 0, rotation: 0, opacity: 0, duration: 0.42, ease: "power3.in", stagger: 0.04 }, 1.08);
-          tl.fromTo("#a1-cup", { opacity: 0, scale: 0.55 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.7)" }, 1.32);
-          tl.fromTo("#a1-fill", { attr: { y: 450 } }, { attr: { y: 112 }, duration: 0.7, ease: "power2.inOut" }, 1.4);
-          tl.fromTo("#a1-heart", { opacity: 0, scale: 0.4, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 1.95);
-          tl.to("#a1-h1", { opacity: 0, y: -24, duration: 0.3, ease: "power2.in" }, 1.8);
-
-          // 2–5s: cup lands on the counter, Aotearoa map with four pins
-          tl.fromTo("#a1-h2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 2.1);
-          tl.to("#a1-cup", { x: -420, y: 40, scale: 0.86, duration: 0.7, ease: "power3.inOut" }, 2.1);
-          tl.fromTo("#a1-counter", { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.5, ease: "power2.out" }, 2.5);
-          tl.fromTo("#a1-map", { opacity: 0, x: 120 }, { opacity: 1, x: 0, duration: 0.7, ease: "power3.out" }, 2.5);
-          [0, 1, 2, 3].forEach((i) => {
-            tl.fromTo(`#a1-pin-${i}`, { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.35, ease: "back.out(2.4)" }, 3.05 + i * 0.22);
-          });
-          tl.to("#a1-h2", { opacity: 0, y: -24, duration: 0.3, ease: "power2.in" }, 4.75);
-          tl.to(["#a1-cup", "#a1-map", "#a1-counter"], { opacity: 0, y: "-=60", duration: 0.45, ease: "power2.in" }, 4.7);
-
-          // 5–9s: four cafe tiles slide into a row and receive their weather
-          tl.fromTo("#a1-h3", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 5.1);
-          [0, 1, 2, 3].forEach((i) => {
-            tl.fromTo(`#a1-tile-${i}`, { opacity: 0, y: 160 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 5.2 + i * 0.14);
-          });
-          tl.fromTo(".a1-tile-weather", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out", stagger: 0.14 }, 6.1);
-          if (warmest >= 0) {
-            tl.fromTo("#a1-iced", { opacity: 0, scale: 0.2, rotation: -40 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2.2)" }, 7.1);
-            tl.to(`#a1-tile-${warmest}`, { x: 14, duration: 0.12, ease: "power1.inOut", yoyo: true, repeat: 3 }, 7.4);
-          }
-
           window.__timelines["act1"] = tl;
         })();
       </script>

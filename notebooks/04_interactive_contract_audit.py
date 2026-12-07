@@ -1,12 +1,12 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 04 — Interactive Pure-Spark ODCS Contract Audit
+# MAGIC # 04 — Interactive ODCS Contract Audit
 # MAGIC
 # MAGIC Demonstrates **pure Spark** ODCS v3.1.0 contract verification against Silver /
 # MAGIC Gold tables **before** promoting the same logic into the production
 # MAGIC `kowhai-verify-contracts` Python wheel task (DAB Job Task 4).
 # MAGIC
-# MAGIC 100% native Databricks Spark, with no local SQL fallback engine.
+# MAGIC This notebook runs its table checks directly with Databricks Spark.
 # MAGIC Serverless-safe (never raises `SystemExit`).
 
 # COMMAND ----------

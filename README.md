@@ -3,7 +3,29 @@
 </p>
 
 <h1 align="center">The Flat White Lakehouse</h1>
-<p align="center"><strong>Learning LinkML &amp; Data Contracts on 100% Pure Databricks (Kōwhai Coffee Co.)</strong></p>
+<p align="center"><strong>A plain-English guide to data promises, LinkML, and Databricks</strong></p>
+
+## New Here? 60-Second Plain-English Guide
+
+Imagine a cafe's morning fridge report: one probe says **-99.9°C**, likely a
+broken sensor; another says **+9.4°C**, a believable reading that may mean
+the milk got too warm. A good system should set aside the broken probe
+without hiding the real warning.
+
+- **A data contract** is a clear, testable promise about what information
+  should look like and which values make sense.
+- **LinkML** is a readable rulebook kept with the project. Write the meaning
+  once, then compile it into quality checks, table descriptions, privacy
+  protections, and Python models.
+- **Bronze → Silver → Gold** is a three-station kitchen: Bronze keeps what
+  arrived; Silver checks it against the rulebook and sets impossible records
+  aside with a reason; Gold serves trusted totals and real alerts.
+- **Databricks** is the cloud workbench running the data pipeline, shared
+  measures, plain-English AI questions, and the live Barista Cockpit app.
+
+This example follows four fictional cafes, their orders and fridge readings,
+and live weather. The **-99.9°C** probe is quarantined; **+9.4°C** passes the
+physical check and raises a Gold alert.
 
 <p align="center">
   <a href="./.github/workflows/ci.yml"><img src="https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions CI"></a>
@@ -11,25 +33,24 @@
   <img src="https://img.shields.io/badge/uv-managed-DE5FE9?style=flat-square" alt="uv">
   <img src="https://img.shields.io/badge/LinkML-schema-168B75?style=flat-square" alt="LinkML">
   <img src="https://img.shields.io/badge/ODCS-v3.1.0-52606D?style=flat-square" alt="ODCS v3.1.0">
-  <img src="https://img.shields.io/badge/Pure_Databricks-LDP_%2B_DABs_%2B_Genie_%2B_Apps-EF3E2F?style=flat-square&logo=databricks&logoColor=white" alt="Pure Databricks: LDP, DABs, Genie, Apps">
-  <img src="https://img.shields.io/badge/Zero-DuckDB-2F855A?style=flat-square" alt="Zero DuckDB">
+  <img src="https://img.shields.io/badge/Native-Databricks-EF3E2F?style=flat-square&logo=databricks&logoColor=white" alt="Native Databricks">
+  <img src="https://img.shields.io/badge/Plain_English-First-4F46E5?style=flat-square" alt="Plain-English first">
   <img src="https://img.shields.io/badge/License-MIT-7C3AED?style=flat-square" alt="MIT License">
 </p>
 
-> **What this lab proves:** One readable LinkML model can give a data team a shared definition to
-> compile into ODCS contracts, Silver expectations, Unity Catalog governance,
-> and typed Python models. Databricks Notebooks make the mechanics
-> explorable; a tested Python wheel and DAB job make repeatable execution
-> practical.
+> **What this project explores:** One readable LinkML model gives the project
+> a shared definition to compile into data promises, Silver quality checks,
+> catalog descriptions and privacy rules, and typed Python models. Databricks
+> Notebooks make the mechanics explorable; a tested Python wheel and bundle
+> job make repeatable execution practical.
 >
-> **Live evidence (one Databricks Serverless run):** All 4/4 orchestrator tasks
-> completed, including the notebook-to-wheel audit; 384 live Open-Meteo rows
-> landed; all three POS poison pills and the -99.9°C fridge reading were
-> quarantined; Auckland's valid +9.4°C reading surfaced as a Gold alert; and
-> the Silver mask returned `ar***@kiwi-coffee.example`. The pure-Spark ODCS
-> audit passed 109/109 checks with zero failures. **Zero DuckDB.** See the
-> [public-safe live verification receipt](docs/LIVE_VERIFICATION_RECEIPT.json).
-> These are one-run results, not a service-level guarantee.
+> **Live proof from one run:** All 4/4 automated tasks completed, including
+> the notebook-to-wheel audit; 384 live Open-Meteo rows arrived; all three
+> unusual orders and the -99.9°C fridge reading were quarantined; Auckland's
+> valid +9.4°C reading appeared as a Gold alert; and the Silver privacy mask
+> returned `ar***@kiwi-coffee.example`. All 109 data-contract checks passed
+> with no failures. See the [public-safe verification receipt](docs/LIVE_VERIFICATION_RECEIPT.json).
+> These results describe one run, not a service-level guarantee.
 >
 > **Fictional scenario & live weather note:** Kōwhai Coffee Co. and its cafe, order, fridge, and loyalty records are
 > fictional teaching data. Weather is requested live from Open-Meteo for
@@ -42,8 +63,10 @@
 
 ## Table of Contents
 
-- [Why a Coffee Shop? (And What Finally Made LinkML Click)](#why-a-coffee-shop-and-what-finally-made-linkml-click)
+- [New Here? 60-Second Plain-English Guide](#new-here-60-second-plain-english-guide)
+- [Why a Coffee Shop?](#why-a-coffee-shop)
 - [Concepts & Portability Cheat Sheet](docs/CONCEPTS_AND_PORTABILITY.md)
+- [Architecture Walkthrough](docs/ARCHITECTURE.md)
 - [Dynamic System Walkthrough Video](#dynamic-system-walkthrough-video)
 - [Live Databricks Verification](#live-databricks-verification)
 - [Interactive Archify v3.0 Architecture Diagrams](#interactive-archify-v30-architecture-diagrams)
@@ -54,14 +77,13 @@
 - [Build Log](#build-log)
 - [License](#license)
 
-## Why a Coffee Shop? (And What Finally Made LinkML Click)
+## Why a Coffee Shop?
 
-Shipping standards are fascinating, but you shouldn't need to know about
-containers to understand a data contract. A coffee shop has orders, fridges,
-regulars, and weather: familiar things with real data questions.
+A coffee shop has orders, fridges, regulars, and weather: familiar things
+that make data questions easy to picture.
 
-The part that finally clicked for me was the difference between **impossible
-data** and **important data**. The LinkML model gives the milk-fridge probe a
+The useful distinction is between **impossible data** and **important
+data**. The LinkML model gives the milk-fridge probe a
 physical range of **-15°C to +40°C**. A probe reading of **-99.9°C** is
 outside that range, so it remains recorded in Bronze and is sent to Silver
 Quarantine. It cannot distort an ordinary temperature average.
@@ -107,11 +129,11 @@ Job and Lakeflow Pipeline DAGs, Genie, and the Barista Cockpit Native App.
 ## Live Databricks Verification
 
 The `kowhai-barista-cockpit` Databricks Native App is verified **RUNNING / ACTIVE**
-with its green **LIVE · DATABRICKS** badge. It shows live Unity
-Catalog Metric View KPIs (`$818.00` net revenue and `105` paid orders), live
+with its green **LIVE · DATABRICKS** badge. Its **Café Pulse** tab shows live
+shared cafe measures (`$818.00` net revenue and `105` paid orders) and live
 Open-Meteo temperatures for Auckland (`+22.4°C`), Wellington (`+17.9°C`),
-Christchurch (`+23.1°C`), and Queenstown (`+15.8°C`), plus LinkML Glass-Box
-and Quarantine, the Pure-Spark ODCS Audit and Triage views, and Genie. These
+Christchurch (`+23.1°C`), and Queenstown (`+15.8°C`). The other tabs are
+**Bad Data vs Real Alerts**, **Promise Checks**, and **Ask the Data**. These
 are live snapshot values, not a service-level guarantee.
 
 ## Interactive Archify v3.0 Architecture Diagrams
@@ -212,7 +234,7 @@ the live tables, masks, Metric Views, and audit ledger.
 | [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) | Local and workspace deployment notes plus live verification queries. |
 | [`docs/LINKEDIN_LAUNCH_KIT.md`](docs/LINKEDIN_LAUNCH_KIT.md) | Six-panel infographic storyboard and follow-up post prompts. |
 | [`docs/VIDEO_STORYBOARD.md`](docs/VIDEO_STORYBOARD.md) | Capture-ready 65-second animation and live-workspace walkthrough plan. |
-| [`LINKEDIN_POST.md`](LINKEDIN_POST.md) | Human-first project story with a live-verification placeholder. |
+| [`LINKEDIN_POST.md`](LINKEDIN_POST.md) | Human-first project story with one-run live evidence. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Local development workflow and contribution guardrails. |
 | [`SECURITY.md`](SECURITY.md) | Vulnerability reporting, synthetic/live data boundaries, and governance notes. |
 | [`models/linkml/`](models/linkml/) | Shared, POS/IoT, loyalty/weather, and enterprise LinkML schemas. |

@@ -1,10 +1,14 @@
-# Run the Flat White Lakehouse
+# Run the cafe data example
 
-The local path runs the FastAPI Barista Cockpit against the project demo. The
-live path deploys the Databricks Asset Bundle (DAB), ingests the four feeds,
-runs the lakehouse job, and optionally deploys the app. Kōwhai Coffee Co. and
-its cafe records are fictional; Open-Meteo weather is requested live, with a
-deterministic fallback recorded if that request cannot be completed.
+This project follows cafe records from their arrival through quality checks
+to useful measures and alerts. Use the local demo to explore the Barista
+Cockpit, or deploy the workflow and app to a Databricks workspace. Kōwhai
+Coffee Co. and its cafe records are fictional; weather is requested live
+from Open-Meteo, with a deterministic fallback recorded if the request
+cannot be completed.
+
+The deployment uses a Databricks Asset Bundle (DAB): a project definition
+that describes the workspace jobs, pipeline, and app.
 
 ## Local demo
 
@@ -118,7 +122,7 @@ SELECT MEASURE(cold_chain_alert_count) AS alert_count
 FROM gold_coffee.mv_fridge_health_kpis;
 ```
 
-**Inspect the Pure-Spark ODCS audit ledger:**
+**Inspect the Spark-based data-contract audit ledger:**
 
 ```sql
 SELECT run_id, contract_id, contract_file, passed, checks_total, checks_failed,
@@ -140,9 +144,8 @@ tasks completed, including the notebook-to-wheel audit; 384 live Open-Meteo
 rows were present; all three POS poison pills and `FRG-BAD-001` (-99.9°C)
 were quarantined; `FRG-ALERT-001` (+9.4°C) appeared in Auckland's Gold
 cold-chain alerts; the Silver email mask returned
-`ar***@kiwi-coffee.example`; both Metric View measure checks succeeded; and
-the pure-Spark ODCS audit passed 109/109 checks with zero failures and zero
-DuckDB.
+`ar***@kiwi-coffee.example`; both shared-measure queries succeeded; and all
+109 Spark-based data-contract checks passed with no failures.
 
 This is a verified snapshot from one run, not a guarantee about every
 workspace. For a new deployment, rerun the SQL checks above and distinguish

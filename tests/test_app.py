@@ -41,10 +41,77 @@ def test_index_serves_cockpit(client: TestClient) -> None:
     res = client.get("/")
     assert res.status_code == 200
     assert "Kōwhai Barista Cockpit" in res.text
-    for tab in ("pulse", "glass", "audit", "genie"):
+    for tab in ("pulse", "quarantine", "audit", "genie"):
         assert f'data-tab="{tab}"' in res.text
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/static/styles.css").status_code == 200
+    assert client.get("/static/tokens.css").status_code == 200
+
+
+def test_cockpit_plain_english_redesign(client: TestClient) -> None:
+    html = client.get("/").text
+    for label in ("Café Pulse", "Bad Data vs Real Alerts", "Promise Checks", "Ask the Data"):
+        assert label in html
+    assert "How each café is doing today, next to the real weather outside." in html
+    assert 'id="glossary"' in html
+    for term in (
+        "Lakehouse",
+        "Bronze → Silver → Gold",
+        "Data contract",
+        "LinkML",
+        "Quarantine",
+        "Metric View",
+        "Genie",
+    ):
+        assert f"<dt>{term}</dt>" in html
+    assert "Runs entirely on Databricks Free Edition." in html
+
+    tokens = client.get("/static/tokens.css").text
+    for token in (
+        "--bg:",
+        "--surface:",
+        "--surface-2:",
+        "--border:",
+        "--text:",
+        "--muted:",
+        "--indigo:",
+        "--teal:",
+        "--sky:",
+        "--rose:",
+        "--amber:",
+    ):
+        assert token in tokens
+    assert "#0B1120" in tokens and "Plus Jakarta Sans" in tokens
+    for weight in (600, 700, 800):
+        font = client.get(f"/static/fonts/PlusJakartaSans-{weight}.woff2")
+        assert font.status_code == 200 and font.content[:4] == b"wOF2"
+
+
+def test_cockpit_static_has_no_retired_theme_or_wording() -> None:
+    static = Path(__file__).resolve().parents[1] / "apps" / "barista-cockpit" / "static"
+    text = "\n".join(
+        p.read_text(encoding="utf-8")
+        for p in static.glob("*.*")
+        if p.suffix in {".html", ".css", ".js"}
+    )
+    lowered = text.lower()
+    for banned in (
+        "duckdb",
+        "shipping",
+        "maritime",
+        "dcsa",
+        "garamond",
+        "fraunces",
+        "georgia",
+        "fonts.googleapis",
+        "#1c120c",
+        "#2a1a10",
+        "#231710",
+        "#1a110b",
+        "#3b2314",
+        "#e8a33d",
+    ):
+        assert banned not in lowered, banned
 
 
 def test_health_demo(client: TestClient) -> None:

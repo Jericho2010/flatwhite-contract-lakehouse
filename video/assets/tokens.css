@@ -1,0 +1,52 @@
+/* The Flat White Lakehouse: shared design tokens (app + video).
+   Source of truth: UNIFIED_REDESIGN_SPEC §3. Identical copies live in
+   apps/barista-cockpit/static/tokens.css and video/assets/tokens.css.
+   Font URLs are relative to this file, so both copies resolve to their own fonts/ folder. */
+
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-800.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-400.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-700.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  /* canvas */
+  --bg:          #0B1120;  /* deep midnight navy-slate */
+  --surface:     #0F172A;  /* cards & panels */
+  --surface-2:   #162033;  /* inputs, table headers, code blocks */
+  --border:      #1E293B;  /* 1px hairlines */
+  --border-hi:   #334155;  /* hover / focus */
+
+  /* text (WCAG AA on --bg/--surface) */
+  --text:        #F1F5F9;  /* 17.2:1 */
+  --muted:       #94A3B8;  /* 7.3:1 */
+
+  /* meaning: one job each */
+  --indigo:      #6366F1;  /* brand / the LinkML rulebook / active nav (fill) */
+  --indigo-600:  #4F46E5;  /* pressed / primary CTA (white text 6.3:1) */
+  --indigo-text: #818CF8;  /* indigo as text (6.3:1) */
+  --teal:        #10B981;  /* passed / clean */
+  --teal-600:    #0D9488;  /* teal fills & bars */
+  --sky:         #38BDF8;  /* live outside data / links */
+  --rose:        #F43F5E;  /* quarantined / impossible (use --bg text on rose fills) */
+  --amber:       #FBBF24;  /* real operational alert ONLY (use --bg text on amber) */
+
+  --indigo-tint: rgb(99 102 241 / .14);
+  --teal-tint:   rgb(16 185 129 / .12);
+  --sky-tint:    rgb(56 189 248 / .12);
+  --rose-tint:   rgb(244 63 94 / .12);
+  --amber-tint:  rgb(251 191 36 / .14);
+
+  /* type */
+  --font-head: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-ui:   "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  /* shape */
+  --radius: 14px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 20px 40px -24px rgb(0 0 0 / .8);
+}

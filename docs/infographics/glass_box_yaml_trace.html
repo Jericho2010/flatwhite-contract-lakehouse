@@ -2,65 +2,66 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Glass-Box Traceability — milk_temp_c &amp; customer_email</title>
+<title>Follow two fields from YAML to the barista screen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Source+Sans+3:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     width: 1600px; height: 900px; overflow: hidden;
-    font-family: "Source Sans 3", "Segoe UI", sans-serif;
-    background: #1a120b; color: #faf6f1; padding: 32px 40px;
+    font-family: "Inter", system-ui, sans-serif;
+    background: #0B1120; color: #F1F5F9; padding: 32px 40px;
     display: flex; flex-direction: column; justify-content: space-between;
   }
   .header {
     display: flex; justify-content: space-between; align-items: flex-end;
-    border-bottom: 1.5px solid rgba(232,220,200,0.22); padding-bottom: 14px;
+    border-bottom: 1.5px solid #1E293B; padding-bottom: 14px;
   }
   .kicker {
     display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.12em;
-    text-transform: uppercase; color: #e8b923;
-    background: rgba(232,185,35,0.12); border: 1px solid rgba(232,185,35,0.4);
+    text-transform: uppercase; color: #818CF8;
+    background: rgb(99 102 241 / .14); border: 1px solid #334155;
     padding: 4px 12px; border-radius: 99px; margin-bottom: 8px;
   }
   h1 {
-    font-family: Fraunces, Georgia, serif;
-    font-size: 28px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; color: #fffdf9;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: #F1F5F9;
   }
-  .sub { font-size: 14.5px; color: #c4b5a0; margin-top: 5px; max-width: 980px; }
+  .sub { font-size: 14.5px; color: #94A3B8; margin-top: 5px; max-width: 980px; }
+  .sub code { font-family: "JetBrains Mono", monospace; font-size: 13px; color: #38BDF8; }
   .pill {
-    background: rgba(255,54,33,0.14); border: 1px solid rgba(255,107,74,0.45);
-    color: #ffb4a6; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+    background: rgb(56 189 248 / .12); border: 1px solid #0284C7;
+    color: #38BDF8; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
   }
 
   .tracks { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 16px; margin: 18px 0; }
 
   .trace {
-    background: rgba(44,24,16,0.9); border-radius: 18px; padding: 16px 18px;
-    border: 1.5px solid rgba(255,107,74,0.4);
+    background: #0F172A; border-radius: 18px; padding: 16px 18px;
+    border: 1.5px solid #334155;
     display: flex; flex-direction: column; gap: 12px;
   }
-  .trace.pii { border-color: rgba(232,185,35,0.45); }
+  .trace.pii { border-color: #0D9488; }
   .trace-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
   .t-badge {
     font-size: 11.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
     padding: 4px 12px; border-radius: 99px; white-space: nowrap;
-    background: rgba(255,54,33,0.18); color: #FF6B4A; border: 1px solid rgba(255,107,74,0.45);
+    background: rgb(244 63 94 / .12); color: #F43F5E; border: 1px solid rgba(244,63,94,0.45);
   }
   .trace.pii .t-badge {
-    background: rgba(232,185,35,0.16); color: #e8b923; border-color: rgba(232,185,35,0.45);
+    background: rgb(16 185 129 / .12); color: #10B981; border-color: rgba(16,185,129,0.45);
   }
   .yaml-source {
-    flex: 1; background: #0c0907; border: 1.5px solid #FF6B4A; border-radius: 10px;
-    padding: 10px 14px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
+    flex: 1; background: #0B1120; border: 1.5px solid #6366F1; border-radius: 10px;
+    padding: 10px 14px; font-family: "JetBrains Mono", monospace; font-size: 12.5px;
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
   }
-  .trace.pii .yaml-source { border-color: #e8b923; }
-  .yaml-file { font-size: 11px; color: #a8a29e; }
-  .yk { color: #ffb4a6; font-weight: 700; }
-  .yv { color: #6ee7b7; font-weight: 700; }
-  .yn { color: #e8b923; font-weight: 700; }
+  .trace.pii .yaml-source { border-color: #10B981; }
+  .yaml-file { font-size: 11px; color: #94A3B8; }
+  .yk { color: #818CF8; font-weight: 700; }
+  .yv { color: #10B981; font-weight: 700; }
+  .yn { color: #FBBF24; font-weight: 700; }
 
   .chain {
     display: grid;
@@ -68,36 +69,38 @@
     align-items: stretch; gap: 6px;
   }
   .node {
-    background: rgba(15,23,42,0.55); border: 1px solid rgba(232,220,200,0.18);
+    background: #162033; border: 1px solid #1E293B;
     border-radius: 10px; padding: 10px 11px; min-height: 92px;
   }
   .node .lbl {
     font-size: 10.5px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
-    color: #e8b923; margin-bottom: 5px;
+    color: #818CF8; margin-bottom: 5px;
   }
-  .node p { font-size: 12.2px; color: #f3ebe0; line-height: 1.35; }
-  .node code { color: #FF6B4A; font-family: ui-monospace, monospace; font-size: 11px; }
+  .trace.pii .node .lbl { color: #10B981; }
+  .node p { font-size: 12.2px; color: #F1F5F9; line-height: 1.35; }
+  .node code { color: #38BDF8; font-family: "JetBrains Mono", monospace; font-size: 11px; }
   .arr {
     display: flex; align-items: center; justify-content: center;
-    color: #FF6B4A; font-size: 18px; font-weight: 900;
+    color: #6366F1; font-size: 18px; font-weight: 900;
   }
-  .trace.pii .arr { color: #e8b923; }
+  .trace.pii .arr { color: #10B981; }
 
   .footer {
-    background: rgba(250,246,241,0.06); border: 1px solid rgba(232,220,200,0.18);
-    border-radius: 12px; padding: 12px 16px; font-size: 13.5px; color: #e8dcc8; line-height: 1.4;
+    background: #0F172A; border: 1px solid #1E293B;
+    border-radius: 12px; padding: 12px 16px; font-size: 13.5px; color: #94A3B8; line-height: 1.4;
   }
-  .footer strong { color: #fffdf9; }
+  .footer strong { color: #F1F5F9; }
+  .footer code { font-family: "JetBrains Mono", monospace; font-size: 12.5px; color: #38BDF8; }
 </style>
 </head>
 <body>
   <div class="header">
     <div>
-      <div class="kicker">Glass-Box Traceability · Git YAML → Genie</div>
-      <h1>Follow Two Real LinkML Fields From Git YAML to Genie</h1>
-      <div class="sub">Trace <code>milk_temp_c</code> (−15…+40°C) and <code>customer_email</code> (pii: true) across ODCS, Spark expectations, Silver masks, Gold alerts, and the Barista Cockpit.</div>
+      <div class="kicker">Glass-box trace · YAML → barista screen</div>
+      <h1>Follow two fields from a YAML line to the barista screen</h1>
+      <div class="sub"><code>milk_temp_c</code> and <code>customer_email</code> start as plain definitions. Watch them become a quarantine rule, a privacy mask, a Gold alert, and a Genie-ready column — so you can trust what the dashboard shows.</div>
     </div>
-    <div class="pill">One YAML line → five governed surfaces</div>
+    <div class="pill">One rule line → five places it shows up</div>
   </div>
 
   <div class="tracks">
@@ -110,43 +113,44 @@
         </div>
       </div>
       <div class="chain">
-        <div class="node"><div class="lbl">1 · LinkML</div><p>Slot carries physical bounds next to the business description.</p></div>
+        <div class="node"><div class="lbl">1 · Rulebook</div><p>Field carries physical bounds next to the business description.</p></div>
         <div class="arr">→</div>
-        <div class="node"><div class="lbl">2 · ODCS</div><p>Quality rule: <code>milk_temp_c BETWEEN -15 AND 40</code> in the fridge contract.</p></div>
+        <div class="node"><div class="lbl">2 · Contract</div><p>Quality rule: <code>milk_temp_c BETWEEN -15 AND 40</code>.</p></div>
         <div class="arr">→</div>
-        <div class="node"><div class="lbl">3 · Spark Silver</div><p><code>@dp.expect_all_or_drop</code> routes −99.9°C to quarantine.</p></div>
+        <div class="node"><div class="lbl">3 · Quarantine</div><p>Impossible −99.9°C is set aside before trusted tables.</p></div>
         <div class="arr">→</div>
-        <div class="node"><div class="lbl">4 · Gold</div><p>Valid 9.4°C still raises <code>COLD_CHAIN_ALERT</code> (&gt; 5.0°C).</p></div>
+        <div class="node"><div class="lbl">4 · Alert</div><p>Valid 9.4°C still raises a warm-milk alert (&gt; 5.0°C).</p></div>
         <div class="arr">→</div>
-        <div class="node"><div class="lbl">5 · Genie / App</div><p>Metric View + Barista Cockpit surface fridge health KPIs.</p></div>
+        <div class="node"><div class="lbl">5 · App / Genie</div><p>Cafe KPIs and fridge health surface on the cockpit.</p></div>
       </div>
     </div>
 
     <div class="trace pii">
       <div class="trace-head">
-        <span class="t-badge">PII · customer_email</span>
+        <span class="t-badge">Privacy · customer_email</span>
         <div class="yaml-source">
           <div><span class="yk">customer_email:</span> { <span class="yk">annotations:</span> { <span class="yk">pii:</span> <span class="yn">"true"</span> } }</div>
           <div class="yaml-file">models/linkml/kowhai_loyalty_weather.yaml</div>
         </div>
       </div>
       <div class="chain">
-        <div class="node"><div class="lbl">1 · LinkML</div><p>PII annotation lives beside the slot — no separate spreadsheet.</p></div>
+        <div class="node"><div class="lbl">1 · Rulebook</div><p>Privacy flag lives beside the field — no separate spreadsheet.</p></div>
         <div class="arr">→</div>
-        <div class="node"><div class="lbl">2 · ODCS</div><p>Contract tags the column as confidential / direct identifier.</p></div>
+        <div class="node"><div class="lbl">2 · Contract</div><p>Column tagged confidential / direct identifier.</p></div>
         <div class="arr">→</div>
-        <div class="node"><div class="lbl">3 · Silver Mask</div><p><code>mask_pii_email</code> dynamic mask — Bronze stays raw on purpose.</p></div>
+        <div class="node"><div class="lbl">3 · Mask</div><p><code>mask_pii_email</code> — raw landing stays forensic.</p></div>
         <div class="arr">→</div>
-        <div class="node"><div class="lbl">4 · UC Comments</div><p>Column COMMENT + governance SQL from <code>uc_governance.sql</code>.</p></div>
+        <div class="node"><div class="lbl">4 · Comments</div><p>Column COMMENT + governance SQL from the compile.</p></div>
         <div class="arr">→</div>
-        <div class="node"><div class="lbl">5 · Genie / App</div><p>Analysts query masked Silver; triage app respects the same policy.</p></div>
+        <div class="node"><div class="lbl">5 · App / Genie</div><p>Analysts see masked values; triage respects the same policy.</p></div>
       </div>
     </div>
   </div>
 
   <div class="footer">
-    <strong>Glass box, not black box:</strong> every quarantine row, Gold alert, Metric View measure, and Genie answer can be walked back to a specific slot in Git.
-    Change the YAML, re-run <code>kowhai-compile</code>, and the whole chain updates — no hand-wired drift between contracts and pipelines.
+    <strong>If you can trace the field, you can trust the answer.</strong>
+    Every quarantine row, warm-milk alert, Metric View, and Genie answer walks back to a specific slot in Git.
+    Change the YAML, re-run <code>kowhai-compile</code>, and the whole chain updates together.
   </div>
 </body>
 </html>

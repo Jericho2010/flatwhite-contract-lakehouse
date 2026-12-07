@@ -2,110 +2,108 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Notebooks to Python Wheels in One DAB Bundle</title>
+<title>Learn in a notebook · run as a tested package</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Source+Sans+3:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     width: 1600px; height: 900px; overflow: hidden;
-    font-family: "Source Sans 3", "Segoe UI", sans-serif;
-    background: #faf6f1; color: #1a120b; padding: 34px 42px;
+    font-family: "Inter", system-ui, sans-serif;
+    background: #F8FAFC; color: #0F172A; padding: 34px 42px;
   }
   .header {
     display: flex; justify-content: space-between; align-items: flex-end;
-    padding-bottom: 14px; border-bottom: 2px solid #e8dcc8; margin-bottom: 20px;
+    padding-bottom: 14px; border-bottom: 1.5px solid #E2E8F0; margin-bottom: 20px;
   }
   .kicker {
     display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em;
-    text-transform: uppercase; color: #9a3412; background: #ffedd5;
+    text-transform: uppercase; color: #4F46E5; background: #EEF2FF;
     padding: 5px 12px; border-radius: 999px; margin-bottom: 8px;
   }
   h1 {
-    font-family: Fraunces, Georgia, serif;
-    font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.18;
   }
-  .sub { font-size: 14.5px; color: #5c4636; margin-top: 5px; max-width: 980px; }
+  .sub { font-size: 14.5px; color: #475569; margin-top: 5px; max-width: 980px; }
+  .sub code { font-family: "JetBrains Mono", monospace; font-size: 13px; color: #4F46E5; }
   .pill {
-    background: #1a120b; color: #faf6f1; padding: 10px 14px; border-radius: 10px;
-    font-size: 13px; font-weight: 700;
+    background: #0F172A; color: #F1F5F9; padding: 10px 14px; border-radius: 10px;
+    font-size: 13px; font-weight: 600;
   }
-  .pill span { color: #FF6B4A; }
+  .pill span { color: #818CF8; font-family: "JetBrains Mono", monospace; font-size: 12px; }
 
   .rail {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 14px;
-    margin-bottom: 18px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 18px;
   }
   .step {
-    background: #fffdf9; border: 1.5px solid #e8dcc8; border-radius: 16px;
+    background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px;
     padding: 16px 16px 14px; min-height: 420px;
-    display: flex; flex-direction: column; gap: 10px;
-    position: relative;
-    box-shadow: 0 4px 12px rgba(26,18,11,0.04);
+    display: flex; flex-direction: column; gap: 10px; position: relative;
+    box-shadow: 0 4px 12px rgba(15,23,42,0.03);
   }
   .step::after {
-    content: "→";
-    position: absolute; right: -14px; top: 48%;
-    font-size: 22px; font-weight: 800; color: #FF3621; z-index: 2;
+    content: "→"; position: absolute; right: -14px; top: 48%;
+    font-size: 22px; font-weight: 800; color: #4F46E5; z-index: 2;
   }
   .step:last-child::after { content: none; }
   .num {
     width: 34px; height: 34px; border-radius: 10px;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 15px; color: #fffdf9; background: #FF3621;
+    font-weight: 900; font-size: 15px; color: #FFFFFF; background: #4F46E5;
   }
-  .step.s2 .num { background: #b45309; }
-  .step.s3 .num { background: #1e293b; }
-  .step.s4 .num { background: #047857; }
-  .step.s5 .num { background: #9f1239; }
+  .step.s2 .num { background: #0284C7; }
+  .step.s3 .num { background: #0F172A; }
+  .step.s4 .num { background: #0D9488; }
+  .step.s5 .num { background: #6366F1; }
   .kind {
     font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-    color: #9a3412;
+    color: #4F46E5;
   }
   .step h3 {
-    font-family: Fraunces, Georgia, serif;
-    font-size: 18px; font-weight: 800; line-height: 1.2;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    font-size: 17px; font-weight: 800; line-height: 1.25; letter-spacing: -0.02em;
   }
-  .step p { font-size: 13px; color: #5c4636; line-height: 1.4; flex: 1; }
+  .step p { font-size: 13px; color: #475569; line-height: 1.4; flex: 1; }
+  .step code { font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #4F46E5; }
   .file {
-    font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; font-weight: 700;
-    background: #1a120b; color: #e8b923; padding: 8px 10px; border-radius: 8px;
-    line-height: 1.35;
+    font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700;
+    background: #0B1120; color: #38BDF8; padding: 8px 10px; border-radius: 8px; line-height: 1.35;
   }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip {
     font-size: 11.5px; font-weight: 700; padding: 5px 8px; border-radius: 7px;
-    background: #f3ebe0; color: #3d2317;
+    background: #EEF2FF; color: #4F46E5;
   }
+  .chip.teal { background: #ECFDF5; color: #0D9488; }
 
   .bundle {
-    background: linear-gradient(120deg, #1a120b 0%, #2c1810 55%, #1e293b 100%);
-    color: #faf6f1; border-radius: 18px; padding: 20px 24px;
+    background: linear-gradient(120deg, #0B1120 0%, #0F172A 55%, #162033 100%);
+    color: #F1F5F9; border-radius: 18px; padding: 20px 24px;
     display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 18px; align-items: center;
   }
   .bundle h2 {
-    font-family: Fraunces, Georgia, serif;
-    font-size: 22px; font-weight: 800; margin-bottom: 6px;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    font-size: 22px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.02em;
   }
-  .bundle p { font-size: 13.5px; color: #e8dcc8; line-height: 1.4; }
+  .bundle p { font-size: 13.5px; color: #94A3B8; line-height: 1.4; }
+  .bundle code { color: #818CF8; font-family: "JetBrains Mono", monospace; font-size: 12.5px; }
   .box {
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(232,220,200,0.2);
+    background: rgba(255,255,255,0.05); border: 1px solid #1E293B;
     border-radius: 12px; padding: 14px 16px;
   }
-  .box strong { display: block; color: #e8b923; font-size: 13px; margin-bottom: 4px; }
-  .box span { font-size: 12.5px; color: #f3ebe0; line-height: 1.35; }
-  .box code { color: #FF6B4A; font-family: ui-monospace, monospace; font-size: 12px; }
+  .box strong { display: block; color: #38BDF8; font-size: 13px; margin-bottom: 4px; }
+  .box span { font-size: 12.5px; color: #F1F5F9; line-height: 1.35; }
+  .box code { color: #818CF8; font-family: "JetBrains Mono", monospace; font-size: 12px; }
 </style>
 </head>
 <body>
   <div class="header">
     <div>
-      <div class="kicker">Progression · Interactive Exploration → Production Artefact</div>
-      <h1>From Exploratory Databricks Notebooks to Production Python Wheels in One DAB Bundle</h1>
-      <div class="sub">Learn interactively, then promote the same intent into a tested wheel task — all declared in <code>databricks.yml</code> with Serverless environments and <strong>ZERO DuckDB</strong>.</div>
+      <div class="kicker">Progression · Explore → package → scheduled job</div>
+      <h1>Learn in a notebook. Run the same idea as a tested package.</h1>
+      <div class="sub">Explore interactively first. When the logic is solid, freeze it into a Python package and declare the job once in <code>databricks.yml</code> — so demos and production run the same code path.</div>
     </div>
     <div class="pill">Job: <span>kowhai_e2e_orchestrator</span></div>
   </div>
@@ -114,57 +112,57 @@
     <div class="step s1">
       <div class="num">01</div>
       <div class="kind">Notebook · Learn</div>
-      <h3>Learn LinkML Mechanics</h3>
-      <p>Walk <code>kowhai_enterprise.yaml</code> with SchemaView. See one slot fan out into ODCS, Spark expectations, Pydantic, and UC masks.</p>
+      <h3>Learn the rulebook</h3>
+      <p>Walk the YAML with SchemaView. See one field fan out into contracts, checks, models, and privacy masks.</p>
       <div class="file">notebooks/01_learn_linkml_mechanics.py</div>
       <div class="chips"><span class="chip">Interactive</span><span class="chip">No SystemExit</span></div>
     </div>
     <div class="step s2">
       <div class="num">02</div>
       <div class="kind">Notebook · Task 1</div>
-      <h3>Bootstrap &amp; Ingest</h3>
-      <p>Create UC schemas + Volume, land Open-Meteo + POS + fridge + loyalty JSONL under <code>/Volumes/.../raw_landing</code>.</p>
+      <h3>Bootstrap &amp; ingest</h3>
+      <p>Create schemas + landing volume, land Open-Meteo + POS + fridge + loyalty JSONL under the receiving dock.</p>
       <div class="file">notebooks/02_bootstrap_and_ingest.py</div>
       <div class="chips"><span class="chip">dbutils.widgets</span><span class="chip">kowhai-ingest</span></div>
     </div>
     <div class="step s3">
       <div class="num">03</div>
       <div class="kind">Pipeline · Task 2</div>
-      <h3>Lakeflow Declarative Pipeline</h3>
-      <p>Serverless medallion: Auto Loader Bronze → LinkML-governed Silver + quarantine + AUTO CDC → Gold marts.</p>
+      <h3>3-station data kitchen</h3>
+      <p>Receiving → Rulebook Gate (+ quarantine) → Serving Counter with cafe KPIs and warm-milk alerts.</p>
       <div class="file">kowhai_coffee_medallion</div>
       <div class="chips"><span class="chip">serverless</span><span class="chip">channel CURRENT</span></div>
     </div>
     <div class="step s4">
       <div class="num">04</div>
       <div class="kind">Notebook · Task 3</div>
-      <h3>UC Governance &amp; Metrics</h3>
-      <p>Apply compiled <code>uc_governance.sql</code>: comments, Silver <code>mask_pii_email</code>, Metric Views for Genie.</p>
+      <h3>Privacy &amp; KPIs</h3>
+      <p>Apply compiled governance SQL: comments, email mask, Metric Views for plain-English Q&amp;A.</p>
       <div class="file">notebooks/03_apply_uc_governance_and_metrics.py</div>
-      <div class="chips"><span class="chip">mv_daily_cafe_kpis</span><span class="chip">fridge health</span></div>
+      <div class="chips"><span class="chip">cafe KPIs</span><span class="chip">fridge health</span></div>
     </div>
     <div class="step s5">
       <div class="num">05</div>
-      <div class="kind">Wheel · Task 4</div>
-      <h3>Pure-Spark ODCS Verify</h3>
-      <p>Production entrypoint <code>kowhai-verify-contracts</code> on the built wheel — same ideas proven in notebook 04.</p>
+      <div class="kind">Package · Task 4</div>
+      <h3>Prove the promises</h3>
+      <p>Production entrypoint <code>kowhai-verify-contracts</code> on the built package — same ideas proven in notebook 04.</p>
       <div class="file">package: kowhai_contract_lakehouse</div>
-      <div class="chips"><span class="chip">ZERO DuckDB</span><span class="chip">python_wheel_task</span></div>
+      <div class="chips"><span class="chip teal">tested package</span><span class="chip teal">one job definition</span><span class="chip teal">same code in CI</span></div>
     </div>
   </div>
 
   <div class="bundle">
     <div>
       <h2>One bundle. One progression.</h2>
-      <p><code>databricks.yml</code> packages the wheel via <code>artifacts.kowhai_lakehouse</code> (<code>uv build --wheel</code>), wires the 4-task orchestrator, Genie Space, and Barista Cockpit App.</p>
+      <p><code>databricks.yml</code> packages the wheel, wires the 4-task orchestrator, Genie Space, and Barista Cockpit App.</p>
     </div>
     <div class="box">
       <strong>Serverless environments</strong>
-      <span>pyyaml · pydantic≥2 · <code>../dist/*.whl</code> — no DuckDB shim anywhere.</span>
+      <span>pyyaml · pydantic≥2 · <code>../dist/*.whl</code> — checks run where the data already lives.</span>
     </div>
     <div class="box">
       <strong>Why notebooks first?</strong>
-      <span>Explore contract aha-moments interactively, then freeze the verifier into a wheel CI can trust.</span>
+      <span>Explore the “aha” live → then freeze the verifier so every run proves the same rules.</span>
     </div>
   </div>
 </body>

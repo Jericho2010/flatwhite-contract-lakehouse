@@ -1,11 +1,16 @@
-# LinkML, contracts, and the Silver boundary
+# How one readable rulebook protects cafe data
 
 ## The short version
 
-LinkML is a way to describe the meaning and shape of data in a readable,
-version-controlled YAML model. In this project, that model is the source for a
-small compiler that turns the same business rules into several things the
-lakehouse can use.
+Imagine two fridge readings: **-99.9°C** is outside the sensor's physical
+range and likely means the probe is broken; **+9.4°C** is physically
+possible, but may be a real warning about warm milk. A good system must keep
+the first from distorting reports without hiding the second.
+
+A **data contract** is a clear, testable promise about how information should
+look and which values are believable. **LinkML** is a readable, versioned
+rulebook for those promises. In this project, a small compiler turns that
+rulebook into several things the data system and its users can share.
 
 LinkML is **not** a service running inside Spark, and it does not watch every
 row as it arrives. It is a **build-time compiler input**: write the meaning

@@ -2,12 +2,12 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Kōwhai Flat White Lakehouse — Platform Architecture",
+    "title": "How cafe signals become trusted answers",
     "output": "docs/diagrams/kowhai-platform-architecture.html",
     "quality_profile": "showcase",
     "repository": {
-      "url": "https://github.com/kowhai-coffee/flat-white-lakehouse",
-      "revision": "b76a88ac3884aefcbbbc6f20fe4055862bc1a097",
+      "url": "https://github.com/Jericho2010/flatwhite-contract-lakehouse",
+      "revision": "04201056d7d2eeb56bb8e3126f4b8debdbbb6e29",
       "link_mode": "local-only",
       "provider": "github"
     }
@@ -18,26 +18,63 @@
       "type": "external",
       "label": "Open-Meteo API",
       "sublabel": "live hourly weather",
-      "pos": [40, 180],
-      "size": [150, 64],
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        150,
+        64
+      ],
       "tag": "stdlib urllib",
       "sources": [
-        { "path": "src/kowhai_lakehouse/ingestion.py", "line": 25, "end_line": 26, "label": "OPEN_METEO_BASE" },
-        { "path": "src/kowhai_lakehouse/ingestion.py", "line": 178, "end_line": 190, "label": "fetch hourly" }
+        {
+          "path": "src/kowhai_lakehouse/ingestion.py",
+          "line": 25,
+          "end_line": 26,
+          "label": "OPEN_METEO_BASE"
+        },
+        {
+          "path": "src/kowhai_lakehouse/ingestion.py",
+          "line": 178,
+          "end_line": 190,
+          "label": "fetch hourly"
+        }
       ]
     },
     {
       "id": "synth_feeds",
       "type": "external",
       "label": "Synthetic Cafe Feeds",
-      "sublabel": "POS · fridge · loyalty CDC",
-      "pos": [40, 360],
-      "size": [150, 64],
+      "sublabel": "POS \u00b7 fridge \u00b7 loyalty CDC",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        150,
+        64
+      ],
       "tag": "seed=42",
       "sources": [
-        { "path": "src/kowhai_lakehouse/ingestion.py", "line": 276, "end_line": 280, "label": "POS orders" },
-        { "path": "src/kowhai_lakehouse/ingestion.py", "line": 380, "end_line": 384, "label": "fridge" },
-        { "path": "src/kowhai_lakehouse/ingestion.py", "line": 455, "end_line": 459, "label": "loyalty CDC" }
+        {
+          "path": "src/kowhai_lakehouse/ingestion.py",
+          "line": 276,
+          "end_line": 280,
+          "label": "POS orders"
+        },
+        {
+          "path": "src/kowhai_lakehouse/ingestion.py",
+          "line": 380,
+          "end_line": 384,
+          "label": "fridge"
+        },
+        {
+          "path": "src/kowhai_lakehouse/ingestion.py",
+          "line": 455,
+          "end_line": 459,
+          "label": "loyalty CDC"
+        }
       ]
     },
     {
@@ -45,12 +82,28 @@
       "type": "backend",
       "label": "kowhai-ingest",
       "sublabel": "generate_and_land_all",
-      "pos": [250, 270],
-      "size": [150, 64],
+      "pos": [
+        250,
+        270
+      ],
+      "size": [
+        150,
+        64
+      ],
       "tag": "CLI wheel",
       "sources": [
-        { "path": "src/kowhai_lakehouse/ingestion.py", "line": 556, "end_line": 575, "label": "land all feeds" },
-        { "path": "pyproject.toml", "line": 33, "end_line": 35, "label": "entry points" }
+        {
+          "path": "src/kowhai_lakehouse/ingestion.py",
+          "line": 556,
+          "end_line": 575,
+          "label": "land all feeds"
+        },
+        {
+          "path": "pyproject.toml",
+          "line": 33,
+          "end_line": 35,
+          "label": "entry points"
+        }
       ]
     },
     {
@@ -58,12 +111,28 @@
       "type": "database",
       "label": "UC Volume",
       "sublabel": "bronze_coffee.raw_landing",
-      "pos": [460, 270],
-      "size": [160, 64],
+      "pos": [
+        460,
+        270
+      ],
+      "size": [
+        160,
+        64
+      ],
       "tag": "JSONL",
       "sources": [
-        { "path": "notebooks/02_bootstrap_and_ingest.py", "line": 36, "end_line": 37, "label": "CREATE VOLUME" },
-        { "path": "src/pipelines/coffee_medallion/bronze_ingestion.py", "line": 14, "end_line": 25, "label": "Volumes path" }
+        {
+          "path": "notebooks/02_bootstrap_and_ingest.py",
+          "line": 36,
+          "end_line": 37,
+          "label": "CREATE VOLUME"
+        },
+        {
+          "path": "src/pipelines/coffee_medallion/bronze_ingestion.py",
+          "line": 14,
+          "end_line": 25,
+          "label": "Volumes path"
+        }
       ]
     },
     {
@@ -71,79 +140,185 @@
       "type": "backend",
       "label": "Bronze Auto Loader",
       "sublabel": "cloudFiles JSONL",
-      "pos": [680, 270],
-      "size": [150, 64],
+      "pos": [
+        680,
+        270
+      ],
+      "size": [
+        150,
+        64
+      ],
       "tag": "raw truth",
       "sources": [
-        { "path": "src/pipelines/coffee_medallion/bronze_ingestion.py", "line": 14, "end_line": 25, "label": "_read_landing" },
-        { "path": "src/pipelines/coffee_medallion/bronze_ingestion.py", "line": 28, "end_line": 57, "label": "bronze tables" }
+        {
+          "path": "src/pipelines/coffee_medallion/bronze_ingestion.py",
+          "line": 14,
+          "end_line": 25,
+          "label": "_read_landing"
+        },
+        {
+          "path": "src/pipelines/coffee_medallion/bronze_ingestion.py",
+          "line": 28,
+          "end_line": 57,
+          "label": "bronze tables"
+        }
       ]
     },
     {
       "id": "silver",
       "type": "backend",
-      "label": "Silver Gate",
-      "sublabel": "LinkML expectations",
-      "pos": [890, 270],
-      "size": [150, 64],
+      "label": "Clean & quarantine",
+      "sublabel": "rulebook gate",
+      "pos": [
+        890,
+        270
+      ],
+      "size": [
+        150,
+        64
+      ],
       "tag": "expect_or_drop",
       "sources": [
-        { "path": "src/pipelines/coffee_medallion/silver_governed.py", "line": 76, "end_line": 89, "label": "orders expect" },
-        { "path": "src/pipelines/coffee_medallion/silver_governed.py", "line": 106, "end_line": 117, "label": "fridge expect" },
-        { "path": "src/pipelines/coffee_medallion/silver_governed.py", "line": 149, "end_line": 161, "label": "AUTO CDC" }
+        {
+          "path": "src/pipelines/coffee_medallion/silver_governed.py",
+          "line": 76,
+          "end_line": 89,
+          "label": "orders expect"
+        },
+        {
+          "path": "src/pipelines/coffee_medallion/silver_governed.py",
+          "line": 106,
+          "end_line": 117,
+          "label": "fridge expect"
+        },
+        {
+          "path": "src/pipelines/coffee_medallion/silver_governed.py",
+          "line": 149,
+          "end_line": 161,
+          "label": "AUTO CDC"
+        }
       ]
     },
     {
       "id": "quarantine",
       "type": "database",
       "label": "Silver Quarantine",
-      "sublabel": "orders · fridge",
-      "pos": [890, 100],
-      "size": [150, 64],
+      "sublabel": "orders \u00b7 fridge",
+      "pos": [
+        890,
+        100
+      ],
+      "size": [
+        150,
+        64
+      ],
       "tag": "FRG-BAD / ORD-BAD",
       "sources": [
-        { "path": "src/pipelines/coffee_medallion/silver_governed.py", "line": 58, "end_line": 67, "label": "_quarantine" },
-        { "path": "src/pipelines/coffee_medallion/silver_governed.py", "line": 93, "end_line": 98, "label": "quarantine_orders" }
+        {
+          "path": "src/pipelines/coffee_medallion/silver_governed.py",
+          "line": 58,
+          "end_line": 67,
+          "label": "_quarantine"
+        },
+        {
+          "path": "src/pipelines/coffee_medallion/silver_governed.py",
+          "line": 93,
+          "end_line": 98,
+          "label": "quarantine_orders"
+        }
       ]
     },
     {
       "id": "gold",
       "type": "backend",
-      "label": "Gold Marts",
-      "sublabel": "materialized views",
-      "pos": [1100, 270],
-      "size": [150, 64],
+      "label": "Cafe KPIs",
+      "sublabel": "serving counter",
+      "pos": [
+        1100,
+        270
+      ],
+      "size": [
+        150,
+        64
+      ],
       "tag": "cold-chain",
       "sources": [
-        { "path": "src/pipelines/coffee_medallion/gold_marts.py", "line": 35, "end_line": 39, "label": "weather sales MV" },
-        { "path": "src/pipelines/coffee_medallion/gold_marts.py", "line": 80, "end_line": 89, "label": "cold-chain alerts" }
+        {
+          "path": "src/pipelines/coffee_medallion/gold_marts.py",
+          "line": 35,
+          "end_line": 39,
+          "label": "weather sales MV"
+        },
+        {
+          "path": "src/pipelines/coffee_medallion/gold_marts.py",
+          "line": 80,
+          "end_line": 89,
+          "label": "cold-chain alerts"
+        }
       ]
     },
     {
       "id": "uc_gov",
       "type": "security",
       "label": "UC Governance",
-      "sublabel": "masks · Metric Views",
-      "pos": [1100, 100],
-      "size": [150, 64],
+      "sublabel": "masks \u00b7 Metric Views",
+      "pos": [
+        1100,
+        100
+      ],
+      "size": [
+        150,
+        64
+      ],
       "tag": "mask_pii_email",
       "sources": [
-        { "path": "generated/uc_governance.sql", "line": 11, "end_line": 21, "label": "PII mask" },
-        { "path": "generated/uc_governance.sql", "line": 76, "end_line": 77, "label": "cafe KPIs MV" },
-        { "path": "generated/uc_governance.sql", "line": 161, "end_line": 162, "label": "fridge KPIs MV" }
+        {
+          "path": "generated/uc_governance.sql",
+          "line": 11,
+          "end_line": 21,
+          "label": "PII mask"
+        },
+        {
+          "path": "generated/uc_governance.sql",
+          "line": 76,
+          "end_line": 77,
+          "label": "cafe KPIs MV"
+        },
+        {
+          "path": "generated/uc_governance.sql",
+          "line": 161,
+          "end_line": 162,
+          "label": "fridge KPIs MV"
+        }
       ]
     },
     {
       "id": "verify",
       "type": "backend",
-      "label": "ODCS Wheel",
-      "sublabel": "pure Spark audit",
-      "pos": [1310, 270],
-      "size": [150, 64],
-      "tag": "ZERO DuckDB",
+      "label": "Promise checks",
+      "sublabel": "in-platform audit",
+      "pos": [
+        1310,
+        270
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "109/109 Spark Checks",
       "sources": [
-        { "path": "src/kowhai_lakehouse/contract_verifier.py", "line": 1, "end_line": 16, "label": "pure PySpark" },
-        { "path": "src/kowhai_lakehouse/contract_verifier.py", "line": 368, "end_line": 397, "label": "run_all + ledger" }
+        {
+          "path": "src/kowhai_lakehouse/contract_verifier.py",
+          "line": 1,
+          "end_line": 16,
+          "label": "pure PySpark"
+        },
+        {
+          "path": "src/kowhai_lakehouse/contract_verifier.py",
+          "line": 368,
+          "end_line": 397,
+          "label": "run_all + ledger"
+        }
       ]
     },
     {
@@ -151,11 +326,27 @@
       "type": "database",
       "label": "Audit Ledger",
       "sublabel": "contract_audit_results",
-      "pos": [1310, 430],
-      "size": [150, 64],
+      "pos": [
+        1310,
+        430
+      ],
+      "size": [
+        150,
+        64
+      ],
       "sources": [
-        { "path": "src/kowhai_lakehouse/contract_verifier.py", "line": 33, "end_line": 33, "label": "AUDIT_TABLE" },
-        { "path": "src/kowhai_lakehouse/contract_verifier.py", "line": 339, "end_line": 364, "label": "write_audit" }
+        {
+          "path": "src/kowhai_lakehouse/contract_verifier.py",
+          "line": 33,
+          "end_line": 33,
+          "label": "AUDIT_TABLE"
+        },
+        {
+          "path": "src/kowhai_lakehouse/contract_verifier.py",
+          "line": 339,
+          "end_line": 364,
+          "label": "write_audit"
+        }
       ]
     },
     {
@@ -163,11 +354,27 @@
       "type": "frontend",
       "label": "Genie Space",
       "sublabel": "Barista Genie",
-      "pos": [1520, 180],
-      "size": [150, 64],
+      "pos": [
+        1520,
+        180
+      ],
+      "size": [
+        150,
+        64
+      ],
       "sources": [
-        { "path": "resources/genie_spaces.yml", "line": 3, "end_line": 9, "label": "genie resource" },
-        { "path": "src/genie/kowhai_coffee_genie.geniespace.json", "line": 26, "end_line": 48, "label": "data sources" }
+        {
+          "path": "resources/genie_spaces.yml",
+          "line": 3,
+          "end_line": 9,
+          "label": "genie resource"
+        },
+        {
+          "path": "src/genie/kowhai_coffee_genie.geniespace.json",
+          "line": 26,
+          "end_line": 48,
+          "label": "data sources"
+        }
       ]
     },
     {
@@ -175,44 +382,152 @@
       "type": "frontend",
       "label": "Barista Cockpit",
       "sublabel": "Databricks App",
-      "pos": [1520, 360],
-      "size": [150, 64],
+      "pos": [
+        1520,
+        360
+      ],
+      "size": [
+        150,
+        64
+      ],
       "sources": [
-        { "path": "resources/apps.yml", "line": 3, "end_line": 20, "label": "app resource" }
+        {
+          "path": "resources/apps.yml",
+          "line": 3,
+          "end_line": 20,
+          "label": "app resource"
+        }
       ]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
-      "label": "Unity Catalog medallion (bronze → silver → gold)",
-      "wraps": ["uc_volume", "bronze", "silver", "quarantine", "gold", "uc_gov", "verify", "audit"]
+      "label": "3-station kitchen (receiving \u2192 rulebook \u2192 serving)",
+      "wraps": [
+        "uc_volume",
+        "bronze",
+        "silver",
+        "quarantine",
+        "gold",
+        "uc_gov",
+        "verify",
+        "audit"
+      ]
     },
     {
       "kind": "security-group",
-      "label": "Governed serve surface",
-      "wraps": ["uc_gov", "genie", "barista_app"]
+      "label": "Ask & act surface",
+      "wraps": [
+        "uc_gov",
+        "genie",
+        "barista_app"
+      ]
     }
   ],
   "connections": [
-    { "id": "weather-in", "from": "open_meteo", "to": "ingest", "label": "hourly forecast", "variant": "emphasis" },
-    { "id": "synth-in", "from": "synth_feeds", "to": "ingest", "label": "JSONL feeds", "fromSide": "right", "toSide": "bottom" },
-    { "id": "land-volume", "from": "ingest", "to": "uc_volume", "label": "land JSONL" },
-    { "id": "autoload", "from": "uc_volume", "to": "bronze", "label": "Auto Loader" },
-    { "id": "bronze-silver", "from": "bronze", "to": "silver", "label": "raw → typed", "variant": "emphasis" },
-    { "id": "silver-quarantine", "from": "silver", "to": "quarantine", "label": "expect drop", "variant": "security", "fromSide": "top", "toSide": "bottom" },
-    { "id": "silver-gold", "from": "silver", "to": "gold", "label": "clean rows", "variant": "emphasis" },
-    { "id": "gold-uc", "from": "gold", "to": "uc_gov", "label": "Metric Views", "fromSide": "top", "toSide": "bottom" },
-    { "id": "silver-mask", "from": "silver", "to": "uc_gov", "label": "PII mask", "variant": "security", "fromSide": "top", "toSide": "left" },
-    { "id": "gold-verify", "from": "gold", "to": "verify", "label": "ODCS checks", "variant": "emphasis" },
-    { "id": "verify-audit", "from": "verify", "to": "audit", "label": "append ledger", "fromSide": "bottom", "toSide": "top" },
-    { "id": "uc-genie", "from": "uc_gov", "to": "genie", "label": "MEASURE()", "variant": "emphasis" },
-    { "id": "uc-app", "from": "uc_gov", "to": "barista_app", "label": "SQL + triage", "fromSide": "right", "toSide": "left" }
+    {
+      "id": "weather-in",
+      "from": "open_meteo",
+      "to": "ingest",
+      "label": "hourly forecast",
+      "variant": "emphasis"
+    },
+    {
+      "id": "synth-in",
+      "from": "synth_feeds",
+      "to": "ingest",
+      "label": "JSONL feeds",
+      "fromSide": "right",
+      "toSide": "bottom"
+    },
+    {
+      "id": "land-volume",
+      "from": "ingest",
+      "to": "uc_volume",
+      "label": "land JSONL"
+    },
+    {
+      "id": "autoload",
+      "from": "uc_volume",
+      "to": "bronze",
+      "label": "Auto Loader"
+    },
+    {
+      "id": "bronze-silver",
+      "from": "bronze",
+      "to": "silver",
+      "label": "raw \u2192 typed",
+      "variant": "emphasis"
+    },
+    {
+      "id": "silver-quarantine",
+      "from": "silver",
+      "to": "quarantine",
+      "label": "expect drop",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "silver-gold",
+      "from": "silver",
+      "to": "gold",
+      "label": "clean rows",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gold-uc",
+      "from": "gold",
+      "to": "uc_gov",
+      "label": "Metric Views",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "silver-mask",
+      "from": "silver",
+      "to": "uc_gov",
+      "label": "PII mask",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "gold-verify",
+      "from": "gold",
+      "to": "verify",
+      "label": "ODCS checks",
+      "variant": "emphasis"
+    },
+    {
+      "id": "verify-audit",
+      "from": "verify",
+      "to": "audit",
+      "label": "append ledger",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "uc-genie",
+      "from": "uc_gov",
+      "to": "genie",
+      "label": "MEASURE()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "uc-app",
+      "from": "uc_gov",
+      "to": "barista_app",
+      "label": "SQL + triage",
+      "fromSide": "right",
+      "toSide": "left"
+    }
   ],
   "cards": [
     {
-      "dot": "orange",
-      "title": "Sources → Landing",
+      "dot": "cyan",
+      "title": "Sources \u2192 Landing",
       "items": [
         "Open-Meteo live weather via stdlib urllib with offline fallback",
         "Three synthetic cafe feeds (POS, fridge, loyalty CDC) land beside weather JSONL"
@@ -220,7 +535,7 @@
     },
     {
       "dot": "emerald",
-      "title": "LinkML Silver Gate",
+      "title": "Rulebook gate",
       "items": [
         "Compiled expectations drive @dp.expect_all_or_drop and quarantine side tables",
         "AUTO CDC builds loyalty SCD1/SCD2 including GDPR DELETE handling"
@@ -230,8 +545,8 @@
       "dot": "rose",
       "title": "Serve + Prove",
       "items": [
-        "UC Metric Views + Genie/App consume governed Gold",
-        "Pure-Spark ODCS wheel writes contract_audit_results — ZERO DuckDB"
+        "UC Metric Views + Genie/App consume cafe KPIs",
+        "A packaged checker writes pass/fail rows next to the live tables \u2014 so the cockpit shows proof, not vibes."
       ]
     }
   ]

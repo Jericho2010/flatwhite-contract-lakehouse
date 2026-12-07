@@ -8,7 +8,7 @@ Validates every contract three ways:
    SQL quality rules that are ``SELECT COUNT(*) ...`` with ``mustBe: 0`` and that
    double-escape regex backslashes for Spark RLIKE.
 
-Live table checks run on 100% native Databricks Spark, with no local SQL fallback engine.
+Live table checks run with Databricks Spark.
 """
 
 from __future__ import annotations

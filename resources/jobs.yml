@@ -2,7 +2,7 @@ resources:
   jobs:
     kowhai_e2e_orchestrator:
       name: kowhai_e2e_orchestrator
-      # 100% native Databricks Spark; no local SQL fallback engine.
+      # Contract checks execute with Databricks Spark.
       environments:
         - environment_key: kowhai_serverless_env
           spec:

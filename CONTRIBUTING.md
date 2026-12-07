@@ -1,23 +1,26 @@
 # Contributing
 
-Thanks for helping brew The Flat White Lakehouse.
+Thanks for helping make The Flat White Lakehouse easier to learn from and
+more reliable to run.
 
-## Ground rules
+## Project principles
 
-1. **LinkML is the single source of truth.** Change `models/linkml/*.yaml`, then run
-   `uv run kowhai-compile`. Never hand-edit `contracts/odcs/` or `generated/`. CI fails
-   if they drift from the model.
-2. **100% Databricks.** No DuckDB, no Mermaid. Contracts are verified with PySpark on
-   Databricks Serverless (`kowhai-verify-contracts`).
-3. **Spark RLIKE patterns are double-escaped.** A LinkML pattern `\s` becomes `'\\s'` in
-   Spark SQL text and `"\\\\s"` inside JSON. The compiler does this for you.
-4. **Warm milk is valid data.** `milk_temp_c > 5.0` is a Gold cold-chain alert, not a
-   contract violation. Contract bounds describe what the sensor can physically report.
+1. **Keep the rulebook in LinkML.** Change `models/linkml/*.yaml`, then run
+   `uv run kowhai-compile`. Never hand-edit `contracts/odcs/` or `generated/`;
+   CI checks that generated files match the model.
+2. **Run live table checks with Databricks Spark.** The
+   `kowhai-verify-contracts` command checks the deployed tables in the
+   workspace.
+3. **Let the compiler escape patterns.** A LinkML pattern `\s` becomes `'\\s'`
+   in Spark SQL text and `"\\\\s"` inside JSON.
+4. **A warm reading can be valid data.** `milk_temp_c > 5.0` is a Gold
+   cold-chain alert, not a physical-contract violation. The contract bounds
+   describe what the sensor can report.
 
 ## Local workflow
 
 ```bash
-./setup.sh          # uv sync + guard against duckdb + uv build --wheel
+./setup.sh          # sync dependencies and build the wheel
 ./run.sh            # ruff, compile, ODCS validation, build, pytest, drift check
 ```
 

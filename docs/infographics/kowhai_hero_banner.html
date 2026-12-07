@@ -5,145 +5,127 @@
 <title>The Flat White Lakehouse — Hero Banner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Source+Sans+3:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    width: 1600px;
-    height: 900px;
-    overflow: hidden;
-    font-family: "Source Sans 3", "Segoe UI", sans-serif;
-    background: linear-gradient(135deg, #1a120b 0%, #2c1810 42%, #3d2317 72%, #1e293b 100%);
-    color: #faf6f1;
-    position: relative;
-  }
-  .grain {
-    position: absolute; inset: 0; pointer-events: none; opacity: 0.08;
-    background-image: radial-gradient(rgba(255,255,255,0.35) 0.6px, transparent 0.7px);
-    background-size: 3px 3px;
+    width: 1600px; height: 900px; overflow: hidden;
+    font-family: "Inter", system-ui, sans-serif;
+    background: linear-gradient(145deg, #0B1120 0%, #0F172A 48%, #162033 100%);
+    color: #F1F5F9; position: relative;
   }
   .glow-a {
-    position: absolute; width: 720px; height: 720px; right: -160px; top: -220px;
-    background: radial-gradient(circle, rgba(255,54,33,0.28) 0%, rgba(232,185,35,0.12) 40%, transparent 70%);
+    position: absolute; width: 680px; height: 680px; right: -140px; top: -200px;
+    background: radial-gradient(circle, rgba(99,102,241,0.28) 0%, transparent 68%);
   }
   .glow-b {
-    position: absolute; width: 560px; height: 560px; left: -140px; bottom: -200px;
-    background: radial-gradient(circle, rgba(232,185,35,0.18) 0%, transparent 68%);
+    position: absolute; width: 520px; height: 520px; left: -120px; bottom: -180px;
+    background: radial-gradient(circle, rgba(16,185,129,0.16) 0%, transparent 70%);
   }
   .wrap {
-    position: relative; z-index: 2;
-    height: 100%;
+    position: relative; z-index: 2; height: 100%;
     padding: 56px 72px;
-    display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: 48px;
-    align-items: center;
+    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; align-items: center;
   }
   .eyebrow {
     display: inline-flex; align-items: center; gap: 10px;
     padding: 8px 16px; border-radius: 999px;
-    background: rgba(255,54,33,0.12);
-    border: 1px solid rgba(255,107,74,0.45);
-    color: #ffb4a6; font-size: 13px; font-weight: 800;
-    letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 26px;
+    background: rgb(99 102 241 / .14); border: 1px solid #334155;
+    color: #818CF8; font-size: 12.5px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 26px;
   }
   .dot {
     width: 9px; height: 9px; border-radius: 50%;
-    background: #e8b923; box-shadow: 0 0 12px #e8b923;
+    background: #38BDF8; box-shadow: 0 0 12px #38BDF8;
   }
   h1 {
-    font-family: Fraunces, Georgia, serif;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
     font-size: 52px; font-weight: 800; line-height: 1.08;
-    letter-spacing: -0.03em; color: #fffdf9; margin-bottom: 20px;
+    letter-spacing: -0.02em; color: #F1F5F9; margin-bottom: 20px;
   }
   h1 em {
     font-style: normal;
-    background: linear-gradient(90deg, #FF6B4A 0%, #e8b923 100%);
+    background: linear-gradient(90deg, #6366F1 0%, #38BDF8 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
   .subtitle {
-    font-size: 21px; line-height: 1.45; color: #e8dcc8;
+    font-size: 20px; line-height: 1.45; color: #94A3B8;
     max-width: 760px; margin-bottom: 34px; font-weight: 500;
   }
-  .subtitle strong { color: #fffdf9; font-weight: 800; }
+  .subtitle strong { color: #F1F5F9; font-weight: 700; }
   .pills { display: flex; flex-wrap: wrap; gap: 12px; }
   .pill {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 11px 16px; border-radius: 12px;
-    background: rgba(15, 23, 42, 0.45);
-    border: 1px solid rgba(232, 220, 200, 0.22);
-    font-size: 14.5px; font-weight: 700; color: #f3ebe0;
+    background: #0F172A; border: 1px solid #1E293B;
+    font-size: 14px; font-weight: 600; color: #F1F5F9;
   }
-  .pill strong { color: #e8b923; font-weight: 800; }
-  .pill.flame strong { color: #FF6B4A; }
-  .pill.foam strong { color: #bae6fd; }
-  .pill.pass strong { color: #6ee7b7; }
+  .pill strong { font-weight: 800; }
+  .pill.sky strong { color: #38BDF8; }
+  .pill.indigo strong { color: #818CF8; }
+  .pill.teal strong { color: #10B981; }
+  .pill.cyan strong { color: #38BDF8; }
 
   .card {
-    background: rgba(250, 246, 241, 0.96);
-    color: #1a120b;
-    border-radius: 22px;
-    padding: 28px 28px 24px;
-    box-shadow: 0 24px 48px rgba(0,0,0,0.35);
-    border: 1px solid rgba(232,185,35,0.35);
+    background: #FFFFFF; color: #0F172A;
+    border-radius: 22px; padding: 28px 28px 24px;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.35); border: 1px solid #E2E8F0;
   }
   .card-kicker {
-    font-size: 12px; font-weight: 800; letter-spacing: 0.12em;
-    text-transform: uppercase; color: #FF3621; margin-bottom: 10px;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #4F46E5; margin-bottom: 10px;
   }
   .card h2 {
-    font-family: Fraunces, Georgia, serif;
-    font-size: 28px; font-weight: 800; line-height: 1.15; margin-bottom: 18px;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    font-size: 26px; font-weight: 800; line-height: 1.2; margin-bottom: 18px; letter-spacing: -0.02em;
   }
   .stack { display: flex; flex-direction: column; gap: 10px; }
   .row {
     display: flex; justify-content: space-between; align-items: center;
     padding: 12px 14px; border-radius: 12px;
-    background: #fffdf9; border: 1px solid #e8dcc8;
+    background: #F8FAFC; border: 1px solid #E2E8F0;
   }
-  .row span { font-size: 14px; font-weight: 700; color: #3d2317; }
+  .row span { font-size: 14px; font-weight: 700; color: #0F172A; }
   .row code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px; font-weight: 700; color: #FF3621;
-    background: #fff1ee; padding: 4px 8px; border-radius: 6px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 12px; font-weight: 700; color: #4F46E5;
+    background: #EEF2FF; padding: 4px 8px; border-radius: 6px;
   }
-  .foot {
-    margin-top: 16px; font-size: 13px; color: #5c4636; line-height: 1.4;
-  }
+  .foot { margin-top: 16px; font-size: 13px; color: #475569; line-height: 1.45; }
+  .foot .rose { color: #E11D48; font-weight: 800; }
+  .foot .amber { color: #D97706; font-weight: 800; }
 </style>
 </head>
 <body>
-  <div class="grain"></div>
   <div class="glow-a"></div>
   <div class="glow-b"></div>
   <div class="wrap">
     <div>
-      <div class="eyebrow"><span class="dot"></span>Kōwhai Coffee Co. · Flat White Contract Lakehouse</div>
-      <h1>The Flat White Lakehouse<br/><em>Learning LinkML &amp; Data Contracts</em><br/>on 100% Pure Databricks</h1>
+      <div class="eyebrow"><span class="dot"></span>Kōwhai Coffee Co. · Flat White Lakehouse</div>
+      <h1>The Flat White Lakehouse<br/><em>One rulebook. Clean data. Real alerts.</em></h1>
       <p class="subtitle">
-        A neighborhood coffee chain as the teaching story —
-        <strong>real Open-Meteo weather</strong> plus synthetic cafe feeds,
-        compiled from one LinkML YAML into contracts, Silver quarantine,
-        UC Metric Views, Genie, and a Barista Cockpit Native App.
+        One fictional NZ coffee chain. One shared rulebook.
+        From fridge sensors and till receipts to a live barista dashboard —
+        so <strong>bad data never quietly becomes a business decision</strong>.
       </p>
       <div class="pills">
-        <div class="pill flame"><strong>100%</strong> Pure Databricks · Zero DuckDB</div>
-        <div class="pill"><strong>Live</strong> Open-Meteo + 3 Synthetic Feeds</div>
-        <div class="pill foam"><strong>DABs</strong> Notebooks → Python Wheel</div>
-        <div class="pill pass"><strong>LDP + Genie</strong> + Native App</div>
+        <div class="pill sky"><strong>Live weather</strong> from Open-Meteo</div>
+        <div class="pill indigo"><strong>Rules in Git</strong> → automatic checks</div>
+        <div class="pill teal"><strong>Learn in notebooks</strong> → run as a package</div>
+        <div class="pill cyan"><strong>Ask in plain English</strong> · Genie + App</div>
       </div>
     </div>
     <div class="card">
-      <div class="card-kicker">Four NZ Cafes · One Semantic Spine</div>
-      <h2>From espresso machine telemetry to governed Gold marts</h2>
+      <div class="card-kicker">Four cafes · one rulebook</div>
+      <h2>Sensors and sales become trusted cafe KPIs</h2>
       <div class="stack">
         <div class="row"><span>Auckland</span><code>KC-AKL-01</code></div>
         <div class="row"><span>Wellington</span><code>KC-WLG-01</code></div>
         <div class="row"><span>Christchurch</span><code>KC-CHC-01</code></div>
         <div class="row"><span>Queenstown</span><code>KC-ZQN-01</code></div>
       </div>
-      <p class="foot">Teaching punchline: <strong>−99.9°C</strong> unplugged probe is quarantined;
-        <strong>+9.4°C</strong> warm milk is valid Silver data that fires a Gold cold-chain alert.</p>
+      <p class="foot"><span class="rose">−99.9°C</span> = broken probe (blocked).
+        <span class="amber">+9.4°C</span> = real warm milk (kept, then alerted).</p>
     </div>
   </div>
 </body>

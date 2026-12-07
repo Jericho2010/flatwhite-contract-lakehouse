@@ -1,6 +1,12 @@
 # Concepts and portability: the quick cheat sheet
 
-The Flat White Lakehouse has several pieces because each answers a different
+Start with the cafe problem: keep the original fridge reading, set aside an
+impossible value such as **-99.9°C**, and still alert someone about a
+believable **+9.4°C** reading. A **data contract** is the testable promise
+that helps make that distinction. LinkML is the readable rulebook that
+describes the promise; the other pieces each help apply or use it.
+
+The Flat White Lakehouse has several parts because each answers a different
 question. They work together, but they are not interchangeable.
 
 ## What each piece does
@@ -43,7 +49,7 @@ experiences.
 | **Healthcare** | A broken SpO2 probe emits a value outside the instrument's agreed physical range. | A plausible ward vital crosses a clinician-defined escalation policy and becomes a clinical alert, not a malformed-data rejection. |
 | **Banking** | A negative fee is rejected when the source contract says fees cannot be negative; preserve the event for investigation rather than silently deleting it. | A structurally valid but suspicious transaction remains available to trigger a fraud alert. |
 | **Energy grid** | A meter reports `-999 V`, outside its declared measurement range, so it is quarantined as a likely sensor fault. | A plausible peak-load or outage signal remains in the governed data and raises an operations alert. |
-| **E-commerce** | An impossible negative item count or malformed currency value fails the order contract and is quarantined. | A valid low-stock or delayed-shipment event remains visible as an operational alert. |
+| **E-commerce** | An impossible negative item count or malformed currency value fails the order contract and is quarantined. | A valid low-stock or late-delivery event remains visible as an operational alert. |
 
 These are teaching examples, not clinical, financial, or engineering
 threshold recommendations. Domain experts must define the ranges, policies,

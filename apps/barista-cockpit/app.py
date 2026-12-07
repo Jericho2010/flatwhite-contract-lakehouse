@@ -3,8 +3,9 @@
 Live mode  : Databricks Serverless SQL Warehouse via the databricks-sdk Statement Execution
              API (named, typed parameters only) and the Genie Conversation API.
 Demo mode  : a deterministic in-memory fixture (seed=42) with the same cafes and poison pills,
-             so ``./run.sh --serve-app`` works offline in seconds. 100% Pure Databricks Spark;
-             no local SQL fallback engine.
+             so ``./run.sh --serve-app`` works offline in seconds.
+
+Runs directly on Databricks SQL Warehouse with a local offline demo mode.
 
 Environment:
   KOWHAI_CATALOG            Unity Catalog catalog (default "workspace")
@@ -101,7 +102,9 @@ STATE = RuntimeState()
 app = FastAPI(
     title="Kōwhai Barista & Data Contract Cockpit",
     version="1.0.0",
-    description="Cafe + weather KPIs, LinkML glass-box quarantine, Spark ODCS audit and Genie.",
+    description=(
+        "Café pulse, bad data vs real alerts, promise (data contract) checks and Ask the Data."
+    ),
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 

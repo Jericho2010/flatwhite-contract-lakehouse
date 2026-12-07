@@ -2,34 +2,101 @@
   "schema_version": 2,
   "diagram_type": "workflow",
   "meta": {
-    "title": "Notebooks → Python Wheel → DAB Job → CI Zero-Drift",
+    "title": "Notebook \u2192 package \u2192 scheduled job \u2192 CI proof",
     "output": "docs/diagrams/kowhai-notebooks-to-wheel-dab.html",
     "quality_profile": "showcase",
     "repository": {
-      "url": "https://github.com/kowhai-coffee/flat-white-lakehouse",
-      "revision": "b76a88ac3884aefcbbbc6f20fe4055862bc1a097",
+      "url": "https://github.com/Jericho2010/flatwhite-contract-lakehouse",
+      "revision": "04201056d7d2eeb56bb8e3126f4b8debdbbb6e29",
       "link_mode": "local-only",
       "provider": "github"
     }
   },
   "lanes": [
-    { "id": "explore", "label": "Exploratory Notebooks" },
-    { "id": "package", "label": "Package & Bundle" },
-    { "id": "orchestrate", "label": "Serverless Job Tasks" },
-    { "id": "ci", "label": "CI Zero-Drift Gate", "variant": "exception" }
+    {
+      "id": "explore",
+      "label": "Exploratory Notebooks"
+    },
+    {
+      "id": "package",
+      "label": "Package & Bundle"
+    },
+    {
+      "id": "orchestrate",
+      "label": "Serverless Job Tasks"
+    },
+    {
+      "id": "ci",
+      "label": "CI Zero-Drift Gate",
+      "variant": "exception"
+    }
   ],
   "phases": [
-    { "id": "learn", "label": "Learn + prototype", "fromCol": 0, "toCol": 1 },
-    { "id": "build", "label": "Wheel + DAB", "fromCol": 2, "toCol": 2, "variant": "emphasis" },
-    { "id": "run", "label": "Orchestrate + prove", "fromCol": 3, "toCol": 5, "variant": "dashed" }
+    {
+      "id": "learn",
+      "label": "Learn + prototype",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "build",
+      "label": "Wheel + DAB",
+      "fromCol": 2,
+      "toCol": 2,
+      "variant": "emphasis"
+    },
+    {
+      "id": "run",
+      "label": "Orchestrate + prove",
+      "fromCol": 3,
+      "toCol": 5,
+      "variant": "dashed"
+    }
   ],
   "groups": [
-    { "id": "nb_path", "label": "Interactive path", "lane": "explore", "fromCol": 0, "toCol": 2, "variant": "emphasis" },
-    { "id": "wheel_path", "label": "Production artefact", "lane": "package", "fromCol": 2, "toCol": 2, "variant": "dashed" },
-    { "id": "job_path", "label": "kowhai_e2e_orchestrator", "lane": "orchestrate", "fromCol": 3, "toCol": 5, "variant": "emphasis" },
-    { "id": "ci_path", "label": "GitHub Actions", "lane": "ci", "fromCol": 5, "toCol": 5, "variant": "security" }
+    {
+      "id": "nb_path",
+      "label": "Interactive path",
+      "lane": "explore",
+      "fromCol": 0,
+      "toCol": 2,
+      "variant": "emphasis"
+    },
+    {
+      "id": "wheel_path",
+      "label": "Production artefact",
+      "lane": "package",
+      "fromCol": 2,
+      "toCol": 2,
+      "variant": "dashed"
+    },
+    {
+      "id": "job_path",
+      "label": "kowhai_e2e_orchestrator",
+      "lane": "orchestrate",
+      "fromCol": 3,
+      "toCol": 5,
+      "variant": "emphasis"
+    },
+    {
+      "id": "ci_path",
+      "label": "GitHub Actions",
+      "lane": "ci",
+      "fromCol": 5,
+      "toCol": 5,
+      "variant": "security"
+    }
   ],
-  "mainPath": ["nb01", "nb02", "nb04", "package", "task1", "task2", "task3", "task4"],
+  "mainPath": [
+    "nb01",
+    "nb02",
+    "nb04",
+    "package",
+    "task1",
+    "task2",
+    "task3",
+    "task4"
+  ],
   "nodes": [
     {
       "id": "nb01",
@@ -40,7 +107,12 @@
       "sublabel": "Learn LinkML",
       "width": 128,
       "sources": [
-        { "path": "notebooks/01_learn_linkml_mechanics.py", "line": 1, "end_line": 20, "label": "SchemaView walk" }
+        {
+          "path": "notebooks/01_learn_linkml_mechanics.py",
+          "line": 1,
+          "end_line": 20,
+          "label": "SchemaView walk"
+        }
       ]
     },
     {
@@ -52,7 +124,12 @@
       "sublabel": "Bootstrap + ingest",
       "width": 128,
       "sources": [
-        { "path": "notebooks/02_bootstrap_and_ingest.py", "line": 1, "end_line": 30, "label": "UC bootstrap" }
+        {
+          "path": "notebooks/02_bootstrap_and_ingest.py",
+          "line": 1,
+          "end_line": 30,
+          "label": "UC bootstrap"
+        }
       ]
     },
     {
@@ -65,7 +142,12 @@
       "width": 128,
       "yOffset": -90,
       "sources": [
-        { "path": "notebooks/03_apply_uc_governance_and_metrics.py", "line": 1, "end_line": 25, "label": "apply SQL" }
+        {
+          "path": "notebooks/03_apply_uc_governance_and_metrics.py",
+          "line": 1,
+          "end_line": 25,
+          "label": "apply SQL"
+        }
       ]
     },
     {
@@ -78,7 +160,12 @@
       "tag": "pre-wheel",
       "width": 128,
       "sources": [
-        { "path": "notebooks/04_interactive_contract_audit.py", "line": 1, "end_line": 30, "label": "pure Spark demo" }
+        {
+          "path": "notebooks/04_interactive_contract_audit.py",
+          "line": 1,
+          "end_line": 30,
+          "label": "pure Spark demo"
+        }
       ]
     },
     {
@@ -87,12 +174,22 @@
       "col": 2,
       "type": "cloud",
       "label": "Wheel + DAB",
-      "sublabel": "pyproject · databricks.yml",
+      "sublabel": "pyproject \u00b7 databricks.yml",
       "tag": "engine:direct",
       "width": 150,
       "sources": [
-        { "path": "pyproject.toml", "line": 14, "end_line": 35, "label": "name + entrypoints" },
-        { "path": "databricks.yml", "line": 1, "end_line": 12, "label": "bundle + whl" }
+        {
+          "path": "pyproject.toml",
+          "line": 14,
+          "end_line": 35,
+          "label": "name + entrypoints"
+        },
+        {
+          "path": "databricks.yml",
+          "line": 1,
+          "end_line": 12,
+          "label": "bundle + whl"
+        }
       ]
     },
     {
@@ -104,7 +201,12 @@
       "sublabel": "bootstrap_and_ingest",
       "width": 132,
       "sources": [
-        { "path": "resources/jobs.yml", "line": 23, "end_line": 28, "label": "notebook_task" }
+        {
+          "path": "resources/jobs.yml",
+          "line": 23,
+          "end_line": 28,
+          "label": "notebook_task"
+        }
       ]
     },
     {
@@ -116,7 +218,12 @@
       "sublabel": "medallion pipeline",
       "width": 132,
       "sources": [
-        { "path": "resources/jobs.yml", "line": 30, "end_line": 34, "label": "pipeline_task" }
+        {
+          "path": "resources/jobs.yml",
+          "line": 30,
+          "end_line": 34,
+          "label": "pipeline_task"
+        }
       ]
     },
     {
@@ -129,7 +236,12 @@
       "width": 132,
       "yOffset": -70,
       "sources": [
-        { "path": "resources/jobs.yml", "line": 36, "end_line": 43, "label": "notebook 03" }
+        {
+          "path": "resources/jobs.yml",
+          "line": 36,
+          "end_line": 43,
+          "label": "notebook 03"
+        }
       ]
     },
     {
@@ -139,11 +251,16 @@
       "type": "backend",
       "label": "Task 4 Wheel",
       "sublabel": "kowhai-verify-contracts",
-      "tag": "ZERO DuckDB",
+      "tag": "packaged verifier",
       "width": 132,
       "yOffset": 70,
       "sources": [
-        { "path": "resources/jobs.yml", "line": 45, "end_line": 54, "label": "python_wheel_task" }
+        {
+          "path": "resources/jobs.yml",
+          "line": 45,
+          "end_line": 54,
+          "label": "python_wheel_task"
+        }
       ]
     },
     {
@@ -152,40 +269,98 @@
       "col": 5,
       "type": "security",
       "label": "CI Gate",
-      "sublabel": "compile · diff · pytest",
+      "sublabel": "compile \u00b7 diff \u00b7 pytest",
       "tag": "zero-drift",
       "width": 140,
       "sources": [
-        { "path": ".github/workflows/ci.yml", "line": 29, "end_line": 54, "label": "ruff→compile→wheel→pytest" }
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 29,
+          "end_line": 54,
+          "label": "ruff\u2192compile\u2192wheel\u2192pytest"
+        }
       ]
     }
   ],
   "edges": [
-    { "id": "n1-n2", "from": "nb01", "to": "nb02", "variant": "default" },
-    { "id": "n2-n3", "from": "nb02", "to": "nb03", "label": "gov path", "variant": "dashed", "role": "branch" },
-    { "id": "n2-n4", "from": "nb02", "to": "nb04", "label": "explore audit", "variant": "emphasis" },
-    { "id": "n4-pkg", "from": "nb04", "to": "package", "label": "freeze verifier", "variant": "emphasis" },
-    { "id": "pkg-t1", "from": "package", "to": "task1", "label": "bundle run", "variant": "emphasis" },
-    { "id": "t1-t2", "from": "task1", "to": "task2", "variant": "default" },
-    { "id": "t2-t3", "from": "task2", "to": "task3", "variant": "default" },
-    { "id": "t3-t4", "from": "task3", "to": "task4", "label": "wheel task", "variant": "emphasis" },
-    { "id": "pkg-ci", "from": "package", "to": "ci_gate", "label": "Git artefacts", "variant": "security", "role": "branch" }
+    {
+      "id": "n1-n2",
+      "from": "nb01",
+      "to": "nb02",
+      "variant": "default"
+    },
+    {
+      "id": "n2-n3",
+      "from": "nb02",
+      "to": "nb03",
+      "label": "gov path",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "n2-n4",
+      "from": "nb02",
+      "to": "nb04",
+      "label": "explore audit",
+      "variant": "emphasis"
+    },
+    {
+      "id": "n4-pkg",
+      "from": "nb04",
+      "to": "package",
+      "label": "freeze verifier",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pkg-t1",
+      "from": "package",
+      "to": "task1",
+      "label": "declare job",
+      "variant": "emphasis"
+    },
+    {
+      "id": "t1-t2",
+      "from": "task1",
+      "to": "task2",
+      "variant": "default"
+    },
+    {
+      "id": "t2-t3",
+      "from": "task2",
+      "to": "task3",
+      "variant": "default"
+    },
+    {
+      "id": "t3-t4",
+      "from": "task3",
+      "to": "task4",
+      "label": "packaged verifier",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pkg-ci",
+      "from": "package",
+      "to": "ci_gate",
+      "label": "CI proves no drift",
+      "variant": "security",
+      "role": "branch"
+    }
   ],
   "cards": [
     {
       "dot": "cyan",
       "title": "Notebooks first",
       "items": [
-        "01–04 teach LinkML, bootstrap, governance, and interactive ODCS without SystemExit",
+        "01\u201304 teach LinkML, bootstrap, governance, and interactive ODCS without SystemExit",
         "Patterns proven interactively graduate into the production wheel entrypoint"
       ]
     },
     {
-      "dot": "orange",
+      "dot": "cyan",
       "title": "One DAB bundle",
       "items": [
         "databricks.yml artifacts.kowhai_lakehouse builds the wheel with uv",
-        "kowhai_e2e_orchestrator runs four Serverless tasks — ZERO DuckDB dependencies"
+        "One job runs four serverless steps \u2014 ingest, clean, govern, prove \u2014 from the same bundle."
       ]
     },
     {
