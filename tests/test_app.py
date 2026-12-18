@@ -16,6 +16,12 @@ APP_DIR = ROOT / "apps" / "barista-cockpit"
 
 
 def _load_app_module():
+    # Databricks Apps / uvicorn --app-dir run with the app folder on sys.path; mirror that and
+    # drop cached ``cockpit`` modules so every test starts from fresh in-memory state.
+    if str(APP_DIR) not in sys.path:
+        sys.path.insert(0, str(APP_DIR))
+    for name in [m for m in sys.modules if m == "cockpit" or m.startswith("cockpit.")]:
+        del sys.modules[name]
     spec = importlib.util.spec_from_file_location("barista_cockpit_app", APP_DIR / "app.py")
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -303,7 +309,7 @@ def test_live_triage_insert_uses_named_parameters(monkeypatch, mod) -> None:
     monkeypatch.setenv("KOWHAI_DEMO_MODE", "false")
     monkeypatch.setenv("DATABRICKS_WAREHOUSE_ID", "wh-1")
     fake = _FakeStatements()
-    monkeypatch.setattr(mod, "_workspace_client", lambda: _Obj(statement_execution=fake))
+    monkeypatch.setattr(mod.warehouse, "workspace_client", lambda: _Obj(statement_execution=fake))
     note = "Robert'); DROP TABLE students;--"
     res = TestClient(mod.app).post(
         "/api/triage",
@@ -354,7 +360,10 @@ def test_live_kpis_falls_back_when_metric_view_missing(monkeypatch, mod) -> None
                 result=_Obj(data_array=[gold_row]),
             )
 
-    monkeypatch.setattr(mod, "_workspace_client", lambda: _Obj(statement_execution=Statements()))
+    statements = Statements()
+    monkeypatch.setattr(
+        mod.warehouse, "workspace_client", lambda: _Obj(statement_execution=statements)
+    )
     body = TestClient(mod.app).get("/api/kpis").json()
     assert body["mode"] == "live"
     assert "fallback" in body["source"]

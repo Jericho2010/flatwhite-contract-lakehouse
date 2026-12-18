@@ -87,36 +87,41 @@ databricks "${PROFILE_ARGS[@]}" bundle validate -t dev \
     --var="catalog=${CATALOG}" \
     --var="warehouse_id=${WAREHOUSE_ID}"
 
-echo "[deploy] 3/5 Deploying flatwhite-contract-lakehouse bundle..."
-# First-time workspaces often lack gold_coffee Metric Views; Genie Space create can fail
-# until kowhai_e2e_orchestrator materializes gold. Defer Genie, run job, re-deploy.
-if ! databricks "${PROFILE_ARGS[@]}" bundle deploy -t dev \
-    --var="catalog=${CATALOG}" \
-    --var="warehouse_id=${WAREHOUSE_ID}"; then
-    echo "[deploy] First-time workspace bootstrap detected (gold_coffee Metric Views not yet materialized)."
-    echo "[deploy] Temporarily deferring Genie Space resource until after the initial orchestrator run..."
-    TMP_GENIE="$(mktemp)"
-    mv resources/genie_spaces.yml "$TMP_GENIE"
-    trap 'mv -f "$TMP_GENIE" resources/genie_spaces.yml 2>/dev/null || true' EXIT
-    databricks "${PROFILE_ARGS[@]}" bundle deploy -t dev \
-        --var="catalog=${CATALOG}" \
-        --var="warehouse_id=${WAREHOUSE_ID}"
-    databricks "${PROFILE_ARGS[@]}" bundle run -t dev \
-        --var="catalog=${CATALOG}" \
-        --var="warehouse_id=${WAREHOUSE_ID}" \
-        kowhai_e2e_orchestrator
-    mv -f "$TMP_GENIE" resources/genie_spaces.yml
-    trap - EXIT
-    echo "[deploy] Re-deploying full bundle including Genie Space now that gold_coffee exists..."
-    databricks "${PROFILE_ARGS[@]}" bundle deploy -t dev \
-        --var="catalog=${CATALOG}" \
-        --var="warehouse_id=${WAREHOUSE_ID}"
-else
+BUNDLE_VARS=(--var="catalog=${CATALOG}" --var="warehouse_id=${WAREHOUSE_ID}")
+
+# The Genie Space references gold_coffee Metric Views, which only exist after the first
+# orchestrator run. Detect that case explicitly rather than guessing from a failed deploy.
+if databricks "${PROFILE_ARGS[@]}" tables get "${CATALOG}.gold_coffee.mv_daily_cafe_kpis" \
+    >/dev/null 2>&1; then
+    echo "[deploy] 3/5 Deploying flatwhite-contract-lakehouse bundle..."
+    databricks "${PROFILE_ARGS[@]}" bundle deploy -t dev "${BUNDLE_VARS[@]}"
     echo "[deploy] 4/5 Running 4-task kowhai_e2e_orchestrator job..."
-    databricks "${PROFILE_ARGS[@]}" bundle run -t dev \
-        --var="catalog=${CATALOG}" \
-        --var="warehouse_id=${WAREHOUSE_ID}" \
-        kowhai_e2e_orchestrator
+    databricks "${PROFILE_ARGS[@]}" bundle run -t dev "${BUNDLE_VARS[@]}" kowhai_e2e_orchestrator
+else
+    echo "[deploy] 3/5 First-time workspace: ${CATALOG}.gold_coffee Metric Views do not exist yet."
+    echo "[deploy]     Bootstrapping from a staged copy without the Genie Space and App resources"
+    echo "[deploy]     (the App references the Genie Space id). The repo is not modified."
+    # Note: the staged deploy shares this bundle's remote state, so if a Genie Space or App
+    # was deployed before and the Metric View was later dropped, this step removes them; the
+    # full re-deploy below recreates both.
+    STAGE_DIR="$(mktemp -d)"
+    trap 'rm -rf "$STAGE_DIR"' EXIT
+    git ls-files -co --exclude-standard -z | grep -zv -e '^resources/genie_spaces\.yml$' -e '^resources/apps\.yml$' \
+        | xargs -0 cp --parents -t "$STAGE_DIR"
+    if [[ -d dist ]]; then
+        cp -r dist "$STAGE_DIR/"
+    fi
+    (
+        cd "$STAGE_DIR"
+        databricks "${PROFILE_ARGS[@]}" bundle deploy -t dev "${BUNDLE_VARS[@]}"
+        echo "[deploy] 4/5 Running 4-task kowhai_e2e_orchestrator job (bootstrap)..."
+        databricks "${PROFILE_ARGS[@]}" bundle run -t dev "${BUNDLE_VARS[@]}" \
+            kowhai_e2e_orchestrator
+    )
+    rm -rf "$STAGE_DIR"
+    trap - EXIT
+    echo "[deploy]     Re-deploying the full bundle (with Genie Space and App) from the repo..."
+    databricks "${PROFILE_ARGS[@]}" bundle deploy -t dev "${BUNDLE_VARS[@]}"
 fi
 
 if [[ "$DEPLOY_APP" == "true" ]]; then
