@@ -2,7 +2,7 @@ apiVersion: v3.1.0
 kind: DataContract
 id: kowhai-silver-fridge-telemetry
 name: Kōwhai Silver Milk Fridge Telemetry
-version: 1.0.0
+version: 1.1.0
 status: active
 domain: kowhai-coffee
 dataProduct: flat-white-lakehouse
@@ -32,7 +32,10 @@ slaProperties:
 - property: latency
   value: 5
   unit: minutes
-  description: Maximum end-to-end freshness from landing to this table.
+  element: silver_fridge_telemetry
+  driver: operational
+  description: Maximum minutes since this table was last updated. Checked by kowhai-verify-contracts as
+    a warning.
 schema:
 - name: silver_fridge_telemetry
   physicalName: silver_fridge_telemetry

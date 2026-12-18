@@ -70,6 +70,87 @@
             "title": "CafeOrder",
             "type": "object"
         },
+        "ColdChainAlertReading": {
+            "additionalProperties": false,
+            "description": "Gold fridge reading classified against the 5.0C cold-chain threshold, curated into gold_coffee.gold_fridge_cold_chain_alerts. Warm milk is valid data and a business alert, not a contract violation.",
+            "properties": {
+                "battery_pct": {
+                    "description": "Sensor battery level percentage.",
+                    "maximum": 100.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                },
+                "cold_chain_alert_flag": {
+                    "description": "1 for COLD_CHAIN_ALERT, 0 for NORMAL (for summing in the Metric View).",
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "cold_chain_status": {
+                    "$ref": "#/$defs/ColdChainStatus",
+                    "description": "COLD_CHAIN_ALERT when milk_temp_c is above 5.0C, otherwise NORMAL."
+                },
+                "door_open_seconds": {
+                    "description": "Seconds the fridge door was open during the reading window.",
+                    "maximum": 3600,
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "fridge_id": {
+                    "description": "Fridge identifier within the store (FRIDGE-<nn>).",
+                    "pattern": "^FRIDGE-[0-9]{2}$",
+                    "type": "string"
+                },
+                "milk_temp_c": {
+                    "description": "Milk probe temperature in degrees Celsius.",
+                    "maximum": 40.0,
+                    "minimum": -15.0,
+                    "type": "number"
+                },
+                "reading_date": {
+                    "description": "Calendar date of the reading (UTC).",
+                    "format": "date",
+                    "type": "string"
+                },
+                "reading_id": {
+                    "description": "Unique telemetry packet identifier emitted by the fridge sensor.",
+                    "type": "string"
+                },
+                "recorded_at": {
+                    "description": "UTC timestamp recorded by the sensor.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "store_id": {
+                    "description": "Store code hosting the fridge (KC-<city>-<nn>).",
+                    "pattern": "^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "reading_id",
+                "store_id",
+                "fridge_id",
+                "recorded_at",
+                "reading_date",
+                "milk_temp_c",
+                "door_open_seconds",
+                "battery_pct",
+                "cold_chain_status",
+                "cold_chain_alert_flag"
+            ],
+            "title": "ColdChainAlertReading",
+            "type": "object"
+        },
+        "ColdChainStatus": {
+            "description": "Business status of a milk fridge reading against the cold-chain threshold.",
+            "enum": [
+                "NORMAL",
+                "COLD_CHAIN_ALERT"
+            ],
+            "title": "ColdChainStatus",
+            "type": "string"
+        },
         "ContractAuditResult": {
             "additionalProperties": false,
             "description": "One ODCS contract verification result per contract per run, appended by kowhai-verify-contracts. Per-check detail lives in the summary JSON.",

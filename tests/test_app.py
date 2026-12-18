@@ -186,8 +186,13 @@ def test_contracts_audit_and_glass_box_rules(client: TestClient) -> None:
     body = client.get("/api/contracts").json()
     assert "Databricks Spark" in body["engine"] and "PySpark" in body["engine"]
     assert body["audit_table"] == "workspace.governance_coffee.contract_audit_results"
-    assert body["summary"]["contracts"] == 4
-    assert body["summary"]["passed"] == 4
+    assert body["summary"]["contracts"] == 6
+    assert body["summary"]["passed"] == 6
+    # A stale table is a warning: reported, but the promise still passes.
+    assert body["summary"]["checks_warned"] == 1
+    assert body["summary"]["checks_failed"] == 0
+    contracts = {p.name for p in (ROOT / "contracts" / "odcs").glob("*.odcs.yaml")}
+    assert {r["contract_file"] for r in body["latest"]} == contracts
     tables = {t["table"]: t for t in body["linkml_rules"]["tables"]}
     assert "silver_coffee.silver_fridge_telemetry" in tables
     milk = next(

@@ -17,6 +17,7 @@ Routes live here; the pieces they use live in the ``cockpit`` package next to th
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -89,6 +90,14 @@ def quarantine() -> dict[str, Any]:
     return warehouse.live_or_error(queries.live_quarantine)
 
 
+def _warning_count(summary: Any) -> int:
+    """Warning-severity checks (e.g. freshness) recorded in an audit row's summary JSON."""
+    try:
+        return len(json.loads(summary or "{}").get("warning_checks") or [])
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
 @app.get("/api/contracts")
 def contracts() -> dict[str, Any]:
     audit = (
@@ -98,6 +107,8 @@ def contracts() -> dict[str, Any]:
     )
     latest_run = audit[0]["run_id"] if audit else None
     latest = [r for r in audit if r["run_id"] == latest_run]
+    for row in audit:
+        row["checks_warned"] = _warning_count(row.get("summary"))
     return {
         "mode": "demo" if STATE.demo_mode else "live",
         "engine": "100% Pure Databricks Spark (PySpark; kowhai-verify-contracts)",
@@ -110,6 +121,7 @@ def contracts() -> dict[str, Any]:
             "passed": sum(1 for r in latest if r["passed"]),
             "checks_total": sum(r["checks_total"] for r in latest),
             "checks_failed": sum(r["checks_failed"] for r in latest),
+            "checks_warned": sum(r["checks_warned"] for r in latest),
         },
         "linkml_rules": load_glass_box_rules(),
     }

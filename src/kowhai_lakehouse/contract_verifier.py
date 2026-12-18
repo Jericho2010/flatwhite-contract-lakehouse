@@ -10,10 +10,15 @@ For each ``contracts/odcs/*.odcs.yaml`` and each schema object:
 5. every ODCS ``type: sql`` quality rule meets its threshold (``mustBe: 0``)
 6. Silver PII columns carry the Unity Catalog column mask named in the contract
    (on the table and on its SCD2 ``_history`` sibling, when that exists)
+7. the table was updated within the contract's ``slaProperties`` latency (freshness)
+
+Each check has a severity. ``error`` checks decide whether a contract passes. ``warning``
+checks (freshness, and quality rules the contract marks ``severity: warning``) are
+reported but never fail the run.
 
 One audit row per contract is appended to
 ``<catalog>.governance_coffee.contract_audit_results``; per-check detail lives in the
-``summary`` JSON. Failures raise ``RuntimeError`` after the audit rows are written.
+``summary`` JSON. Error failures raise ``RuntimeError`` after the audit rows are written.
 """
 
 from __future__ import annotations
@@ -78,6 +83,15 @@ class CheckResult:
     observed: Any = None
     expected: Any = None
     detail: str = ""
+    severity: str = "error"  # "error" fails the contract; "warning" is reported only
+
+    @property
+    def is_error(self) -> bool:
+        return not self.passed and self.severity == "error"
+
+    @property
+    def is_warning(self) -> bool:
+        return not self.passed and self.severity != "error"
 
 
 def qualify_query(query: str, physical_name: str, fqn: str) -> str:
@@ -229,12 +243,19 @@ def verify_schema_object(
             continue
         name = str(rule.get("name") or "sql_rule")
         query = qualify_query(str(rule["query"]), physical, fqn)
+        severity = "error" if str(rule.get("severity", "error")) == "error" else "warning"
         try:
             value = _scalar(spark, query)
             ok, expected = _threshold_ok(rule, value)
-            record(name, "quality_sql", ok, observed=value, expected=expected)
+            record(name, "quality_sql", ok, observed=value, expected=expected, severity=severity)
         except Exception as exc:
-            record(name, "quality_sql", False, detail=f"query error: {str(exc)[:200]}")
+            record(
+                name,
+                "quality_sql",
+                False,
+                detail=f"query error: {str(exc)[:200]}",
+                severity=severity,
+            )
 
     if schema_name.startswith("silver"):
         for prop in props:
@@ -286,14 +307,78 @@ def verify_contract(spark: Any, contract_path: Path, catalog: str) -> dict[str, 
                     detail=str(exc)[:300],
                 )
             )
-    failed = [c for c in checks if not c.passed]
+    checks.extend(verify_freshness(spark, catalog, schema_name, doc))
+    failed = [c for c in checks if c.is_error]
     return {
         "contract_id": str(doc.get("id", contract_path.stem)),
         "contract_file": contract_path.name,
         "passed": not failed and bool(checks),
         "checks": checks,
         "failed": failed,
+        "warnings": [c for c in checks if c.is_warning],
     }
+
+
+def _check_detail(c: CheckResult) -> dict[str, Any]:
+    return {k: (str(v) if k in ("observed", "expected") else v) for k, v in asdict(c).items()}
+
+
+def table_age_minutes(spark: Any, fqn: str) -> float | None:
+    """Minutes since ``fqn`` last changed, measured on the Spark side.
+
+    ``DESCRIBE DETAIL`` gives Delta's ``lastModified``. Where that is unavailable (some
+    pipeline-managed objects), fall back to ``information_schema.tables.last_altered``.
+    """
+    try:
+        last = spark.sql(f"DESCRIBE DETAIL {fqn}").collect()[0]["lastModified"]
+        now = _scalar(spark, "SELECT current_timestamp()")
+        if last is not None and now is not None:
+            return max(0.0, (now - last).total_seconds() / 60.0)
+    except Exception:
+        pass
+    catalog, schema, table = fqn.split(".")
+    try:
+        value = _scalar(
+            spark,
+            f"SELECT timestampdiff(SECOND, last_altered, current_timestamp()) / 60.0 "
+            f"FROM {catalog}.information_schema.tables "
+            f"WHERE table_schema = '{schema}' AND table_name = '{table}'",
+        )
+        return None if value is None else max(0.0, float(value))
+    except Exception:
+        return None
+
+
+def verify_freshness(
+    spark: Any, catalog: str, schema_name: str, doc: dict[str, Any]
+) -> list[CheckResult]:
+    """One warning-severity check per ``latency`` SLA (unit minutes) in the contract."""
+    objects = [o for o in doc.get("schema") or [] if isinstance(o, dict)]
+    results: list[CheckResult] = []
+    for sla in doc.get("slaProperties") or []:
+        if sla.get("property") != "latency" or str(sla.get("unit", "")).lower() not in (
+            "m",
+            "min",
+            "minute",
+            "minutes",
+        ):
+            continue
+        limit = float(sla["value"])
+        element = str(sla.get("element") or (objects[0].get("physicalName") if objects else ""))
+        fqn = f"{catalog}.{schema_name}.{element}"
+        age = table_age_minutes(spark, fqn)
+        results.append(
+            CheckResult(
+                fqn,
+                "freshness",
+                "timeliness",
+                age is not None and age <= limit,
+                observed="unknown" if age is None else f"{age:.1f} min",
+                expected=f"<= {limit:g} min",
+                severity="warning",
+            )
+        )
+    return results
 
 
 def _audit_rows(
@@ -303,10 +388,8 @@ def _audit_rows(
     for res in results:
         summary = {
             "engine": "pyspark",
-            "failed_checks": [
-                {k: (str(v) if k in ("observed", "expected") else v) for k, v in asdict(c).items()}
-                for c in res["failed"]
-            ],
+            "failed_checks": [_check_detail(c) for c in res["failed"]],
+            "warning_checks": [_check_detail(c) for c in res.get("warnings", [])],
             "passed_checks": [c.check for c in res["checks"] if c.passed],
         }
         rows.append(
@@ -378,6 +461,11 @@ def run_all_contract_checks(
         for c in res["failed"]:
             print(
                 f"    FAIL {c.table} {c.check}: observed={c.observed} expected={c.expected} "
+                f"{c.detail}"
+            )
+        for c in res.get("warnings", []):
+            print(
+                f"    WARN {c.table} {c.check}: observed={c.observed} expected={c.expected} "
                 f"{c.detail}"
             )
 

@@ -64,6 +64,7 @@ def test_silver_has_generated_expectations_and_quarantine_tables() -> None:
     }
     assert "silver_coffee.quarantine_orders" in table_names
     assert "silver_coffee.quarantine_fridge_telemetry" in table_names
+    assert "silver_coffee.quarantine_weather_hourly" in table_names
     assert "silver_coffee.silver_orders" in table_names
     assert "silver_coffee.silver_fridge_telemetry" in table_names
 

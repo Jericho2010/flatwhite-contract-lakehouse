@@ -197,11 +197,30 @@ def demo_quarantine() -> dict[str, Any]:
 
 
 _DEMO_CONTRACT_FILES = (
-    ("kowhai-gold-daily-store-weather-sales", "gold_daily_store_weather_sales.odcs.yaml", 30),
-    ("kowhai-silver-fridge-telemetry", "silver_fridge_telemetry.odcs.yaml", 33),
-    ("kowhai-silver-loyalty-members", "silver_loyalty_members.odcs.yaml", 37),
-    ("kowhai-silver-orders", "silver_orders.odcs.yaml", 40),
+    ("kowhai-gold-daily-store-weather-sales", "gold_daily_store_weather_sales.odcs.yaml", 31),
+    ("kowhai-gold-fridge-cold-chain-alerts", "gold_fridge_cold_chain_alerts.odcs.yaml", 36),
+    ("kowhai-silver-fridge-telemetry", "silver_fridge_telemetry.odcs.yaml", 34),
+    ("kowhai-silver-loyalty-members", "silver_loyalty_members.odcs.yaml", 38),
+    ("kowhai-silver-orders", "silver_orders.odcs.yaml", 41),
+    ("kowhai-silver-weather-hourly", "silver_weather_hourly.odcs.yaml", 33),
 )
+
+# One stale table in the demo run, so the cockpit shows what a warning looks like: it is
+# reported but does not break the promise (freshness is warning-severity).
+_DEMO_WARNINGS = {
+    "kowhai-silver-weather-hourly": [
+        {
+            "table": "workspace.silver_coffee.silver_weather_hourly",
+            "check": "freshness",
+            "check_type": "timeliness",
+            "passed": False,
+            "observed": "74.2 min",
+            "expected": "<= 60 min",
+            "detail": "",
+            "severity": "warning",
+        }
+    ]
+}
 
 
 def demo_contract_audit(catalog: str) -> list[dict[str, Any]]:
@@ -215,7 +234,13 @@ def demo_contract_audit(catalog: str) -> list[dict[str, Any]]:
             "passed": True,
             "checks_total": checks,
             "checks_failed": 0,
-            "summary": json.dumps({"engine": "pyspark", "failed_checks": []}),
+            "summary": json.dumps(
+                {
+                    "engine": "pyspark",
+                    "failed_checks": [],
+                    "warning_checks": _DEMO_WARNINGS.get(cid, []),
+                }
+            ),
         }
         for cid, fname, checks in _DEMO_CONTRACT_FILES
     ]

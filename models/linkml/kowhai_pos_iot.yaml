@@ -27,7 +27,7 @@ classes:
         Governed café POS order lines curated in Silver; every row passes the LinkML store
         code, menu category, price and status rules.
       freshness_minutes: 15
-      contract_version: 1.0.0
+      contract_version: 1.1.0
     attributes:
       order_id:
         identifier: true
@@ -92,7 +92,7 @@ classes:
         Governed milk fridge IoT telemetry curated in Silver within physical sensor bounds.
         Readings above {cold_chain_threshold_c}C are valid data and surface as Gold cold-chain alerts, not contract violations.
       freshness_minutes: 5
-      contract_version: 1.0.0
+      contract_version: 1.1.0
     attributes:
       reading_id:
         identifier: true

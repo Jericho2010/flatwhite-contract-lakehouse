@@ -218,6 +218,20 @@ class TriageDisposition(str, Enum):
     """
 
 
+class ColdChainStatus(str, Enum):
+    """
+    Business status of a milk fridge reading against the cold-chain threshold.
+    """
+    NORMAL = "NORMAL"
+    """
+    Milk at or below the cold-chain threshold.
+    """
+    COLD_CHAIN_ALERT = "COLD_CHAIN_ALERT"
+    """
+    Milk warmer than the cold-chain threshold (valid data, real problem).
+    """
+
+
 
 class CafeOrder(ConfiguredBaseModel):
     """
@@ -234,7 +248,7 @@ class CafeOrder(ConfiguredBaseModel):
                                                        'menu category, price and '
                                                        'status rules.'},
                          'contract_version': {'tag': 'contract_version',
-                                              'value': '1.0.0'},
+                                              'value': '1.1.0'},
                          'freshness_minutes': {'tag': 'freshness_minutes', 'value': 15},
                          'order': {'tag': 'order', 'value': 2},
                          'table': {'tag': 'table',
@@ -246,7 +260,8 @@ class CafeOrder(ConfiguredBaseModel):
                        'FridgeTelemetry',
                        'WeatherObservation',
                        'OperatorTriageRecord',
-                       'DailyStoreWeatherSales']} })
+                       'DailyStoreWeatherSales',
+                       'ColdChainAlertReading']} })
     member_id: Optional[str] = Field(default=None, description="""Kōwhai Rewards member identifier when the customer scanned their card.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder', 'LoyaltyMember']} })
     ordered_at: datetime  = Field(default=..., description="""UTC timestamp the order was placed at the till.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder']} })
     drink_category: DrinkCategory = Field(default=..., description="""Menu category of the item ordered.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder']} })
@@ -289,24 +304,25 @@ class FridgeTelemetry(ConfiguredBaseModel):
                                                        'cold-chain alerts, not '
                                                        'contract violations.'},
                          'contract_version': {'tag': 'contract_version',
-                                              'value': '1.0.0'},
+                                              'value': '1.1.0'},
                          'freshness_minutes': {'tag': 'freshness_minutes', 'value': 5},
                          'order': {'tag': 'order', 'value': 3},
                          'table': {'tag': 'table',
                                    'value': 'silver_coffee.silver_fridge_telemetry'}},
          'from_schema': 'https://kowhaicoffee.example/linkml/pos_iot'})
 
-    reading_id: str = Field(default=..., description="""Unique telemetry packet identifier emitted by the fridge sensor.""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry']} })
+    reading_id: str = Field(default=..., description="""Unique telemetry packet identifier emitted by the fridge sensor.""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
     store_id: str = Field(default=..., description="""Store code hosting the fridge (KC-<city>-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder',
                        'FridgeTelemetry',
                        'WeatherObservation',
                        'OperatorTriageRecord',
-                       'DailyStoreWeatherSales']} })
-    fridge_id: str = Field(default=..., description="""Fridge identifier within the store (FRIDGE-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry']} })
-    recorded_at: datetime  = Field(default=..., description="""UTC timestamp recorded by the sensor.""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry']} })
-    milk_temp_c: float = Field(default=..., description="""Milk probe temperature in degrees Celsius (physical sensor range -15C to +40C). Above 5.0C is a cold-chain alert, not a contract violation.""", ge=-15.0, le=40.0, json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry']} })
-    door_open_seconds: int = Field(default=..., description="""Seconds the fridge door was open during the reading window (0 to 3600).""", ge=0, le=3600, json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry']} })
-    battery_pct: float = Field(default=..., description="""Sensor battery level percentage (0 to 100).""", ge=0.0, le=100.0, json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry']} })
+                       'DailyStoreWeatherSales',
+                       'ColdChainAlertReading']} })
+    fridge_id: str = Field(default=..., description="""Fridge identifier within the store (FRIDGE-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    recorded_at: datetime  = Field(default=..., description="""UTC timestamp recorded by the sensor.""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    milk_temp_c: float = Field(default=..., description="""Milk probe temperature in degrees Celsius (physical sensor range -15C to +40C). Above 5.0C is a cold-chain alert, not a contract violation.""", ge=-15.0, le=40.0, json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    door_open_seconds: int = Field(default=..., description="""Seconds the fridge door was open during the reading window (0 to 3600).""", ge=0, le=3600, json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    battery_pct: float = Field(default=..., description="""Sensor battery level percentage (0 to 100).""", ge=0.0, le=100.0, json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
 
     @field_validator('store_id')
     def pattern_store_id(cls, v):
@@ -339,7 +355,22 @@ class WeatherObservation(ConfiguredBaseModel):
     """
     Hourly weather observation for a store's city, curated into silver_coffee.silver_weather_hourly.
     """
-    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'order': {'tag': 'order', 'value': 1},
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'contract_id': {'tag': 'contract_id',
+                                         'value': 'kowhai-silver-weather-hourly'},
+                         'contract_name': {'tag': 'contract_name',
+                                           'value': 'Kōwhai Silver Hourly Weather'},
+                         'contract_purpose': {'tag': 'contract_purpose',
+                                              'value': 'Governed hourly Open-Meteo '
+                                                       'weather per café city, curated '
+                                                       'in Silver within physical '
+                                                       'bounds. Rows that break a rule '
+                                                       'go to '
+                                                       'quarantine_weather_hourly with '
+                                                       'the rule names.'},
+                         'contract_version': {'tag': 'contract_version',
+                                              'value': '1.0.0'},
+                         'freshness_minutes': {'tag': 'freshness_minutes', 'value': 60},
+                         'order': {'tag': 'order', 'value': 1},
                          'table': {'tag': 'table',
                                    'value': 'silver_coffee.silver_weather_hourly'}},
          'from_schema': 'https://kowhaicoffee.example/linkml/loyalty_weather'})
@@ -349,7 +380,8 @@ class WeatherObservation(ConfiguredBaseModel):
                        'FridgeTelemetry',
                        'WeatherObservation',
                        'OperatorTriageRecord',
-                       'DailyStoreWeatherSales']} })
+                       'DailyStoreWeatherSales',
+                       'ColdChainAlertReading']} })
     city: str = Field(default=..., description="""City name of the store (Auckland, Wellington, Christchurch, Queenstown).""", json_schema_extra = { "linkml_meta": {'domain_of': ['WeatherObservation', 'DailyStoreWeatherSales']} })
     observed_at: datetime  = Field(default=..., description="""UTC timestamp at the start of the observed hour.""", json_schema_extra = { "linkml_meta": {'domain_of': ['WeatherObservation']} })
     temperature_c: float = Field(default=..., description="""Air temperature in degrees Celsius (-20C to +50C).""", ge=-20.0, le=50.0, json_schema_extra = { "linkml_meta": {'domain_of': ['WeatherObservation']} })
@@ -388,7 +420,7 @@ class LoyaltyMember(ConfiguredBaseModel):
                                                        'masked by a Unity Catalog '
                                                        'column mask.'},
                          'contract_version': {'tag': 'contract_version',
-                                              'value': '1.0.0'},
+                                              'value': '1.1.0'},
                          'freshness_minutes': {'tag': 'freshness_minutes', 'value': 30},
                          'masked_siblings': {'tag': 'masked_siblings',
                                              'value': 'silver_loyalty_members_history'},
@@ -491,7 +523,8 @@ class OperatorTriageRecord(ConfiguredBaseModel):
                        'FridgeTelemetry',
                        'WeatherObservation',
                        'OperatorTriageRecord',
-                       'DailyStoreWeatherSales']} })
+                       'DailyStoreWeatherSales',
+                       'ColdChainAlertReading']} })
     severity: TriageSeverity = Field(default=..., description="""How serious the operator judged the problem.""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
     disposition: TriageDisposition = Field(default=..., description="""What the operator did.""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
     operator_note: Optional[str] = Field(default=None, description="""Free-text note from the operator (up to 500 characters).""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
@@ -553,7 +586,7 @@ class DailyStoreWeatherSales(ConfiguredBaseModel):
                                                        'Views, Genie and the café ops '
                                                        'app.'},
                          'contract_version': {'tag': 'contract_version',
-                                              'value': '1.0.0'},
+                                              'value': '1.1.0'},
                          'freshness_minutes': {'tag': 'freshness_minutes', 'value': 60},
                          'object_type': {'tag': 'object_type',
                                          'value': 'materialized_view'},
@@ -569,7 +602,8 @@ class DailyStoreWeatherSales(ConfiguredBaseModel):
                        'FridgeTelemetry',
                        'WeatherObservation',
                        'OperatorTriageRecord',
-                       'DailyStoreWeatherSales']} })
+                       'DailyStoreWeatherSales',
+                       'ColdChainAlertReading']} })
     city: str = Field(default=..., description="""City name of the store.""", json_schema_extra = { "linkml_meta": {'domain_of': ['WeatherObservation', 'DailyStoreWeatherSales']} })
     avg_temp_c: Optional[float] = Field(default=None, description="""Average hourly air temperature in degrees Celsius for the day.""", json_schema_extra = { "linkml_meta": {'domain_of': ['DailyStoreWeatherSales']} })
     total_precip_mm: Optional[float] = Field(default=None, description="""Total precipitation in millimetres for the day.""", json_schema_extra = { "linkml_meta": {'domain_of': ['DailyStoreWeatherSales']} })
@@ -592,6 +626,78 @@ class DailyStoreWeatherSales(ConfiguredBaseModel):
         return v
 
 
+class ColdChainAlertReading(ConfiguredBaseModel):
+    """
+    Gold fridge reading classified against the 5.0C cold-chain threshold, curated into gold_coffee.gold_fridge_cold_chain_alerts. Warm milk is valid data and a business alert, not a contract violation.
+    """
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'contract_id': {'tag': 'contract_id',
+                                         'value': 'kowhai-gold-fridge-cold-chain-alerts'},
+                         'contract_name': {'tag': 'contract_name',
+                                           'value': 'Kōwhai Gold Fridge Cold-Chain '
+                                                    'Alerts'},
+                         'contract_purpose': {'tag': 'contract_purpose',
+                                              'value': 'Every valid Silver fridge '
+                                                       'reading classified as NORMAL '
+                                                       'or COLD_CHAIN_ALERT (milk '
+                                                       'warmer than '
+                                                       '5.0C). '
+                                                       'Feeds the fridge health Metric '
+                                                       'View, Genie and the café ops '
+                                                       'app.'},
+                         'contract_version': {'tag': 'contract_version',
+                                              'value': '1.0.0'},
+                         'freshness_minutes': {'tag': 'freshness_minutes', 'value': 60},
+                         'object_type': {'tag': 'object_type',
+                                         'value': 'materialized_view'},
+                         'order': {'tag': 'order', 'value': 6},
+                         'table': {'tag': 'table',
+                                   'value': 'gold_coffee.gold_fridge_cold_chain_alerts'}},
+         'from_schema': 'https://kowhaicoffee.example/linkml/enterprise'})
+
+    reading_id: str = Field(default=..., description="""Unique telemetry packet identifier emitted by the fridge sensor.""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    store_id: str = Field(default=..., description="""Store code hosting the fridge (KC-<city>-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder',
+                       'FridgeTelemetry',
+                       'WeatherObservation',
+                       'OperatorTriageRecord',
+                       'DailyStoreWeatherSales',
+                       'ColdChainAlertReading']} })
+    fridge_id: str = Field(default=..., description="""Fridge identifier within the store (FRIDGE-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    recorded_at: datetime  = Field(default=..., description="""UTC timestamp recorded by the sensor.""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    reading_date: date = Field(default=..., description="""Calendar date of the reading (UTC).""", json_schema_extra = { "linkml_meta": {'domain_of': ['ColdChainAlertReading']} })
+    milk_temp_c: float = Field(default=..., description="""Milk probe temperature in degrees Celsius.""", ge=-15.0, le=40.0, json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    door_open_seconds: int = Field(default=..., description="""Seconds the fridge door was open during the reading window.""", ge=0, le=3600, json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    battery_pct: float = Field(default=..., description="""Sensor battery level percentage.""", ge=0.0, le=100.0, json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry', 'ColdChainAlertReading']} })
+    cold_chain_status: ColdChainStatus = Field(default=..., description="""COLD_CHAIN_ALERT when milk_temp_c is above 5.0C, otherwise NORMAL.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ColdChainAlertReading']} })
+    cold_chain_alert_flag: int = Field(default=..., description="""1 for COLD_CHAIN_ALERT, 0 for NORMAL (for summing in the Metric View).""", ge=0, le=1, json_schema_extra = { "linkml_meta": {'annotations': {'physical_type': {'tag': 'physical_type', 'value': 'INT'}},
+         'domain_of': ['ColdChainAlertReading']} })
+
+    @field_validator('store_id')
+    def pattern_store_id(cls, v):
+        pattern=re.compile(r"^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid store_id format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid store_id format: {v}"
+            raise ValueError(err_msg)
+        return v
+
+    @field_validator('fridge_id')
+    def pattern_fridge_id(cls, v):
+        pattern=re.compile(r"^FRIDGE-[0-9]{2}$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid fridge_id format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid fridge_id format: {v}"
+            raise ValueError(err_msg)
+        return v
+
+
 # Model rebuild
 # see https://pydantic-docs.helpmanual.io/usage/models/#rebuilding-a-model
 CafeOrder.model_rebuild()
@@ -601,3 +707,4 @@ LoyaltyMember.model_rebuild()
 ContractAuditResult.model_rebuild()
 OperatorTriageRecord.model_rebuild()
 DailyStoreWeatherSales.model_rebuild()
+ColdChainAlertReading.model_rebuild()

@@ -45,13 +45,15 @@ def test_compile_is_deterministic_and_matches_committed(compiled: Path) -> None:
         assert (compiled / rel).read_text() == (ROOT / rel).read_text(), rel
 
 
-def test_four_contracts_emitted(compiled: Path) -> None:
+def test_six_contracts_emitted(compiled: Path) -> None:
     names = sorted(p.name for p in (compiled / "contracts" / "odcs").glob("*.odcs.yaml"))
     assert names == [
         "gold_daily_store_weather_sales.odcs.yaml",
+        "gold_fridge_cold_chain_alerts.odcs.yaml",
         "silver_fridge_telemetry.odcs.yaml",
         "silver_loyalty_members.odcs.yaml",
         "silver_orders.odcs.yaml",
+        "silver_weather_hourly.odcs.yaml",
     ]
 
 
@@ -68,6 +70,7 @@ def test_expectations_registry(compiled: Path) -> None:
         "silver_coffee.silver_fridge_telemetry",
         "silver_coffee.silver_loyalty_members",
         "gold_coffee.gold_daily_store_weather_sales",
+        "gold_coffee.gold_fridge_cold_chain_alerts",
     }
     loyalty = {r["name"]: r["sql"] for r in reg["silver_coffee.silver_loyalty_members"]["rules"]}
     assert loyalty["customer_email_pattern"] == (
@@ -176,13 +179,14 @@ def test_table_and_contract_specs_come_from_linkml_annotations() -> None:
         "silver_coffee.silver_fridge_telemetry",
         "silver_coffee.silver_loyalty_members",
         "gold_coffee.gold_daily_store_weather_sales",
+        "gold_coffee.gold_fridge_cold_chain_alerts",
     ]
     by_id = {c.contract_id: c for c in model.contracts}
     orders = by_id["kowhai-silver-orders"]
     assert (orders.filename, orders.freshness_minutes, orders.version) == (
         "silver_orders.odcs.yaml",
         15,
-        "1.0.0",
+        "1.1.0",
     )
     gold = next(t for t in model.tables if t.schema_name == "gold_coffee")
     assert gold.object_type == "materialized_view"
@@ -249,3 +253,20 @@ def test_governance_tables_compiled_from_linkml(compiled: Path) -> None:
     assert not any(k.startswith("governance_coffee.") for k in reg)
     contracts = {p.name for p in (compiled / "contracts" / "odcs").glob("*.yaml")}
     assert not any("audit" in n or "triage" in n for n in contracts)
+
+
+def test_contracts_carry_a_checkable_freshness_sla(compiled: Path) -> None:
+    for path in (compiled / "contracts" / "odcs").glob("*.odcs.yaml"):
+        doc = yaml.safe_load(path.read_text())
+        (sla,) = doc["slaProperties"]
+        assert sla["property"] == "latency" and sla["unit"] == "minutes", path.name
+        assert sla["element"] == doc["schema"][0]["physicalName"], path.name
+    alerts = yaml.safe_load(
+        (compiled / "contracts" / "odcs" / "gold_fridge_cold_chain_alerts.odcs.yaml").read_text()
+    )
+    obj = alerts["schema"][0]
+    assert obj["physicalType"] == "materialized-view"
+    assert "5.0C" in obj["description"]
+    props = {p["name"]: p for p in obj["properties"]}
+    assert props["cold_chain_alert_flag"]["physicalType"] == "INT"
+    assert props["reading_id"]["primaryKey"] is True

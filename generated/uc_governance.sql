@@ -100,6 +100,18 @@ ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_daily_store_weather_sales AL
 ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_daily_store_weather_sales ALTER COLUMN net_revenue_nzd COMMENT 'Net revenue in NZD from PAID order lines.';
 ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_daily_store_weather_sales ALTER COLUMN iced_drink_share_pct COMMENT 'Percentage of PAID units that were ICED_COFFEE (0 to 100).';
 
+COMMENT ON VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts IS 'Gold fridge reading classified against the 5.0C cold-chain threshold, curated into gold_coffee.gold_fridge_cold_chain_alerts. Warm milk is valid data and a business alert, not a contract violation.';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN reading_id COMMENT 'Unique telemetry packet identifier emitted by the fridge sensor.';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN store_id COMMENT 'Store code hosting the fridge (KC-<city>-<nn>).';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN fridge_id COMMENT 'Fridge identifier within the store (FRIDGE-<nn>).';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN recorded_at COMMENT 'UTC timestamp recorded by the sensor.';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN reading_date COMMENT 'Calendar date of the reading (UTC).';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN milk_temp_c COMMENT 'Milk probe temperature in degrees Celsius.';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN door_open_seconds COMMENT 'Seconds the fridge door was open during the reading window.';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN battery_pct COMMENT 'Sensor battery level percentage.';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN cold_chain_status COMMENT 'COLD_CHAIN_ALERT when milk_temp_c is above 5.0C, otherwise NORMAL.';
+ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_fridge_cold_chain_alerts ALTER COLUMN cold_chain_alert_flag COMMENT '1 for COLD_CHAIN_ALERT, 0 for NORMAL (for summing in the Metric View).';
+
 COMMENT ON TABLE ${catalog}.governance_coffee.contract_audit_results IS 'One ODCS contract verification result per contract per run, appended by kowhai-verify-contracts. Per-check detail lives in the summary JSON.';
 ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN run_id COMMENT 'Verification run identifier (UUID), shared by every contract in a run.';
 ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN executed_at COMMENT 'UTC time the verification run started.';

@@ -14,7 +14,7 @@ CONTRACTS = ROOT / "contracts" / "odcs"
 
 def test_all_committed_contracts_are_valid() -> None:
     results = validate_all(CONTRACTS)
-    assert len(results) == 4
+    assert len(results) == 6
     assert results == {name: [] for name in results}
 
 

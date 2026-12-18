@@ -69,7 +69,7 @@ def _quarantine(bronze_table: str, spec: dict, rules: dict[str, str]) -> DataFra
 
 
 # ---------------------------------------------------------------------------
-# Weather
+# Weather (+ quarantine)
 # ---------------------------------------------------------------------------
 
 
@@ -77,6 +77,14 @@ def _quarantine(bronze_table: str, spec: dict, rules: dict[str, str]) -> DataFra
 @dp.expect_all_or_drop(_WEATHER_RULES)
 def silver_weather_hourly() -> DataFrame:
     return _typed("bronze_weather_hourly", _WEATHER)
+
+
+@dp.table(
+    name="silver_coffee.quarantine_weather_hourly",
+    comment="Weather observations rejected by LinkML/ODCS rules, with the violated rule names.",
+)
+def quarantine_weather_hourly() -> DataFrame:
+    return _quarantine("bronze_weather_hourly", _WEATHER, _WEATHER_RULES)
 
 
 # ---------------------------------------------------------------------------

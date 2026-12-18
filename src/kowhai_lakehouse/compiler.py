@@ -538,7 +538,12 @@ def build_odcs_contract(model: Model, spec: ContractSpec) -> dict[str, Any]:
                 "property": "latency",
                 "value": spec.freshness_minutes,
                 "unit": "minutes",
-                "description": "Maximum end-to-end freshness from landing to this table.",
+                "element": table.table_name,
+                "driver": "operational",
+                "description": (
+                    "Maximum minutes since this table was last updated. Checked by "
+                    "kowhai-verify-contracts as a warning."
+                ),
             }
         ],
         "schema": [

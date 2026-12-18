@@ -2,7 +2,7 @@ apiVersion: v3.1.0
 kind: DataContract
 id: kowhai-gold-daily-store-weather-sales
 name: Kōwhai Gold Daily Store Weather Sales
-version: 1.0.0
+version: 1.1.0
 status: active
 domain: kowhai-coffee
 dataProduct: flat-white-lakehouse
@@ -32,7 +32,10 @@ slaProperties:
 - property: latency
   value: 60
   unit: minutes
-  description: Maximum end-to-end freshness from landing to this table.
+  element: gold_daily_store_weather_sales
+  driver: operational
+  description: Maximum minutes since this table was last updated. Checked by kowhai-verify-contracts as
+    a warning.
 schema:
 - name: gold_daily_store_weather_sales
   physicalName: gold_daily_store_weather_sales

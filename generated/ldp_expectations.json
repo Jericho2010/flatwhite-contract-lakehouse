@@ -828,5 +828,232 @@
     "constants": {
       "cold_chain_threshold_c": "5.0"
     }
+  },
+  "gold_coffee.gold_fridge_cold_chain_alerts": {
+    "schema": "gold_coffee",
+    "table": "gold_fridge_cold_chain_alerts",
+    "class_name": "ColdChainAlertReading",
+    "table_comment": "Gold fridge reading classified against the 5.0C cold-chain threshold, curated into gold_coffee.gold_fridge_cold_chain_alerts. Warm milk is valid data and a business alert, not a contract violation.",
+    "primary_key": [
+      "reading_id"
+    ],
+    "columns": {
+      "reading_id": "STRING",
+      "store_id": "STRING",
+      "fridge_id": "STRING",
+      "recorded_at": "TIMESTAMP",
+      "reading_date": "DATE",
+      "milk_temp_c": "DOUBLE",
+      "door_open_seconds": "BIGINT",
+      "battery_pct": "DOUBLE",
+      "cold_chain_status": "STRING",
+      "cold_chain_alert_flag": "INT"
+    },
+    "column_comments": {
+      "reading_id": "Unique telemetry packet identifier emitted by the fridge sensor.",
+      "store_id": "Store code hosting the fridge (KC-<city>-<nn>).",
+      "fridge_id": "Fridge identifier within the store (FRIDGE-<nn>).",
+      "recorded_at": "UTC timestamp recorded by the sensor.",
+      "reading_date": "Calendar date of the reading (UTC).",
+      "milk_temp_c": "Milk probe temperature in degrees Celsius.",
+      "door_open_seconds": "Seconds the fridge door was open during the reading window.",
+      "battery_pct": "Sensor battery level percentage.",
+      "cold_chain_status": "COLD_CHAIN_ALERT when milk_temp_c is above 5.0C, otherwise NORMAL.",
+      "cold_chain_alert_flag": "1 for COLD_CHAIN_ALERT, 0 for NORMAL (for summing in the Metric View)."
+    },
+    "rules": [
+      {
+        "name": "reading_id_not_null",
+        "column": "reading_id",
+        "sql": "reading_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "reading_id must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "store_id_not_null",
+        "column": "store_id",
+        "sql": "store_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "store_id must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "store_id_pattern",
+        "column": "store_id",
+        "sql": "store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+        "description": "store_id must match regex ^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$."
+      },
+      {
+        "name": "fridge_id_not_null",
+        "column": "fridge_id",
+        "sql": "fridge_id IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "fridge_id must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "fridge_id_pattern",
+        "column": "fridge_id",
+        "sql": "fridge_id RLIKE '^FRIDGE-[0-9]{2}$'",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "pattern:^FRIDGE-[0-9]{2}$",
+        "description": "fridge_id must match regex ^FRIDGE-[0-9]{2}$."
+      },
+      {
+        "name": "recorded_at_not_null",
+        "column": "recorded_at",
+        "sql": "recorded_at IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "recorded_at must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "reading_date_not_null",
+        "column": "reading_date",
+        "sql": "reading_date IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "reading_date must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "milk_temp_c_not_null",
+        "column": "milk_temp_c",
+        "sql": "milk_temp_c IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "milk_temp_c must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "milk_temp_c_min_bound",
+        "column": "milk_temp_c",
+        "sql": "milk_temp_c >= -15.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:-15.0",
+        "description": "milk_temp_c must be >= -15.0."
+      },
+      {
+        "name": "milk_temp_c_max_bound",
+        "column": "milk_temp_c",
+        "sql": "milk_temp_c <= 40.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:40.0",
+        "description": "milk_temp_c must be <= 40.0."
+      },
+      {
+        "name": "door_open_seconds_not_null",
+        "column": "door_open_seconds",
+        "sql": "door_open_seconds IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "door_open_seconds must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "door_open_seconds_min_bound",
+        "column": "door_open_seconds",
+        "sql": "door_open_seconds >= 0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0",
+        "description": "door_open_seconds must be >= 0."
+      },
+      {
+        "name": "door_open_seconds_max_bound",
+        "column": "door_open_seconds",
+        "sql": "door_open_seconds <= 3600",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:3600",
+        "description": "door_open_seconds must be <= 3600."
+      },
+      {
+        "name": "battery_pct_not_null",
+        "column": "battery_pct",
+        "sql": "battery_pct IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "battery_pct must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "battery_pct_min_bound",
+        "column": "battery_pct",
+        "sql": "battery_pct >= 0.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0.0",
+        "description": "battery_pct must be >= 0.0."
+      },
+      {
+        "name": "battery_pct_max_bound",
+        "column": "battery_pct",
+        "sql": "battery_pct <= 100.0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:100.0",
+        "description": "battery_pct must be <= 100.0."
+      },
+      {
+        "name": "cold_chain_status_not_null",
+        "column": "cold_chain_status",
+        "sql": "cold_chain_status IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "cold_chain_status must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "cold_chain_status_enum_values",
+        "column": "cold_chain_status",
+        "sql": "cold_chain_status IN ('NORMAL', 'COLD_CHAIN_ALERT')",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "enum:ColdChainStatus",
+        "description": "cold_chain_status must be one of ColdChainStatus: NORMAL, COLD_CHAIN_ALERT."
+      },
+      {
+        "name": "cold_chain_alert_flag_not_null",
+        "column": "cold_chain_alert_flag",
+        "sql": "cold_chain_alert_flag IS NOT NULL",
+        "action": "drop",
+        "dimension": "completeness",
+        "source_rule": "required",
+        "description": "cold_chain_alert_flag must not be NULL on gold_coffee.gold_fridge_cold_chain_alerts."
+      },
+      {
+        "name": "cold_chain_alert_flag_min_bound",
+        "column": "cold_chain_alert_flag",
+        "sql": "cold_chain_alert_flag >= 0",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "minimum_value:0",
+        "description": "cold_chain_alert_flag must be >= 0."
+      },
+      {
+        "name": "cold_chain_alert_flag_max_bound",
+        "column": "cold_chain_alert_flag",
+        "sql": "cold_chain_alert_flag <= 1",
+        "action": "drop",
+        "dimension": "conformity",
+        "source_rule": "maximum_value:1",
+        "description": "cold_chain_alert_flag must be <= 1."
+      }
+    ],
+    "constants": {
+      "cold_chain_threshold_c": "5.0"
+    }
   }
 }

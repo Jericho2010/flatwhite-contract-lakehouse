@@ -11,12 +11,9 @@ try:
 except ImportError:  # pipeline source files deployed side by side
     from expectations_loader import load_table_spec  # type: ignore[no-redef]
 
+_ALERTS = load_table_spec("gold_coffee.gold_fridge_cold_chain_alerts")
 # Business constant from the LinkML model (kowhai_common.yaml annotations), not hardcoded here.
-COLD_CHAIN_THRESHOLD_C = float(
-    load_table_spec("gold_coffee.gold_daily_store_weather_sales")["constants"][
-        "cold_chain_threshold_c"
-    ]
-)
+COLD_CHAIN_THRESHOLD_C = float(_ALERTS["constants"]["cold_chain_threshold_c"])
 
 _CITY_BY_CODE = {"AKL": "Auckland", "WLG": "Wellington", "CHC": "Christchurch", "ZQN": "Queenstown"}
 
@@ -84,11 +81,7 @@ def gold_daily_store_weather_sales() -> DataFrame:
 
 @dp.materialized_view(
     name="gold_coffee.gold_fridge_cold_chain_alerts",
-    comment=(
-        f"Fridge telemetry classified as COLD_CHAIN_ALERT (milk_temp_c > "
-        f"{COLD_CHAIN_THRESHOLD_C}C) or NORMAL. "
-        "Warm milk is valid data and a business alert, not a contract violation."
-    ),
+    comment=_ALERTS["table_comment"],
 )
 def gold_fridge_cold_chain_alerts() -> DataFrame:
     is_alert = F.col("milk_temp_c") > F.lit(COLD_CHAIN_THRESHOLD_C)

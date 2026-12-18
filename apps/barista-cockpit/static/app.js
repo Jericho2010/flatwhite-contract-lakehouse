@@ -322,19 +322,20 @@ function renderAudit(c) {
     { label: "Tables keeping their promise", value: `${s.passed}/${s.contracts}`, sub: "latest run", accent: C.teal },
     { label: "Checks run", value: s.checks_total, sub: "columns · unique IDs · rules · privacy", accent: C.indigo },
     { label: "Checks failed", value: s.checks_failed, sub: s.checks_failed ? "needs attention" : "all green", accent: s.checks_failed ? C.rose : C.teal },
-    { label: "Checked by", value: "PySpark", sub: "on Databricks · ODCS v3.1.0 contracts", accent: C.sky },
+    { label: "Warnings", value: s.checks_warned || 0, sub: s.checks_warned ? "reported, not failing (e.g. stale table)" : "none", accent: s.checks_warned ? C.amber : C.teal },
   ];
   $("#audit-summary").innerHTML = cards.map((k, i) => `
     <div class="kpi" style="--accent:${k.accent}; animation-delay:${i * 80}ms">
       <div class="kpi-label">${esc(k.label)}</div><div class="kpi-value">${esc(k.value)}</div><div class="kpi-sub">${esc(k.sub)}</div>
     </div>`).join("");
-  $("#audit-meta").innerHTML = `<span class="mono">${esc(c.audit_table)}</span> · run <span class="mono">${esc(c.latest_run_id || "–")}</span>`;
+  $("#audit-meta").innerHTML = `<span class="mono">${esc(c.audit_table)}</span> · run <span class="mono">${esc(c.latest_run_id || "–")}</span> · checked by PySpark on Databricks against ODCS v3.1.0 contracts`;
   $("#audit-table").innerHTML = table([
     { key: "contract_id", label: "Table promise", render: (v) => `<span class="mono">${esc(v)}</span>` },
     { key: "contract_file", label: "File", render: (v) => `<span class="muted mono small">${esc(v)}</span>` },
     { key: "passed", label: "Result", render: (v) => (v ? '<span class="pill pill-ok">PASSED</span>' : '<span class="pill pill-bad">FAILED</span>') },
     { key: "checks_total", label: "Checks", render: (v, r) => `<div class="check-bar" title="${r.checks_total - r.checks_failed}/${r.checks_total} passed"><div style="width:${r.checks_total ? (100 * (r.checks_total - r.checks_failed)) / r.checks_total : 0}%"></div></div>` },
     { key: "checks_failed", label: "Failed", num: true },
+    { key: "checks_warned", label: "Warnings", num: true },
     { key: "executed_at", label: "Executed", render: (v) => `<span class="small muted">${esc(v)}</span>` },
   ], c.latest, "No checks yet. Run the kowhai-verify-contracts job.");
 }

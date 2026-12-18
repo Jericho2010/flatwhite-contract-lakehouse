@@ -131,6 +131,13 @@ governed tables with Spark and records the results in an audit ledger. This
 makes contract health reviewable over time, rather than only showing a
 one-time test result.
 
+Six contracts cover the four Silver tables and both Gold tables. Each check
+has a severity. Error checks (columns, keys, rules, privacy masks) decide
+whether a table keeps its promise. Warning checks are reported in the ledger
+and the cockpit but never fail the job. The freshness promise in each
+contract is a warning check: it compares the minutes since the table last
+changed with the contract's latency limit.
+
 ### 6. Genie and the Barista Cockpit bring results to people
 
 Databricks Genie is an AI question-and-answer tool grounded in the governed
@@ -144,7 +151,7 @@ flow.
 | Purpose | Unity Catalog objects |
 |---|---|
 | Silver tables | `silver_coffee.silver_orders`, `silver_coffee.silver_fridge_telemetry`, `silver_coffee.silver_loyalty_members`, `silver_coffee.silver_loyalty_members_history`, `silver_coffee.silver_weather_hourly` |
-| Silver quarantine | `silver_coffee.quarantine_orders`, `silver_coffee.quarantine_fridge_telemetry` |
+| Silver quarantine | `silver_coffee.quarantine_orders`, `silver_coffee.quarantine_fridge_telemetry`, `silver_coffee.quarantine_weather_hourly` |
 | Gold tables | `gold_coffee.gold_daily_store_weather_sales`, `gold_coffee.gold_fridge_cold_chain_alerts` |
 | Shared measures | `gold_coffee.mv_daily_cafe_kpis`, `gold_coffee.mv_fridge_health_kpis` |
 | Audit and operator follow-up | `governance_coffee.contract_audit_results`, `governance_coffee.operator_triage_log` |

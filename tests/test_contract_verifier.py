@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+import json
+from datetime import datetime, timedelta
 from pathlib import Path
+
+import pytest
 
 from kowhai_lakehouse.contract_verifier import (
     CheckResult,
@@ -12,6 +15,7 @@ from kowhai_lakehouse.contract_verifier import (
     audit_table_columns,
     find_contracts_dir,
     qualify_query,
+    verify_freshness,
 )
 
 
@@ -35,7 +39,7 @@ def test_thresholds() -> None:
 
 def test_finds_repo_contracts() -> None:
     assert find_contracts_dir().name == "odcs"
-    assert len(list(find_contracts_dir().glob("*.odcs.yaml"))) == 4
+    assert len(list(find_contracts_dir().glob("*.odcs.yaml"))) == 6
 
 
 def test_audit_rows_match_governance_table_shape() -> None:
@@ -75,3 +79,64 @@ def test_verifier_has_no_duckdb_or_ibis() -> None:
     src = Path(__file__).resolve().parents[1] / "src" / "kowhai_lakehouse" / "contract_verifier.py"
     text = src.read_text().lower()
     assert "duckdb" not in text.replace("zero duckdb", "") and "import ibis" not in text
+
+
+class _Rows:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def collect(self):
+        return self._rows
+
+
+class _FreshnessSpark:
+    """Fake Spark: DESCRIBE DETAIL reports ``lastModified``; current_timestamp is fixed."""
+
+    def __init__(self, age_minutes: float | None) -> None:
+        self.now = datetime(2026, 12, 7, 9, 0, 0)
+        self.age = age_minutes
+
+    def sql(self, query: str):
+        if query.startswith("DESCRIBE DETAIL"):
+            if self.age is None:
+                raise RuntimeError("DESCRIBE DETAIL not supported")
+            return _Rows([{"lastModified": self.now - timedelta(minutes=self.age)}])
+        if query.startswith("SELECT current_timestamp()"):
+            return _Rows([(self.now,)])
+        raise RuntimeError("information_schema unavailable")
+
+
+def _sla_doc(minutes: int) -> dict:
+    return {
+        "schema": [{"name": "silver_orders", "physicalName": "silver_orders"}],
+        "slaProperties": [
+            {"property": "latency", "value": minutes, "unit": "minutes", "element": "silver_orders"}
+        ],
+    }
+
+
+@pytest.mark.parametrize(("age", "passed"), [(3.0, True), (90.0, False), (None, False)])
+def test_freshness_is_a_warning_check(age: float | None, passed: bool) -> None:
+    (check,) = verify_freshness(_FreshnessSpark(age), "workspace", "silver_coffee", _sla_doc(15))
+    assert check.table == "workspace.silver_coffee.silver_orders"
+    assert (check.check, check.severity, check.passed) == ("freshness", "warning", passed)
+    assert check.expected == "<= 15 min"
+    assert check.is_warning is (not passed) and check.is_error is False
+
+
+def test_warnings_do_not_fail_a_contract_but_are_audited() -> None:
+    stale = CheckResult("t", "freshness", "timeliness", False, severity="warning")
+    ok = CheckResult("t", "row_count_positive", "volume", True)
+    result = {
+        "contract_id": "k",
+        "contract_file": "k.odcs.yaml",
+        "passed": True,
+        "checks": [ok, stale],
+        "failed": [],
+        "warnings": [stale],
+    }
+    (row,) = _audit_rows([result], "run-1", datetime(2026, 12, 7), "workspace")
+    assert row[5] is True and row[7] == 0  # passed, checks_failed counts errors only
+    summary = json.loads(row[8])
+    assert [w["check"] for w in summary["warning_checks"]] == ["freshness"]
+    assert summary["failed_checks"] == []
