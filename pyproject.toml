@@ -35,6 +35,7 @@ dependencies = [
 kowhai-compile = "kowhai_lakehouse.compiler:main"
 kowhai-ingest = "kowhai_lakehouse.ingestion:main"
 kowhai-verify-contracts = "kowhai_lakehouse.contract_verifier:main"
+kowhai-contract-diff = "kowhai_lakehouse.contract_diff:main"
 
 [dependency-groups]
 dev = [

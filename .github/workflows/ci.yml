@@ -8,7 +8,7 @@ on:
 
 jobs:
   ci:
-    name: Lint, Compile, Wheel, Test, Zero-Drift
+    name: Lint, Compile, Zero-Drift, Semver, Wheel, Test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -46,6 +46,21 @@ jobs:
             echo "ERROR: working tree drift in generated artefacts after kowhai-compile."
             exit 1
           }
+
+      - name: Contract semver gate (kowhai-contract-diff)
+        # A contract change must bump its version (set by contract_version in the LinkML model).
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then BASE="origin/$BASE_REF"; else BASE="$BEFORE_SHA"; fi
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "No base commit to compare contracts with (new branch or force-push); skipping."
+            exit 0
+          fi
+          uv run kowhai-contract-diff --base-ref "$BASE"
 
       - name: Build Python wheel (uv build --wheel)
         run: uv build --wheel
