@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # 02 — Bootstrap UC + Land Kōwhai Feeds (DAB Job Task 1)
 # MAGIC
-# MAGIC Creates medallion schemas, the Bronze landing Volume, governance Delta tables,
+# MAGIC Creates medallion schemas and the Bronze landing Volume,
 # MAGIC then runs `kowhai_lakehouse.ingestion.generate_and_land_all` with live Open-Meteo.
 
 # COMMAND ----------
@@ -19,7 +19,7 @@ print(f"[bootstrap] catalog={catalog}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 1. Schemas + Volume + governance tables
+# MAGIC ## 1. Schemas + Volume
 
 # COMMAND ----------
 
@@ -37,39 +37,8 @@ for schema in schemas:
 spark.sql(f"CREATE VOLUME IF NOT EXISTS {catalog}.bronze_coffee.raw_landing")
 print(f"  volume ready: {catalog}.bronze_coffee.raw_landing")
 
-spark.sql(
-    f"""
-CREATE TABLE IF NOT EXISTS {catalog}.governance_coffee.contract_audit_results (
-    run_id STRING NOT NULL,
-    executed_at TIMESTAMP NOT NULL,
-    catalog_name STRING NOT NULL,
-    contract_id STRING NOT NULL,
-    contract_file STRING NOT NULL,
-    passed BOOLEAN NOT NULL,
-    checks_total INT NOT NULL,
-    checks_failed INT NOT NULL,
-    summary STRING
-) USING DELTA
-"""
-)
-
-spark.sql(
-    f"""
-CREATE TABLE IF NOT EXISTS {catalog}.governance_coffee.operator_triage_log (
-    triage_id STRING NOT NULL,
-    triaged_at TIMESTAMP NOT NULL,
-    exception_id STRING NOT NULL,
-    entity_type STRING NOT NULL,
-    entity_id STRING NOT NULL,
-    store_id STRING,
-    severity STRING NOT NULL,
-    disposition STRING NOT NULL,
-    operator_note STRING,
-    triaged_by STRING NOT NULL
-) USING DELTA
-"""
-)
-print("  governance tables ready: contract_audit_results, operator_triage_log")
+# The governance tables (contract_audit_results, operator_triage_log) are compiled from
+# models/linkml/kowhai_governance.yaml into uc_governance.sql and created by task 3.
 
 # COMMAND ----------
 

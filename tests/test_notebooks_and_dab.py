@@ -81,3 +81,9 @@ def test_governance_notebook_uses_packaged_sql_and_fails_loudly() -> None:
     assert "def split_sql_batches" not in text
     assert "raise RuntimeError" in text
     assert "glob(" not in text
+
+
+def test_bootstrap_notebook_leaves_governance_ddl_to_compiled_sql() -> None:
+    text = (ROOT / "notebooks" / "02_bootstrap_and_ingest.py").read_text(encoding="utf-8")
+    assert "CREATE TABLE" not in text
+    assert "CREATE SCHEMA IF NOT EXISTS" in text

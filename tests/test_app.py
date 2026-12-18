@@ -415,3 +415,17 @@ def test_live_kpis_falls_back_when_metric_view_missing(monkeypatch, mod) -> None
     assert "fallback" in body["source"]
     assert body["cafes"][0]["net_revenue_nzd"] == 231.5
     assert body["cafes"][0]["iced_drink_share_pct"] == 31.0
+
+
+def test_triage_allowed_values_come_from_linkml(mod) -> None:
+    import yaml
+
+    model = yaml.safe_load((ROOT / "models" / "linkml" / "kowhai_governance.yaml").read_text())
+    enums = {k: list(v["permissible_values"]) for k, v in model["enums"].items()}
+    fields = mod.TriageRequest.model_fields
+    assert list(fields["entity_type"].annotation.__args__) == enums["TriageEntityType"]
+    assert list(fields["severity"].annotation.__args__) == enums["TriageSeverity"]
+    assert list(fields["disposition"].annotation.__args__) == enums["TriageDisposition"]
+    html = (APP_DIR / "static" / "index.html").read_text()
+    for value in enums["TriageSeverity"] + enums["TriageDisposition"]:
+        assert f"<option>{value}</option>" in html or f"<option selected>{value}</option>" in html

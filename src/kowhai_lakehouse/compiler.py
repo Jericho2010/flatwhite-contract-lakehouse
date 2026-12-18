@@ -79,6 +79,7 @@ class Model:
     sv: SchemaView
     tables: tuple[TableSpec, ...]
     contracts: tuple[ContractSpec, ...]
+    governance_tables: tuple[TableSpec, ...]
     constants: dict[str, str]
     metric_views: tuple[dict[str, Any], ...]
 
@@ -123,8 +124,17 @@ def load_schema_constants(sv: SchemaView) -> dict[str, str]:
     return dict(sorted(constants.items()))
 
 
-def load_table_specs(sv: SchemaView) -> tuple[tuple[TableSpec, ...], tuple[ContractSpec, ...]]:
-    """Build table and contract specs from LinkML class annotations, ordered by ``order``."""
+GOVERNANCE_KIND = "governance"
+
+
+def load_table_specs(
+    sv: SchemaView,
+) -> tuple[tuple[TableSpec, ...], tuple[ContractSpec, ...], tuple[TableSpec, ...]]:
+    """Build table, contract and governance-table specs from LinkML class annotations.
+
+    Classes annotated ``kind: governance`` are the project's own operational tables: they
+    get DDL and comments but no contract, expectations or quarantine.
+    """
     annotated: list[tuple[int, str, dict[str, str]]] = []
     for class_name, cls in sv.all_classes().items():
         ann = _annotations(cls)
@@ -137,6 +147,7 @@ def load_table_specs(sv: SchemaView) -> tuple[tuple[TableSpec, ...], tuple[Contr
 
     tables: list[TableSpec] = []
     contracts: list[ContractSpec] = []
+    governance: list[TableSpec] = []
     for _, class_name, ann in annotated:
         schema_name, _, table_name = ann["table"].partition(".")
         table = TableSpec(
@@ -147,6 +158,9 @@ def load_table_specs(sv: SchemaView) -> tuple[tuple[TableSpec, ...], tuple[Contr
             primary_key=_split_list(ann.get("primary_key")),
             masked_siblings=_split_list(ann.get("masked_siblings")),
         )
+        if ann.get("kind") == GOVERNANCE_KIND:
+            governance.append(table)
+            continue
         tables.append(table)
         present = [k for k in _CONTRACT_ANNOTATIONS if k in ann]
         if not present:
@@ -164,7 +178,7 @@ def load_table_specs(sv: SchemaView) -> tuple[tuple[TableSpec, ...], tuple[Contr
                 version=ann["contract_version"],
             )
         )
-    return tuple(tables), tuple(contracts)
+    return tuple(tables), tuple(contracts), tuple(governance)
 
 
 def load_metric_views(models_dir: Path) -> tuple[dict[str, Any], ...]:
@@ -186,7 +200,9 @@ def check_store_code_patterns(sv: SchemaView) -> None:
     store_type = sv.get_type(STORE_CODE_TYPE)
     if store_type is None or not store_type.pattern:
         raise ValueError(f"LinkML type {STORE_CODE_TYPE} with a pattern is required")
-    for class_name in sv.all_classes():
+    for class_name, cls in sv.all_classes().items():
+        if _annotations(cls).get("kind") == GOVERNANCE_KIND:
+            continue  # operational tables record store ids as received, valid or not
         for slot in sv.class_induced_slots(class_name):
             if slot.name != "store_id" and not slot.name.endswith("_store_id"):
                 continue
@@ -206,11 +222,12 @@ def load_model(project_root: Path) -> Model:
         raise FileNotFoundError(f"LinkML enterprise schema not found: {schema_path}")
     sv = SchemaView(str(schema_path))
     check_store_code_patterns(sv)
-    tables, contracts = load_table_specs(sv)
+    tables, contracts, governance_tables = load_table_specs(sv)
     return Model(
         sv=sv,
         tables=tables,
         contracts=contracts,
+        governance_tables=governance_tables,
         constants=load_schema_constants(sv),
         metric_views=load_metric_views(project_root / "models"),
     )
@@ -261,6 +278,8 @@ def resolve_slot_meta(sv: SchemaView, slot: SlotDefinition) -> dict[str, Any]:
     logical_type, physical_type = _LOGICAL_TO_DELTA[base_range]
     pattern = slot.pattern or (type_def.pattern if type_def is not None else None)
     ann = _annotations(slot)
+    # e.g. ``physical_type: INT`` keeps an existing table's narrower column type.
+    physical_type = ann.get("physical_type", physical_type).upper()
     is_pii = ann.get("pii", "").lower() == "true"
     return {
         "logical_type": logical_type,
@@ -535,6 +554,54 @@ def build_odcs_contract(model: Model, spec: ContractSpec) -> dict[str, Any]:
     }
 
 
+def build_governance_tables(model: Model) -> dict[str, Any]:
+    """Describe the governance tables (columns, types, allowed values) keyed by ``schema.table``.
+
+    Consumed by the contract verifier (Spark schema for audit rows) and the Barista Cockpit
+    (allowed triage values), so neither hand-codes the table shape.
+    """
+    sv = model.sv
+    out: dict[str, Any] = {}
+    for table in model.governance_tables:
+        columns = []
+        for slot in sv.class_induced_slots(table.class_name):
+            meta = resolve_slot_meta(sv, slot)
+            columns.append(
+                {
+                    "name": slot.name,
+                    "physical_type": meta["physical_type"],
+                    "required": bool(slot.required),
+                    "description": _slot_description(slot),
+                    "pattern": str(meta["pattern"]) if meta["pattern"] else None,
+                    "enum_values": meta["enum_values"],
+                }
+            )
+        out[table.fqn] = {
+            "schema": table.schema_name,
+            "table": table.table_name,
+            "class_name": table.class_name,
+            "table_comment": _class_description(sv, table),
+            "columns": columns,
+        }
+    return out
+
+
+def _governance_table_ddl(model: Model, table: TableSpec, cat: str) -> list[str]:
+    sv = model.sv
+    cols = []
+    for slot in sv.class_induced_slots(table.class_name):
+        meta = resolve_slot_meta(sv, slot)
+        null = " NOT NULL" if slot.required else ""
+        cols.append(f"    {slot.name} {meta['physical_type']}{null}")
+    return [
+        f"CREATE TABLE IF NOT EXISTS {cat}.{table.fqn} (",
+        ",\n".join(cols),
+        ") USING DELTA",
+        f"COMMENT {spark_sql_string_literal(_class_description(sv, table))};",
+        "",
+    ]
+
+
 def build_uc_governance_sql(model: Model) -> str:
     """Render parameterised UC governance DDL: masks, comments and Metric Views."""
     sv = model.sv
@@ -562,6 +629,10 @@ def build_uc_governance_sql(model: Model) -> str:
         "",
     ]
 
+    out.append("-- 1b. Governance tables from kowhai_governance.yaml (existing tables are kept)")
+    for table in model.governance_tables:
+        out += _governance_table_ddl(model, table, cat)
+
     for table in model.tables:
         for slot in sv.class_induced_slots(table.class_name):
             meta = resolve_slot_meta(sv, slot)
@@ -574,7 +645,7 @@ def build_uc_governance_sql(model: Model) -> str:
                 )
     out += ["", "-- 2. Table and column comments from LinkML descriptions"]
 
-    for table in model.tables:
+    for table in (*model.tables, *model.governance_tables):
         fqn = f"{cat}.{table.fqn}"
         is_mv = table.object_type == "materialized_view"
         table_kw = "VIEW" if is_mv else "TABLE"
@@ -658,6 +729,16 @@ def compile_all(project_root: Path | None = None) -> dict[str, Path]:
         expectations_json,
     )
     emit("uc_governance", generated_dir / "uc_governance.sql", build_uc_governance_sql(model))
+
+    governance_json = (
+        json.dumps(build_governance_tables(model), indent=2, ensure_ascii=False) + "\n"
+    )
+    emit("governance_tables", generated_dir / "governance_tables.json", governance_json)
+    emit(
+        "app_governance_tables",
+        root / APP_GENERATED_RELPATH / "governance_tables.json",
+        governance_json,
+    )
 
     for spec in model.contracts:
         doc = model.render_tree(build_odcs_contract(model, spec))

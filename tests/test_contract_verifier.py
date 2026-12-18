@@ -9,6 +9,7 @@ from kowhai_lakehouse.contract_verifier import (
     CheckResult,
     _audit_rows,
     _threshold_ok,
+    audit_table_columns,
     find_contracts_dir,
     qualify_query,
 )
@@ -53,7 +54,19 @@ def test_audit_rows_match_governance_table_shape() -> None:
         datetime(2026, 12, 7),
         "workspace",
     )
-    assert len(rows) == 1 and len(rows[0]) == 9
+    columns = [c["name"] for c in audit_table_columns()]
+    assert columns == [
+        "run_id",
+        "executed_at",
+        "catalog_name",
+        "contract_id",
+        "contract_file",
+        "passed",
+        "checks_total",
+        "checks_failed",
+        "summary",
+    ]
+    assert len(rows) == 1 and len(rows[0]) == len(columns)
     assert rows[0][5] is False and rows[0][6] == 1 and rows[0][7] == 1
     assert '"row_count_positive"' in rows[0][8]
 

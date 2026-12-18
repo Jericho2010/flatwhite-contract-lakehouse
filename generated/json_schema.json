@@ -70,6 +70,64 @@
             "title": "CafeOrder",
             "type": "object"
         },
+        "ContractAuditResult": {
+            "additionalProperties": false,
+            "description": "One ODCS contract verification result per contract per run, appended by kowhai-verify-contracts. Per-check detail lives in the summary JSON.",
+            "properties": {
+                "catalog_name": {
+                    "description": "Unity Catalog catalog that was verified.",
+                    "type": "string"
+                },
+                "checks_failed": {
+                    "description": "Number of error-severity checks that failed.",
+                    "type": "integer"
+                },
+                "checks_total": {
+                    "description": "Number of checks run for this contract.",
+                    "type": "integer"
+                },
+                "contract_file": {
+                    "description": "ODCS contract file name.",
+                    "type": "string"
+                },
+                "contract_id": {
+                    "description": "ODCS contract id.",
+                    "type": "string"
+                },
+                "executed_at": {
+                    "description": "UTC time the verification run started.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "passed": {
+                    "description": "True when no error-severity check failed.",
+                    "type": "boolean"
+                },
+                "run_id": {
+                    "description": "Verification run identifier (UUID), shared by every contract in a run.",
+                    "type": "string"
+                },
+                "summary": {
+                    "description": "JSON detail of failed, warning and passed checks.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "run_id",
+                "executed_at",
+                "catalog_name",
+                "contract_id",
+                "contract_file",
+                "passed",
+                "checks_total",
+                "checks_failed"
+            ],
+            "title": "ContractAuditResult",
+            "type": "object"
+        },
         "DailyStoreWeatherSales": {
             "additionalProperties": false,
             "description": "Gold daily store sales joined with that day's weather, curated into gold_coffee.gold_daily_store_weather_sales.",
@@ -264,6 +322,74 @@
             "title": "LoyaltyTier",
             "type": "string"
         },
+        "OperatorTriageRecord": {
+            "additionalProperties": false,
+            "description": "What a caf\u00e9 operator did about a quarantined record or a cold-chain alert, written from the Barista Cockpit with the signed-in user recorded as triaged_by.",
+            "properties": {
+                "disposition": {
+                    "$ref": "#/$defs/TriageDisposition",
+                    "description": "What the operator did."
+                },
+                "entity_id": {
+                    "description": "Identifier of the record triaged.",
+                    "pattern": "^[A-Za-z0-9_\\-]{2,64}$",
+                    "type": "string"
+                },
+                "entity_type": {
+                    "$ref": "#/$defs/TriageEntityType",
+                    "description": "Kind of record triaged."
+                },
+                "exception_id": {
+                    "description": "Identifier of the problem being triaged.",
+                    "pattern": "^[A-Za-z0-9_\\-]{2,64}$",
+                    "type": "string"
+                },
+                "operator_note": {
+                    "description": "Free-text note from the operator (up to 500 characters).",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "severity": {
+                    "$ref": "#/$defs/TriageSeverity",
+                    "description": "How serious the operator judged the problem."
+                },
+                "store_id": {
+                    "description": "Store the record came from, as received. Not limited to valid store codes, because quarantined records can carry a bad one.",
+                    "pattern": "^[A-Za-z0-9_\\-]{2,32}$",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "triage_id": {
+                    "description": "Triage entry identifier (tr-<hex>).",
+                    "type": "string"
+                },
+                "triaged_at": {
+                    "description": "UTC time the entry was recorded.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "triaged_by": {
+                    "description": "Signed-in Databricks user who recorded the entry.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "triage_id",
+                "triaged_at",
+                "exception_id",
+                "entity_type",
+                "entity_id",
+                "severity",
+                "disposition",
+                "triaged_by"
+            ],
+            "title": "OperatorTriageRecord",
+            "type": "object"
+        },
         "OrderStatus": {
             "description": "Final settlement status of a POS order.",
             "enum": [
@@ -272,6 +398,41 @@
                 "VOIDED"
             ],
             "title": "OrderStatus",
+            "type": "string"
+        },
+        "TriageDisposition": {
+            "description": "What the operator did about the problem.",
+            "enum": [
+                "DISCARD_MILK",
+                "RECALIBRATE_SENSOR",
+                "CORRECT_AND_REPLAY",
+                "VOID_ORDER",
+                "ESCALATE_MANAGER",
+                "ACCEPT_AS_IS"
+            ],
+            "title": "TriageDisposition",
+            "type": "string"
+        },
+        "TriageEntityType": {
+            "description": "Kind of record an operator triaged.",
+            "enum": [
+                "POS_ORDER",
+                "FRIDGE_READING",
+                "COLD_CHAIN_ALERT",
+                "LOYALTY_MEMBER"
+            ],
+            "title": "TriageEntityType",
+            "type": "string"
+        },
+        "TriageSeverity": {
+            "description": "How serious the operator judged the problem to be.",
+            "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH",
+                "CRITICAL"
+            ],
+            "title": "TriageSeverity",
             "type": "string"
         },
         "WeatherObservation": {

@@ -75,7 +75,8 @@ linkml_meta = LinkMLMeta({'default_prefix': 'kowhai',
      'imports': ['linkml:types',
                  'kowhai_common',
                  'kowhai_pos_iot',
-                 'kowhai_loyalty_weather'],
+                 'kowhai_loyalty_weather',
+                 'kowhai_governance'],
      'license': 'MIT',
      'name': 'kowhai_enterprise',
      'prefixes': {'kowhai': {'prefix_prefix': 'kowhai',
@@ -143,6 +144,80 @@ class LoyaltyTier(str, Enum):
     """
 
 
+class TriageEntityType(str, Enum):
+    """
+    Kind of record an operator triaged.
+    """
+    POS_ORDER = "POS_ORDER"
+    """
+    A quarantined POS order line.
+    """
+    FRIDGE_READING = "FRIDGE_READING"
+    """
+    A quarantined fridge telemetry reading.
+    """
+    COLD_CHAIN_ALERT = "COLD_CHAIN_ALERT"
+    """
+    A Gold cold-chain alert (valid data, real business problem).
+    """
+    LOYALTY_MEMBER = "LOYALTY_MEMBER"
+    """
+    A loyalty member record.
+    """
+
+
+class TriageSeverity(str, Enum):
+    """
+    How serious the operator judged the problem to be.
+    """
+    LOW = "LOW"
+    """
+    Cosmetic or informational.
+    """
+    MEDIUM = "MEDIUM"
+    """
+    Needs attention this shift.
+    """
+    HIGH = "HIGH"
+    """
+    Needs attention now.
+    """
+    CRITICAL = "CRITICAL"
+    """
+    Stop and escalate.
+    """
+
+
+class TriageDisposition(str, Enum):
+    """
+    What the operator did about the problem.
+    """
+    DISCARD_MILK = "DISCARD_MILK"
+    """
+    Milk binned after a cold-chain breach.
+    """
+    RECALIBRATE_SENSOR = "RECALIBRATE_SENSOR"
+    """
+    Fridge probe reseated or recalibrated.
+    """
+    CORRECT_AND_REPLAY = "CORRECT_AND_REPLAY"
+    """
+    Source record corrected and replayed through the pipeline.
+    """
+    VOID_ORDER = "VOID_ORDER"
+    """
+    Order voided at the till.
+    """
+    ESCALATE_MANAGER = "ESCALATE_MANAGER"
+    """
+    Handed to the store manager.
+    """
+    ACCEPT_AS_IS = "ACCEPT_AS_IS"
+    """
+    Reviewed and accepted without change.
+    """
+
+
 
 class CafeOrder(ConfiguredBaseModel):
     """
@@ -170,6 +245,7 @@ class CafeOrder(ConfiguredBaseModel):
     store_id: str = Field(default=..., description="""Store code where the order was rung up (KC-<city>-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder',
                        'FridgeTelemetry',
                        'WeatherObservation',
+                       'OperatorTriageRecord',
                        'DailyStoreWeatherSales']} })
     member_id: Optional[str] = Field(default=None, description="""Kōwhai Rewards member identifier when the customer scanned their card.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder', 'LoyaltyMember']} })
     ordered_at: datetime  = Field(default=..., description="""UTC timestamp the order was placed at the till.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder']} })
@@ -224,6 +300,7 @@ class FridgeTelemetry(ConfiguredBaseModel):
     store_id: str = Field(default=..., description="""Store code hosting the fridge (KC-<city>-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder',
                        'FridgeTelemetry',
                        'WeatherObservation',
+                       'OperatorTriageRecord',
                        'DailyStoreWeatherSales']} })
     fridge_id: str = Field(default=..., description="""Fridge identifier within the store (FRIDGE-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry']} })
     recorded_at: datetime  = Field(default=..., description="""UTC timestamp recorded by the sensor.""", json_schema_extra = { "linkml_meta": {'domain_of': ['FridgeTelemetry']} })
@@ -271,6 +348,7 @@ class WeatherObservation(ConfiguredBaseModel):
     store_id: str = Field(default=..., description="""Store code the observation applies to (KC-<city>-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder',
                        'FridgeTelemetry',
                        'WeatherObservation',
+                       'OperatorTriageRecord',
                        'DailyStoreWeatherSales']} })
     city: str = Field(default=..., description="""City name of the store (Auckland, Wellington, Christchurch, Queenstown).""", json_schema_extra = { "linkml_meta": {'domain_of': ['WeatherObservation', 'DailyStoreWeatherSales']} })
     observed_at: datetime  = Field(default=..., description="""UTC timestamp at the start of the observed hour.""", json_schema_extra = { "linkml_meta": {'domain_of': ['WeatherObservation']} })
@@ -371,6 +449,94 @@ class LoyaltyMember(ConfiguredBaseModel):
         return v
 
 
+class ContractAuditResult(ConfiguredBaseModel):
+    """
+    One ODCS contract verification result per contract per run, appended by kowhai-verify-contracts. Per-check detail lives in the summary JSON.
+    """
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'kind': {'tag': 'kind', 'value': 'governance'},
+                         'order': {'tag': 'order', 'value': 100},
+                         'table': {'tag': 'table',
+                                   'value': 'governance_coffee.contract_audit_results'}},
+         'from_schema': 'https://kowhaicoffee.example/linkml/governance'})
+
+    run_id: str = Field(default=..., description="""Verification run identifier (UUID), shared by every contract in a run.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ContractAuditResult']} })
+    executed_at: datetime  = Field(default=..., description="""UTC time the verification run started.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ContractAuditResult']} })
+    catalog_name: str = Field(default=..., description="""Unity Catalog catalog that was verified.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ContractAuditResult']} })
+    contract_id: str = Field(default=..., description="""ODCS contract id.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ContractAuditResult']} })
+    contract_file: str = Field(default=..., description="""ODCS contract file name.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ContractAuditResult']} })
+    passed: bool = Field(default=..., description="""True when no error-severity check failed.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ContractAuditResult']} })
+    checks_total: int = Field(default=..., description="""Number of checks run for this contract.""", json_schema_extra = { "linkml_meta": {'annotations': {'physical_type': {'tag': 'physical_type', 'value': 'INT'}},
+         'domain_of': ['ContractAuditResult']} })
+    checks_failed: int = Field(default=..., description="""Number of error-severity checks that failed.""", json_schema_extra = { "linkml_meta": {'annotations': {'physical_type': {'tag': 'physical_type', 'value': 'INT'}},
+         'domain_of': ['ContractAuditResult']} })
+    summary: Optional[str] = Field(default=None, description="""JSON detail of failed, warning and passed checks.""", json_schema_extra = { "linkml_meta": {'domain_of': ['ContractAuditResult']} })
+
+
+class OperatorTriageRecord(ConfiguredBaseModel):
+    """
+    What a café operator did about a quarantined record or a cold-chain alert, written from the Barista Cockpit with the signed-in user recorded as triaged_by.
+    """
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'kind': {'tag': 'kind', 'value': 'governance'},
+                         'order': {'tag': 'order', 'value': 101},
+                         'table': {'tag': 'table',
+                                   'value': 'governance_coffee.operator_triage_log'}},
+         'from_schema': 'https://kowhaicoffee.example/linkml/governance'})
+
+    triage_id: str = Field(default=..., description="""Triage entry identifier (tr-<hex>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
+    triaged_at: datetime  = Field(default=..., description="""UTC time the entry was recorded.""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
+    exception_id: str = Field(default=..., description="""Identifier of the problem being triaged.""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
+    entity_type: TriageEntityType = Field(default=..., description="""Kind of record triaged.""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
+    entity_id: str = Field(default=..., description="""Identifier of the record triaged.""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
+    store_id: Optional[str] = Field(default=None, description="""Store the record came from, as received. Not limited to valid store codes, because quarantined records can carry a bad one.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder',
+                       'FridgeTelemetry',
+                       'WeatherObservation',
+                       'OperatorTriageRecord',
+                       'DailyStoreWeatherSales']} })
+    severity: TriageSeverity = Field(default=..., description="""How serious the operator judged the problem.""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
+    disposition: TriageDisposition = Field(default=..., description="""What the operator did.""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
+    operator_note: Optional[str] = Field(default=None, description="""Free-text note from the operator (up to 500 characters).""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
+    triaged_by: str = Field(default=..., description="""Signed-in Databricks user who recorded the entry.""", json_schema_extra = { "linkml_meta": {'domain_of': ['OperatorTriageRecord']} })
+
+    @field_validator('exception_id')
+    def pattern_exception_id(cls, v):
+        pattern=re.compile(r"^[A-Za-z0-9_\-]{2,64}$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid exception_id format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid exception_id format: {v}"
+            raise ValueError(err_msg)
+        return v
+
+    @field_validator('entity_id')
+    def pattern_entity_id(cls, v):
+        pattern=re.compile(r"^[A-Za-z0-9_\-]{2,64}$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid entity_id format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid entity_id format: {v}"
+            raise ValueError(err_msg)
+        return v
+
+    @field_validator('store_id')
+    def pattern_store_id(cls, v):
+        pattern=re.compile(r"^[A-Za-z0-9_\-]{2,32}$")
+        if isinstance(v, list):
+            for element in v:
+                if isinstance(element, str) and not pattern.search(element):
+                    err_msg = f"Invalid store_id format: {element}"
+                    raise ValueError(err_msg)
+        elif isinstance(v, str) and not pattern.search(v):
+            err_msg = f"Invalid store_id format: {v}"
+            raise ValueError(err_msg)
+        return v
+
+
 class DailyStoreWeatherSales(ConfiguredBaseModel):
     """
     Gold daily store sales joined with that day's weather, curated into gold_coffee.gold_daily_store_weather_sales.
@@ -402,6 +568,7 @@ class DailyStoreWeatherSales(ConfiguredBaseModel):
     store_id: str = Field(default=..., description="""Store code (KC-<city>-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder',
                        'FridgeTelemetry',
                        'WeatherObservation',
+                       'OperatorTriageRecord',
                        'DailyStoreWeatherSales']} })
     city: str = Field(default=..., description="""City name of the store.""", json_schema_extra = { "linkml_meta": {'domain_of': ['WeatherObservation', 'DailyStoreWeatherSales']} })
     avg_temp_c: Optional[float] = Field(default=None, description="""Average hourly air temperature in degrees Celsius for the day.""", json_schema_extra = { "linkml_meta": {'domain_of': ['DailyStoreWeatherSales']} })
@@ -431,4 +598,6 @@ CafeOrder.model_rebuild()
 FridgeTelemetry.model_rebuild()
 WeatherObservation.model_rebuild()
 LoyaltyMember.model_rebuild()
+ContractAuditResult.model_rebuild()
+OperatorTriageRecord.model_rebuild()
 DailyStoreWeatherSales.model_rebuild()

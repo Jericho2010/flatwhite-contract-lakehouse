@@ -31,7 +31,7 @@ from typing import Any
 import yaml
 
 from kowhai_lakehouse import resolve_project_root
-from kowhai_lakehouse.sql_utils import validate_catalog
+from kowhai_lakehouse.sql_utils import read_generated_text, validate_catalog
 
 AUDIT_TABLE = "governance_coffee.contract_audit_results"
 CONTRACTS_ENV_VAR = "KOWHAI_CONTRACTS_DIR"
@@ -325,29 +325,29 @@ def _audit_rows(
     return rows
 
 
+def audit_table_columns() -> list[dict[str, Any]]:
+    """Columns of the audit table, compiled from ``kowhai_governance.yaml``."""
+    return json.loads(read_generated_text("governance_tables.json"))[AUDIT_TABLE]["columns"]
+
+
 def write_audit_results(
     spark: Any, results: list[dict[str, Any]], catalog: str, run_id: str, executed_at: datetime
 ) -> None:
-    from pyspark.sql.types import (
-        BooleanType,
-        IntegerType,
-        StringType,
-        StructField,
-        StructType,
-        TimestampType,
-    )
+    from pyspark.sql import types as T
 
-    schema = StructType(
+    spark_types = {
+        "STRING": T.StringType,
+        "TIMESTAMP": T.TimestampType,
+        "BOOLEAN": T.BooleanType,
+        "INT": T.IntegerType,
+        "BIGINT": T.LongType,
+        "DOUBLE": T.DoubleType,
+        "DATE": T.DateType,
+    }
+    schema = T.StructType(
         [
-            StructField("run_id", StringType(), False),
-            StructField("executed_at", TimestampType(), False),
-            StructField("catalog_name", StringType(), False),
-            StructField("contract_id", StringType(), False),
-            StructField("contract_file", StringType(), False),
-            StructField("passed", BooleanType(), False),
-            StructField("checks_total", IntegerType(), False),
-            StructField("checks_failed", IntegerType(), False),
-            StructField("summary", StringType(), True),
+            T.StructField(c["name"], spark_types[c["physical_type"]](), not c["required"])
+            for c in audit_table_columns()
         ]
     )
     df = spark.createDataFrame(_audit_rows(results, run_id, executed_at, catalog), schema)

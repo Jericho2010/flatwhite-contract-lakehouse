@@ -11,6 +11,7 @@ packages = ["src/kowhai_lakehouse", "src/pipelines"]
 "contracts/odcs" = "kowhai_lakehouse/_contracts/odcs"
 "generated/ldp_expectations.json" = "pipelines/coffee_medallion/ldp_expectations.json"
 "generated/uc_governance.sql" = "kowhai_lakehouse/_generated/uc_governance.sql"
+"generated/governance_tables.json" = "kowhai_lakehouse/_generated/governance_tables.json"
 
 [project]
 name = "kowhai-contract-lakehouse"

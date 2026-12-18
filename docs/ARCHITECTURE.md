@@ -60,6 +60,10 @@ table is written twice:
   and the compiler fills in the value everywhere, including the Gold
   pipeline.
 - **Metric Views** live as YAML in `models/metric_views/`.
+- **Governance tables** (the contract audit ledger and the operator triage log)
+  are LinkML classes too, in `kowhai_governance.yaml`. The compiler writes
+  their DDL, and the verifier and the Barista Cockpit read their columns and
+  allowed values from `generated/governance_tables.json`.
 - The store-code pattern is defined once on the `StoreId` type. Store-code
   fields repeat it (the Pydantic generator only reads field patterns), and
   the compiler fails if any copy differs.

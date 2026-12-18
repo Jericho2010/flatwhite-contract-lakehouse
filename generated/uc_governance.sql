@@ -17,6 +17,34 @@ RETURN CASE
   ELSE regexp_replace(email, '^([^@]{1,2})[^@]*(@.*)$', '$1***$2')
 END;
 
+-- 1b. Governance tables from kowhai_governance.yaml (existing tables are kept)
+CREATE TABLE IF NOT EXISTS ${catalog}.governance_coffee.contract_audit_results (
+    run_id STRING NOT NULL,
+    executed_at TIMESTAMP NOT NULL,
+    catalog_name STRING NOT NULL,
+    contract_id STRING NOT NULL,
+    contract_file STRING NOT NULL,
+    passed BOOLEAN NOT NULL,
+    checks_total INT NOT NULL,
+    checks_failed INT NOT NULL,
+    summary STRING
+) USING DELTA
+COMMENT 'One ODCS contract verification result per contract per run, appended by kowhai-verify-contracts. Per-check detail lives in the summary JSON.';
+
+CREATE TABLE IF NOT EXISTS ${catalog}.governance_coffee.operator_triage_log (
+    triage_id STRING NOT NULL,
+    triaged_at TIMESTAMP NOT NULL,
+    exception_id STRING NOT NULL,
+    entity_type STRING NOT NULL,
+    entity_id STRING NOT NULL,
+    store_id STRING,
+    severity STRING NOT NULL,
+    disposition STRING NOT NULL,
+    operator_note STRING,
+    triaged_by STRING NOT NULL
+) USING DELTA
+COMMENT 'What a café operator did about a quarantined record or a cold-chain alert, written from the Barista Cockpit with the signed-in user recorded as triaged_by.';
+
 ALTER TABLE ${catalog}.silver_coffee.silver_loyalty_members ALTER COLUMN customer_email SET MASK ${catalog}.governance_coffee.mask_pii_email;
 ALTER TABLE ${catalog}.silver_coffee.silver_loyalty_members_history ALTER COLUMN customer_email SET MASK ${catalog}.governance_coffee.mask_pii_email;
 
@@ -71,6 +99,29 @@ ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_daily_store_weather_sales AL
 ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_daily_store_weather_sales ALTER COLUMN voided_or_refunded_count COMMENT 'Number of VOIDED or REFUNDED order lines.';
 ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_daily_store_weather_sales ALTER COLUMN net_revenue_nzd COMMENT 'Net revenue in NZD from PAID order lines.';
 ALTER MATERIALIZED VIEW ${catalog}.gold_coffee.gold_daily_store_weather_sales ALTER COLUMN iced_drink_share_pct COMMENT 'Percentage of PAID units that were ICED_COFFEE (0 to 100).';
+
+COMMENT ON TABLE ${catalog}.governance_coffee.contract_audit_results IS 'One ODCS contract verification result per contract per run, appended by kowhai-verify-contracts. Per-check detail lives in the summary JSON.';
+ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN run_id COMMENT 'Verification run identifier (UUID), shared by every contract in a run.';
+ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN executed_at COMMENT 'UTC time the verification run started.';
+ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN catalog_name COMMENT 'Unity Catalog catalog that was verified.';
+ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN contract_id COMMENT 'ODCS contract id.';
+ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN contract_file COMMENT 'ODCS contract file name.';
+ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN passed COMMENT 'True when no error-severity check failed.';
+ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN checks_total COMMENT 'Number of checks run for this contract.';
+ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN checks_failed COMMENT 'Number of error-severity checks that failed.';
+ALTER TABLE ${catalog}.governance_coffee.contract_audit_results ALTER COLUMN summary COMMENT 'JSON detail of failed, warning and passed checks.';
+
+COMMENT ON TABLE ${catalog}.governance_coffee.operator_triage_log IS 'What a café operator did about a quarantined record or a cold-chain alert, written from the Barista Cockpit with the signed-in user recorded as triaged_by.';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN triage_id COMMENT 'Triage entry identifier (tr-<hex>).';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN triaged_at COMMENT 'UTC time the entry was recorded.';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN exception_id COMMENT 'Identifier of the problem being triaged.';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN entity_type COMMENT 'Kind of record triaged.';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN entity_id COMMENT 'Identifier of the record triaged.';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN store_id COMMENT 'Store the record came from, as received. Not limited to valid store codes, because quarantined records can carry a bad one.';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN severity COMMENT 'How serious the operator judged the problem.';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN disposition COMMENT 'What the operator did.';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN operator_note COMMENT 'Free-text note from the operator (up to 500 characters).';
+ALTER TABLE ${catalog}.governance_coffee.operator_triage_log ALTER COLUMN triaged_by COMMENT 'Signed-in Databricks user who recorded the entry.';
 
 -- 3. Unity Catalog Metric Views (WITH METRICS LANGUAGE YAML)
 CREATE OR REPLACE VIEW ${catalog}.gold_coffee.mv_daily_cafe_kpis

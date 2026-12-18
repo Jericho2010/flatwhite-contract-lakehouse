@@ -1,0 +1,187 @@
+{
+  "governance_coffee.contract_audit_results": {
+    "schema": "governance_coffee",
+    "table": "contract_audit_results",
+    "class_name": "ContractAuditResult",
+    "table_comment": "One ODCS contract verification result per contract per run, appended by kowhai-verify-contracts. Per-check detail lives in the summary JSON.",
+    "columns": [
+      {
+        "name": "run_id",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "Verification run identifier (UUID), shared by every contract in a run.",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "executed_at",
+        "physical_type": "TIMESTAMP",
+        "required": true,
+        "description": "UTC time the verification run started.",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "catalog_name",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "Unity Catalog catalog that was verified.",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "contract_id",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "ODCS contract id.",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "contract_file",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "ODCS contract file name.",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "passed",
+        "physical_type": "BOOLEAN",
+        "required": true,
+        "description": "True when no error-severity check failed.",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "checks_total",
+        "physical_type": "INT",
+        "required": true,
+        "description": "Number of checks run for this contract.",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "checks_failed",
+        "physical_type": "INT",
+        "required": true,
+        "description": "Number of error-severity checks that failed.",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "summary",
+        "physical_type": "STRING",
+        "required": false,
+        "description": "JSON detail of failed, warning and passed checks.",
+        "pattern": null,
+        "enum_values": []
+      }
+    ]
+  },
+  "governance_coffee.operator_triage_log": {
+    "schema": "governance_coffee",
+    "table": "operator_triage_log",
+    "class_name": "OperatorTriageRecord",
+    "table_comment": "What a café operator did about a quarantined record or a cold-chain alert, written from the Barista Cockpit with the signed-in user recorded as triaged_by.",
+    "columns": [
+      {
+        "name": "triage_id",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "Triage entry identifier (tr-<hex>).",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "triaged_at",
+        "physical_type": "TIMESTAMP",
+        "required": true,
+        "description": "UTC time the entry was recorded.",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "exception_id",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "Identifier of the problem being triaged.",
+        "pattern": "^[A-Za-z0-9_\\-]{2,64}$",
+        "enum_values": []
+      },
+      {
+        "name": "entity_type",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "Kind of record triaged.",
+        "pattern": null,
+        "enum_values": [
+          "POS_ORDER",
+          "FRIDGE_READING",
+          "COLD_CHAIN_ALERT",
+          "LOYALTY_MEMBER"
+        ]
+      },
+      {
+        "name": "entity_id",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "Identifier of the record triaged.",
+        "pattern": "^[A-Za-z0-9_\\-]{2,64}$",
+        "enum_values": []
+      },
+      {
+        "name": "store_id",
+        "physical_type": "STRING",
+        "required": false,
+        "description": "Store the record came from, as received. Not limited to valid store codes, because quarantined records can carry a bad one.",
+        "pattern": "^[A-Za-z0-9_\\-]{2,32}$",
+        "enum_values": []
+      },
+      {
+        "name": "severity",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "How serious the operator judged the problem.",
+        "pattern": null,
+        "enum_values": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ]
+      },
+      {
+        "name": "disposition",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "What the operator did.",
+        "pattern": null,
+        "enum_values": [
+          "DISCARD_MILK",
+          "RECALIBRATE_SENSOR",
+          "CORRECT_AND_REPLAY",
+          "VOID_ORDER",
+          "ESCALATE_MANAGER",
+          "ACCEPT_AS_IS"
+        ]
+      },
+      {
+        "name": "operator_note",
+        "physical_type": "STRING",
+        "required": false,
+        "description": "Free-text note from the operator (up to 500 characters).",
+        "pattern": null,
+        "enum_values": []
+      },
+      {
+        "name": "triaged_by",
+        "physical_type": "STRING",
+        "required": true,
+        "description": "Signed-in Databricks user who recorded the entry.",
+        "pattern": null,
+        "enum_values": []
+      }
+    ]
+  }
+}

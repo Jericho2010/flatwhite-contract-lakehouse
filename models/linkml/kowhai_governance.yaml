@@ -1,0 +1,152 @@
+id: https://kowhaicoffee.example/linkml/governance
+name: kowhai_governance
+title: Kōwhai Coffee Co. Governance Tables
+description: >-
+  The project's own operational tables: the contract audit ledger written by
+  kowhai-verify-contracts and the operator triage log written by the Barista Cockpit.
+  They are compiled like every other table (DDL, column comments, the verifier's
+  Spark schema and the app's allowed values) but carry no data contract or
+  pipeline expectations.
+version: 1.0.0
+license: MIT
+prefixes:
+  kowhai: https://kowhaicoffee.example/linkml/
+  linkml: https://w3id.org/linkml/
+default_prefix: kowhai
+default_range: string
+imports:
+  - linkml:types
+
+enums:
+  TriageEntityType:
+    description: Kind of record an operator triaged.
+    permissible_values:
+      POS_ORDER:
+        description: A quarantined POS order line.
+      FRIDGE_READING:
+        description: A quarantined fridge telemetry reading.
+      COLD_CHAIN_ALERT:
+        description: A Gold cold-chain alert (valid data, real business problem).
+      LOYALTY_MEMBER:
+        description: A loyalty member record.
+  TriageSeverity:
+    description: How serious the operator judged the problem to be.
+    permissible_values:
+      LOW:
+        description: Cosmetic or informational.
+      MEDIUM:
+        description: Needs attention this shift.
+      HIGH:
+        description: Needs attention now.
+      CRITICAL:
+        description: Stop and escalate.
+  TriageDisposition:
+    description: What the operator did about the problem.
+    permissible_values:
+      DISCARD_MILK:
+        description: Milk binned after a cold-chain breach.
+      RECALIBRATE_SENSOR:
+        description: Fridge probe reseated or recalibrated.
+      CORRECT_AND_REPLAY:
+        description: Source record corrected and replayed through the pipeline.
+      VOID_ORDER:
+        description: Order voided at the till.
+      ESCALATE_MANAGER:
+        description: Handed to the store manager.
+      ACCEPT_AS_IS:
+        description: Reviewed and accepted without change.
+
+classes:
+  ContractAuditResult:
+    description: >-
+      One ODCS contract verification result per contract per run, appended by
+      kowhai-verify-contracts. Per-check detail lives in the summary JSON.
+    annotations:
+      table: governance_coffee.contract_audit_results
+      kind: governance
+      order: 100
+    attributes:
+      run_id:
+        required: true
+        description: Verification run identifier (UUID), shared by every contract in a run.
+      executed_at:
+        required: true
+        range: datetime
+        description: UTC time the verification run started.
+      catalog_name:
+        required: true
+        description: Unity Catalog catalog that was verified.
+      contract_id:
+        required: true
+        description: ODCS contract id.
+      contract_file:
+        required: true
+        description: ODCS contract file name.
+      passed:
+        required: true
+        range: boolean
+        description: True when no error-severity check failed.
+      checks_total:
+        required: true
+        range: integer
+        description: Number of checks run for this contract.
+        annotations:
+          physical_type: INT
+      checks_failed:
+        required: true
+        range: integer
+        description: Number of error-severity checks that failed.
+        annotations:
+          physical_type: INT
+      summary:
+        required: false
+        description: JSON detail of failed, warning and passed checks.
+
+  OperatorTriageRecord:
+    description: >-
+      What a café operator did about a quarantined record or a cold-chain alert,
+      written from the Barista Cockpit with the signed-in user recorded as triaged_by.
+    annotations:
+      table: governance_coffee.operator_triage_log
+      kind: governance
+      order: 101
+    attributes:
+      triage_id:
+        required: true
+        description: Triage entry identifier (tr-<hex>).
+      triaged_at:
+        required: true
+        range: datetime
+        description: UTC time the entry was recorded.
+      exception_id:
+        required: true
+        pattern: '^[A-Za-z0-9_\-]{2,64}$'
+        description: Identifier of the problem being triaged.
+      entity_type:
+        required: true
+        range: TriageEntityType
+        description: Kind of record triaged.
+      entity_id:
+        required: true
+        pattern: '^[A-Za-z0-9_\-]{2,64}$'
+        description: Identifier of the record triaged.
+      store_id:
+        required: false
+        pattern: '^[A-Za-z0-9_\-]{2,32}$'
+        description: >-
+          Store the record came from, as received. Not limited to valid store codes,
+          because quarantined records can carry a bad one.
+      severity:
+        required: true
+        range: TriageSeverity
+        description: How serious the operator judged the problem.
+      disposition:
+        required: true
+        range: TriageDisposition
+        description: What the operator did.
+      operator_note:
+        required: false
+        description: Free-text note from the operator (up to 500 characters).
+      triaged_by:
+        required: true
+        description: Signed-in Databricks user who recorded the entry.

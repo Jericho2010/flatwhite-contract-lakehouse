@@ -37,7 +37,9 @@ def test_compile_is_deterministic_and_matches_committed(compiled: Path) -> None:
         "generated/uc_governance.sql",
         "generated/pydantic_models.py",
         "generated/json_schema.json",
+        "generated/governance_tables.json",
         "apps/barista-cockpit/generated/ldp_expectations.json",
+        "apps/barista-cockpit/generated/governance_tables.json",
         *[f"contracts/odcs/{p.name}" for p in (ROOT / "contracts" / "odcs").glob("*.yaml")],
     ]:
         assert (compiled / rel).read_text() == (ROOT / rel).read_text(), rel
@@ -214,3 +216,36 @@ def test_store_code_pattern_drift_fails_compile(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="differs from StoreId"):
         compile_all(tmp_path)
     check_store_code_patterns(load_model(ROOT).sv)  # the real model is consistent
+
+
+def test_governance_tables_compiled_from_linkml(compiled: Path) -> None:
+    sql = (compiled / "generated" / "uc_governance.sql").read_text()
+    # Same columns, types and nullability the bootstrap notebook used to hand-write.
+    assert (
+        "CREATE TABLE IF NOT EXISTS ${catalog}.governance_coffee.contract_audit_results (\n"
+        "    run_id STRING NOT NULL,\n    executed_at TIMESTAMP NOT NULL,\n"
+        "    catalog_name STRING NOT NULL,\n    contract_id STRING NOT NULL,\n"
+        "    contract_file STRING NOT NULL,\n    passed BOOLEAN NOT NULL,\n"
+        "    checks_total INT NOT NULL,\n    checks_failed INT NOT NULL,\n"
+        "    summary STRING\n) USING DELTA"
+    ) in sql
+    assert (
+        "CREATE TABLE IF NOT EXISTS ${catalog}.governance_coffee.operator_triage_log (\n"
+        "    triage_id STRING NOT NULL,\n    triaged_at TIMESTAMP NOT NULL,\n"
+        "    exception_id STRING NOT NULL,\n    entity_type STRING NOT NULL,\n"
+        "    entity_id STRING NOT NULL,\n    store_id STRING,\n"
+        "    severity STRING NOT NULL,\n    disposition STRING NOT NULL,\n"
+        "    operator_note STRING,\n    triaged_by STRING NOT NULL\n) USING DELTA"
+    ) in sql
+    # Governance DDL runs before anything else touches those tables.
+    assert sql.index("operator_triage_log (") < sql.index("SET MASK")
+    gov = json.loads((compiled / "generated" / "governance_tables.json").read_text())
+    assert set(gov) == {
+        "governance_coffee.contract_audit_results",
+        "governance_coffee.operator_triage_log",
+    }
+    # Governance tables get no contract and no pipeline expectations.
+    reg = json.loads((compiled / "generated" / "ldp_expectations.json").read_text())
+    assert not any(k.startswith("governance_coffee.") for k in reg)
+    contracts = {p.name for p in (compiled / "contracts" / "odcs").glob("*.yaml")}
+    assert not any("audit" in n or "triage" in n for n in contracts)

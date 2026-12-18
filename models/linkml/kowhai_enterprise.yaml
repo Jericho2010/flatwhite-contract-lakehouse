@@ -16,6 +16,7 @@ imports:
   - kowhai_common
   - kowhai_pos_iot
   - kowhai_loyalty_weather
+  - kowhai_governance
 
 classes:
   DailyStoreWeatherSales:

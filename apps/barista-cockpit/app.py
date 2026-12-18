@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -36,8 +36,7 @@ from cockpit.demo_data import (
     fleet_totals,
 )
 from cockpit.glass_box import load_glass_box_rules
-
-_ENTITY_ID_RE = r"^[A-Za-z0-9_\-]{2,64}$"
+from cockpit.governance import TRIAGE_COLUMNS, enum_literal, pattern
 
 app = FastAPI(
     title="Kōwhai Barista & Data Contract Cockpit",
@@ -116,30 +115,26 @@ def contracts() -> dict[str, Any]:
     }
 
 
+# Allowed values and patterns come from kowhai_governance.yaml via generated/governance_tables.json.
+EntityType = enum_literal("entity_type")
+Severity = enum_literal("severity")
+Disposition = enum_literal("disposition")
+
+
 class TriageRequest(BaseModel):
-    exception_id: str = Field(pattern=_ENTITY_ID_RE)
-    entity_type: Literal["POS_ORDER", "FRIDGE_READING", "COLD_CHAIN_ALERT", "LOYALTY_MEMBER"]
-    entity_id: str = Field(pattern=_ENTITY_ID_RE)
-    store_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_\-]{2,32}$")
-    severity: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
-    disposition: Literal[
-        "DISCARD_MILK",
-        "RECALIBRATE_SENSOR",
-        "CORRECT_AND_REPLAY",
-        "VOID_ORDER",
-        "ESCALATE_MANAGER",
-        "ACCEPT_AS_IS",
-    ]
+    exception_id: str = Field(pattern=pattern("exception_id"))
+    entity_type: EntityType
+    entity_id: str = Field(pattern=pattern("entity_id"))
+    store_id: str | None = Field(default=None, pattern=pattern("store_id"))
+    severity: Severity
+    disposition: Disposition
     operator_note: str = Field(default="", max_length=500)
     # Only honoured in demo mode. In live mode the signed-in user from the Databricks Apps
     # proxy headers is recorded instead, so the audit log cannot be spoofed by the client.
     triaged_by: str | None = Field(default=None, min_length=2, max_length=80)
 
 
-_TRIAGE_COLUMNS = (
-    "triage_id, triaged_at, exception_id, entity_type, entity_id, store_id, severity, "
-    "disposition, operator_note, triaged_by"
-)
+_TRIAGE_COLUMNS = ", ".join(TRIAGE_COLUMNS)
 
 
 @app.get("/api/triage")
@@ -194,7 +189,7 @@ def create_triage(payload: TriageRequest, request: Request) -> dict[str, Any]:
                     :entity_id, :store_id, :severity, :disposition, :operator_note,
                     :triaged_by)
             """,
-            {k: record[k] for k in _TRIAGE_COLUMNS.replace(" ", "").split(",")},
+            {k: record[k] for k in TRIAGE_COLUMNS},
         )
 
     warehouse.live_or_error(_insert)
