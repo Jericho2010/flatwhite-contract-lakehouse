@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from kowhai_lakehouse.compiler import (
     check_store_code_patterns,
     compile_all,
+    compile_equals_expression,
     load_model,
     spark_sql_string_literal,
     split_sql_statements,
@@ -270,3 +271,47 @@ def test_contracts_carry_a_checkable_freshness_sla(compiled: Path) -> None:
     props = {p["name"]: p for p in obj["properties"]}
     assert props["cold_chain_alert_flag"]["physicalType"] == "INT"
     assert props["reading_id"]["primaryKey"] is True
+
+
+def test_cross_field_and_referential_rules(compiled: Path) -> None:
+    reg = json.loads((compiled / "generated" / "ldp_expectations.json").read_text())
+    rules = {r["name"]: r for r in reg["silver_coffee.silver_orders"]["rules"]}
+    total = rules["order_total_matches_lines"]
+    assert total["sql"] == "ABS(order_total_nzd - (quantity * unit_price_nzd)) <= 0.01"
+    assert (total["action"], total["column"], total["dimension"]) == (
+        "warn",
+        "order_total_nzd",
+        "accuracy",
+    )
+    assert total["source_rule"] == "equals_expression:{quantity} * {unit_price_nzd}"
+    assert rules["store_id_pattern"]["action"] == "drop"
+
+    doc = yaml.safe_load((compiled / "contracts" / "odcs" / "silver_orders.odcs.yaml").read_text())
+    obj = doc["schema"][0]
+    quality = {q["name"]: q for q in obj["quality"]}
+    assert quality["silver_orders_order_total_matches_lines"]["severity"] == "warning"
+    assert quality["silver_orders_store_id_pattern"]["severity"] == "error"
+    ref = quality["silver_orders_member_id_references_silver_loyalty_members"]
+    assert ref["severity"] == "warning" and ref["dimension"] == "consistency"
+    assert "NOT EXISTS (SELECT 1 FROM silver_loyalty_members r" in ref["query"]
+    member = next(p for p in obj["properties"] if p["name"] == "member_id")
+    assert member["relationships"] == [
+        {"type": "foreignKey", "to": "silver_loyalty_members.member_id"}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("expression", "message"),
+    [
+        ("{quantity} * {nope}", "unknown slots"),
+        ("{quantity}; DROP TABLE x", "may only use"),
+        ("1 + 2", "may only use"),
+    ],
+)
+def test_equals_expression_is_validated(expression: str, message: str) -> None:
+    slots = {"quantity": object(), "unit_price_nzd": object()}
+    with pytest.raises(ValueError, match=message):
+        compile_equals_expression(expression, slots)  # type: ignore[arg-type]
+    assert compile_equals_expression("({quantity} * {unit_price_nzd})", slots) == (
+        "(quantity * unit_price_nzd)"
+    )

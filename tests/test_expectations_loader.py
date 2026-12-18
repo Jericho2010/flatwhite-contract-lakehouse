@@ -10,6 +10,8 @@ from pipelines.coffee_medallion.expectations_loader import (
     find_expectations_path,
     load_table_columns,
     load_table_expectations,
+    load_table_spec,
+    rules_by_action,
 )
 
 
@@ -37,3 +39,16 @@ def test_quarantine_helpers() -> None:
     assert reason.startswith("concat_ws('; ', CASE WHEN NOT COALESCE((a IS NOT NULL), FALSE)")
     assert build_quarantine_filter({}) == "FALSE"
     assert allow_deletes({"r": "x > 0"}) == {"r": "(cdc_op = 'DELETE' OR (x > 0))"}
+
+
+def test_rules_split_into_drop_and_warn() -> None:
+    spec = load_table_spec("silver_coffee.silver_orders")
+    drop = rules_by_action(spec, "drop")
+    warn = rules_by_action(spec, "warn")
+    assert warn == {
+        "order_total_matches_lines": "ABS(order_total_nzd - (quantity * unit_price_nzd)) <= 0.01"
+    }
+    assert "store_id_pattern" in drop and not set(drop) & set(warn)
+    assert len(drop) + len(warn) == len(spec["rules"])
+    # Quarantine only reflects rows that are actually dropped.
+    assert "order_total_matches_lines" not in build_quarantine_filter(drop)

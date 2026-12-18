@@ -5,8 +5,8 @@ Validates every contract three ways:
 1. JSON Schema: the official ODCS schema bundled with ``open-data-contract-standard``.
 2. Pydantic: ``open_data_contract_standard.model.OpenDataContractStandard``.
 3. Kōwhai house rules: apiVersion v3.1.0, Databricks server, unqualified physicalName,
-   SQL quality rules that are ``SELECT COUNT(*) ...`` with ``mustBe: 0`` and that
-   double-escape regex backslashes for Spark RLIKE.
+   SQL quality rules that are ``SELECT COUNT(*) ...`` with ``mustBe: 0`` and severity
+   ``error`` or ``warning``, and that double-escape regex backslashes for Spark RLIKE.
 
 Live table checks run with Databricks Spark.
 """
@@ -61,6 +61,8 @@ def _house_rule_errors(doc: dict[str, Any]) -> list[str]:
                 errors.append(f"{rule.get('name')}: SQL quality query must be a SELECT")
             if rule.get("mustBe") != 0:
                 errors.append(f"{rule.get('name')}: mustBe must be 0")
+            if rule.get("severity", "error") not in ("error", "warning"):
+                errors.append(f"{rule.get('name')}: severity must be error or warning")
             for literal in _RLIKE_LITERAL.findall(query):
                 if _SINGLE_BACKSLASH_ESCAPE.search(literal):
                     errors.append(

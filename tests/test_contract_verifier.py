@@ -13,6 +13,7 @@ from kowhai_lakehouse.contract_verifier import (
     _audit_rows,
     _threshold_ok,
     audit_table_columns,
+    contract_table_index,
     find_contracts_dir,
     qualify_query,
     verify_freshness,
@@ -140,3 +141,26 @@ def test_warnings_do_not_fail_a_contract_but_are_audited() -> None:
     summary = json.loads(row[8])
     assert [w["check"] for w in summary["warning_checks"]] == ["freshness"]
     assert summary["failed_checks"] == []
+
+
+def test_qualify_query_resolves_other_contract_tables() -> None:
+    q = (
+        "SELECT COUNT(*) FROM silver_orders t WHERE t.member_id IS NOT NULL AND NOT EXISTS "
+        "(SELECT 1 FROM silver_loyalty_members r WHERE r.member_id = t.member_id)"
+    )
+    out = qualify_query(
+        q,
+        "silver_orders",
+        "cat.silver_coffee.silver_orders",
+        {"silver_loyalty_members": "cat.silver_coffee.silver_loyalty_members"},
+    )
+    assert "FROM cat.silver_coffee.silver_orders t" in out
+    assert "FROM cat.silver_coffee.silver_loyalty_members r" in out
+
+
+def test_contract_table_index_covers_every_contract() -> None:
+    paths = sorted(find_contracts_dir().glob("*.odcs.yaml"))
+    index = contract_table_index(paths, "cat")
+    assert index["silver_loyalty_members"] == "cat.silver_coffee.silver_loyalty_members"
+    assert index["gold_fridge_cold_chain_alerts"] == "cat.gold_coffee.gold_fridge_cold_chain_alerts"
+    assert len(index) == len(paths)

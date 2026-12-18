@@ -51,7 +51,18 @@ def _slot_yaml(column: str, delta_type: str, comment: str, rules: list[dict]) ->
             lines.append(f"  pattern: '{value}'")
         elif kind in ("minimum_value", "maximum_value"):
             lines.append(f"  {kind}: {value}")
+    slot_kinds = ("required", "pattern", "enum", "minimum_value", "maximum_value")
+    slot_rules = [r for r in rules if r["source_rule"].partition(":")[0] in slot_kinds]
+    if any(r.get("action") == "warn" for r in slot_rules):
+        lines.append("  annotations:")
+        lines.append("    on_violation: warn")
     lines.append(f"  description: {comment}")
+    for r in rules:
+        kind, _, value = r["source_rule"].partition(":")
+        if kind == "equals_expression":
+            # Cross-field rules live on the class, not the slot: show where they come from.
+            lines.append(f"# class rule {r['name']}:")
+            lines.append(f"#   {column}: {{equals_expression: '{value}'}}")
     return "\n".join(lines)
 
 
@@ -74,7 +85,12 @@ def load_glass_box_rules() -> dict[str, Any]:
                         col, delta_type, spec.get("column_comments", {}).get(col, ""), col_rules
                     ),
                     "spark_rules": [
-                        {"name": r["name"], "sql": r["sql"], "source_rule": r["source_rule"]}
+                        {
+                            "name": r["name"],
+                            "sql": r["sql"],
+                            "source_rule": r["source_rule"],
+                            "action": r.get("action", "drop"),
+                        }
                         for r in col_rules
                     ],
                 }

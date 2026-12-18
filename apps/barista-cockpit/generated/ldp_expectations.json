@@ -362,6 +362,15 @@
         "dimension": "conformity",
         "source_rule": "enum:OrderStatus",
         "description": "order_status must be one of OrderStatus: PAID, REFUNDED, VOIDED."
+      },
+      {
+        "name": "order_total_matches_lines",
+        "column": "order_total_nzd",
+        "sql": "ABS(order_total_nzd - (quantity * unit_price_nzd)) <= 0.01",
+        "action": "warn",
+        "dimension": "accuracy",
+        "source_rule": "equals_expression:{quantity} * {unit_price_nzd}",
+        "description": "The line total equals quantity times unit price, to the cent. A mismatch is kept and counted (warn) rather than dropped, because a till discount can explain it."
       }
     ],
     "constants": {

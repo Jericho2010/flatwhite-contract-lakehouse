@@ -295,7 +295,7 @@ function renderInspector(rules) {
     const s = t.slots[i];
     $("#slot-yaml").innerHTML = highlightYaml(s.linkml_yaml);
     $("#slot-rules").innerHTML = s.spark_rules.length
-      ? s.spark_rules.map((r, k) => `<div class="rule" style="animation-delay:${k * 60}ms"><div class="rule-name">${esc(r.name)} · from ${esc(r.source_rule)}</div><pre class="code">${highlightSql(r.sql)}</pre></div>`).join("")
+      ? s.spark_rules.map((r, k) => `<div class="rule" style="animation-delay:${k * 60}ms"><div class="rule-name"><span class="pill rule-tag${r.action === "warn" ? " warn" : ""}" title="${r.action === "warn" ? "Row is kept; the violation is counted" : "Row is dropped and quarantined"}">${r.action === "warn" ? "WARN" : "DROP"}</span> ${esc(r.name)} · from ${esc(r.source_rule)}</div><pre class="code">${highlightSql(r.sql)}</pre></div>`).join("")
       : '<p class="empty">Optional and unconstrained, so no expectation is generated.</p>';
   };
   $("#table-chips").innerHTML = tables.map((t) => `<button class="chip mono" type="button">${esc(t.table)} · ${t.rule_count} rules</button>`).join("");

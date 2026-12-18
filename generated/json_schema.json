@@ -67,6 +67,14 @@
                 "order_total_nzd",
                 "order_status"
             ],
+            "then": {
+                "properties": {
+                    "order_total_nzd": {}
+                },
+                "required": [
+                    "order_total_nzd"
+                ]
+            },
             "title": "CafeOrder",
             "type": "object"
         },

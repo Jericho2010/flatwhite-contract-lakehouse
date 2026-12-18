@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -292,7 +293,21 @@ def resolve_slot_meta(sv: SchemaView, slot: SlotDefinition) -> dict[str, Any]:
         "is_pii": is_pii,
         "pii_category": ann.get("pii_category"),
         "classification": ann.get("classification", "confidential" if is_pii else "internal"),
+        "action": _violation_action(ann, f"slot {slot.name}"),
+        "references": ann.get("references"),
     }
+
+
+VIOLATION_ACTIONS = {"drop": "drop", "warn": "warn"}  # LinkML on_violation -> rule action
+ODCS_SEVERITY = {"drop": "error", "warn": "warning"}
+
+
+def _violation_action(ann: dict[str, str], where: str) -> str:
+    """``on_violation: warn`` keeps the row and records it; the default ``drop`` rejects it."""
+    value = ann.get("on_violation", "drop").strip().lower()
+    if value not in VIOLATION_ACTIONS:
+        raise ValueError(f"{where}: on_violation must be one of {sorted(VIOLATION_ACTIONS)}")
+    return VIOLATION_ACTIONS[value]
 
 
 def spark_sql_string_literal(value: str) -> str:
@@ -319,7 +334,7 @@ def build_slot_rules(table: TableSpec, slot: SlotDefinition, meta: dict[str, Any
                 "name": f"{col}_{suffix}",
                 "column": col,
                 "sql": sql,
-                "action": "drop",
+                "action": meta["action"],
                 "dimension": dimension,
                 "source_rule": source,
                 "description": desc,
@@ -370,6 +385,72 @@ def build_slot_rules(table: TableSpec, slot: SlotDefinition, meta: dict[str, Any
     return rules
 
 
+_EXPR_SLOT = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+_EXPR_SAFE = re.compile(r"^[0-9.\s+\-*/()]*$")
+FLOAT_TOLERANCE = "0.01"
+
+
+def compile_equals_expression(expression: str, slots: dict[str, SlotDefinition]) -> str:
+    """Turn a LinkML ``equals_expression`` such as ``{quantity} * {unit_price_nzd}`` into
+    Spark SQL. Only ``{slot}`` references, numbers and ``+ - * / ( )`` are allowed."""
+    names = _EXPR_SLOT.findall(expression)
+    unknown = sorted(set(names) - set(slots))
+    if unknown:
+        raise ValueError(f"equals_expression {expression!r} references unknown slots: {unknown}")
+    if not names or not _EXPR_SAFE.match(_EXPR_SLOT.sub("", expression)):
+        raise ValueError(
+            f"equals_expression {expression!r} may only use {{slot}}, numbers and + - * / ( )"
+        )
+    return " ".join(_EXPR_SLOT.sub(lambda m: m.group(1), expression).split())
+
+
+def build_class_rules(sv: SchemaView, table: TableSpec) -> list[dict[str, Any]]:
+    """Cross-field rules from LinkML class ``rules`` (postcondition ``equals_expression``)."""
+    cls = sv.get_class(table.class_name)
+    slots = {s.name: s for s in sv.class_induced_slots(table.class_name)}
+    rules: list[dict[str, Any]] = []
+    for idx, rule in enumerate(cls.rules or [], start=1):
+        ann = _annotations(rule)
+        conditions = getattr(rule.postconditions, "slot_conditions", None) or {}
+        if rule.preconditions or not conditions:
+            raise ValueError(
+                f"{table.class_name} rule {idx}: only unconditional postconditions are supported"
+            )
+        for target, cond in conditions.items():
+            if target not in slots or not cond.equals_expression:
+                raise ValueError(
+                    f"{table.class_name} rule {idx}: needs equals_expression on a known slot"
+                )
+            expr = compile_equals_expression(str(cond.equals_expression), slots)
+            is_float = resolve_slot_meta(sv, slots[target])["physical_type"] == "DOUBLE"
+            tolerance = ann.get("tolerance", FLOAT_TOLERANCE)
+            sql = (
+                f"ABS({target} - ({expr})) <= {tolerance}"
+                if is_float
+                else f"{target} = ({expr})"
+            )
+            used = [target, *_EXPR_SLOT.findall(str(cond.equals_expression))]
+            optional = [n for n in dict.fromkeys(used) if not slots[n].required]
+            if optional:
+                sql = "(" + " OR ".join(f"{n} IS NULL" for n in optional) + f" OR {sql})"
+            name = ann.get("rule_name", f"{target}_equals_expression")
+            desc = " ".join(str(rule.description or "").split()) or (
+                f"{target} must equal {cond.equals_expression}."
+            )
+            rules.append(
+                {
+                    "name": name,
+                    "column": target,
+                    "sql": sql,
+                    "action": _violation_action(ann, f"{table.class_name} rule {name}"),
+                    "dimension": "accuracy",
+                    "source_rule": f"equals_expression:{cond.equals_expression}",
+                    "description": desc,
+                }
+            )
+    return rules
+
+
 def primary_key_columns(sv: SchemaView, table: TableSpec) -> list[str]:
     if table.primary_key:
         return list(table.primary_key)
@@ -405,6 +486,7 @@ def build_ldp_expectations(model: Model) -> dict[str, Any]:
             columns[slot.name] = meta["physical_type"]
             comments[slot.name] = _slot_description(slot)
             rules.extend(build_slot_rules(table, slot, meta))
+        rules.extend(build_class_rules(sv, table))
         registry[table.fqn] = {
             "schema": table.schema_name,
             "table": table.table_name,
@@ -417,6 +499,43 @@ def build_ldp_expectations(model: Model) -> dict[str, Any]:
             "constants": dict(model.constants),
         }
     return registry
+
+
+def _quality_from_rule(table: TableSpec, rule: dict[str, Any]) -> dict[str, Any]:
+    """ODCS SQL quality rule: count the rows that break a compiled expectation."""
+    return {
+        "name": f"{table.table_name}_{rule['name']}",
+        "type": "sql",
+        "description": rule["description"],
+        "dimension": rule["dimension"],
+        "query": f"SELECT COUNT(*) FROM {table.table_name} WHERE NOT ({rule['sql']})",
+        "mustBe": 0,
+        "severity": ODCS_SEVERITY[rule["action"]],
+    }
+
+
+def _referential_quality(table: TableSpec, column: str, meta: dict[str, Any]) -> dict[str, Any]:
+    """Rows whose ``column`` has no match in the referenced ``table.column`` (nulls allowed).
+
+    Contract-only (needs a join), so it is checked by the verifier, not in the pipeline.
+    """
+    ref_table, _, ref_column = str(meta["references"]).partition(".")
+    if not ref_table or not ref_column or "." in ref_column:
+        raise ValueError(f"{table.class_name}.{column}: references must be <table>.<column>")
+    return {
+        "name": f"{table.table_name}_{column}_references_{ref_table}",
+        "type": "sql",
+        "description": (
+            f"Every non-null {column} must exist in {ref_table}.{ref_column}."
+        ),
+        "dimension": "consistency",
+        "query": (
+            f"SELECT COUNT(*) FROM {table.table_name} t WHERE t.{column} IS NOT NULL "
+            f"AND NOT EXISTS (SELECT 1 FROM {ref_table} r WHERE r.{ref_column} = t.{column})"
+        ),
+        "mustBe": 0,
+        "severity": ODCS_SEVERITY[meta["action"]],
+    }
 
 
 def build_odcs_contract(model: Model, spec: ContractSpec) -> dict[str, Any]:
@@ -465,20 +584,13 @@ def build_odcs_contract(model: Model, spec: ContractSpec) -> dict[str, Any]:
             ]
         properties.append(prop)
 
-        for rule in build_slot_rules(table, slot, meta):
-            quality.append(
-                {
-                    "name": f"{table.table_name}_{rule['name']}",
-                    "type": "sql",
-                    "description": rule["description"],
-                    "dimension": rule["dimension"],
-                    "query": (
-                        f"SELECT COUNT(*) FROM {table.table_name} WHERE NOT ({rule['sql']})"
-                    ),
-                    "mustBe": 0,
-                    "severity": "error",
-                }
-            )
+        if meta["references"]:
+            prop["relationships"] = [{"type": "foreignKey", "to": meta["references"]}]
+            quality.append(_referential_quality(table, slot.name, meta))
+
+        quality.extend(_quality_from_rule(table, r) for r in build_slot_rules(table, slot, meta))
+
+    quality.extend(_quality_from_rule(table, r) for r in build_class_rules(sv, table))
 
     if pk_cols:
         key_expr = ", ".join(pk_cols)

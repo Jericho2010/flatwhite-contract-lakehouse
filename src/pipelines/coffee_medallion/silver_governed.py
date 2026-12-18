@@ -1,7 +1,9 @@
 """Silver: LinkML-governed tables, quarantine side tables and AUTO CDC loyalty SCD1/SCD2.
 
 Every rule comes from generated/ldp_expectations.json (compiled from LinkML), and every
-column is ``try_cast`` to the Delta type declared in the ODCS contract.
+column is ``try_cast`` to the Delta type declared in the ODCS contract. ``drop`` rules reject
+a row (and the quarantine table keeps it with the rule names). ``warn`` rules keep the row
+and only count the violation in the pipeline's expectation metrics.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ try:
         build_typed_select_exprs,
         build_violation_reason_expr,
         load_table_spec,
+        rules_by_action,
     )
 except ImportError:  # pipeline source files deployed side by side
     from expectations_loader import (  # type: ignore[no-redef]
@@ -25,6 +28,7 @@ except ImportError:  # pipeline source files deployed side by side
         build_typed_select_exprs,
         build_violation_reason_expr,
         load_table_spec,
+        rules_by_action,
     )
 
 
@@ -33,7 +37,18 @@ def _catalog() -> str:
 
 
 def _rules(spec: dict) -> dict[str, str]:
-    return {rule["name"]: rule["sql"] for rule in spec["rules"]}
+    """Rules that drop (and quarantine) a row."""
+    return rules_by_action(spec, "drop")
+
+
+def _warn_rules(spec: dict) -> dict[str, str]:
+    """Rules that keep the row and only count the violation (LinkML ``on_violation: warn``)."""
+    return rules_by_action(spec, "warn")
+
+
+def _expect_warn(rules: dict[str, str]):
+    """``dp.expect_all`` for warn rules; a no-op decorator when a table has none."""
+    return dp.expect_all(rules) if rules else (lambda fn: fn)
 
 
 _WEATHER = load_table_spec("silver_coffee.silver_weather_hourly")
@@ -45,6 +60,11 @@ _WEATHER_RULES = _rules(_WEATHER)
 _ORDER_RULES = _rules(_ORDERS)
 _FRIDGE_RULES = _rules(_FRIDGE)
 _LOYALTY_RULES = allow_deletes(_rules(_LOYALTY))
+
+_WEATHER_WARN = _warn_rules(_WEATHER)
+_ORDER_WARN = _warn_rules(_ORDERS)
+_FRIDGE_WARN = _warn_rules(_FRIDGE)
+_LOYALTY_WARN = allow_deletes(_warn_rules(_LOYALTY))
 
 
 def _bronze(table: str) -> DataFrame:
@@ -75,6 +95,7 @@ def _quarantine(bronze_table: str, spec: dict, rules: dict[str, str]) -> DataFra
 
 @dp.table(name="silver_coffee.silver_weather_hourly", comment=_WEATHER["table_comment"])
 @dp.expect_all_or_drop(_WEATHER_RULES)
+@_expect_warn(_WEATHER_WARN)
 def silver_weather_hourly() -> DataFrame:
     return _typed("bronze_weather_hourly", _WEATHER)
 
@@ -94,6 +115,7 @@ def quarantine_weather_hourly() -> DataFrame:
 
 @dp.table(name="silver_coffee.silver_orders", comment=_ORDERS["table_comment"])
 @dp.expect_all_or_drop(_ORDER_RULES)
+@_expect_warn(_ORDER_WARN)
 def silver_orders() -> DataFrame:
     return _typed("bronze_pos_orders", _ORDERS)
 
@@ -114,6 +136,7 @@ def quarantine_orders() -> DataFrame:
 
 @dp.table(name="silver_coffee.silver_fridge_telemetry", comment=_FRIDGE["table_comment"])
 @dp.expect_all_or_drop(_FRIDGE_RULES)
+@_expect_warn(_FRIDGE_WARN)
 def silver_fridge_telemetry() -> DataFrame:
     return _typed("bronze_fridge_telemetry", _FRIDGE)
 
@@ -136,6 +159,7 @@ def quarantine_fridge_telemetry() -> DataFrame:
     comment="Contract-checked, typed loyalty CDC events feeding AUTO CDC.",
 )
 @dp.expect_all_or_drop(_LOYALTY_RULES)
+@_expect_warn(_LOYALTY_WARN)
 def stg_loyalty_cdc() -> DataFrame:
     raw = _bronze("bronze_loyalty_cdc")
     rescued = "_rescued_data" if "_rescued_data" in raw.columns else "CAST(NULL AS STRING)"

@@ -212,6 +212,13 @@ def test_contracts_audit_and_glass_box_rules(client: TestClient) -> None:
         if s["column"] == "customer_email"
     )
     assert any(r"RLIKE '^[^@\\s]+@" in r["sql"] for r in email["spark_rules"])
+    orders = tables["silver_coffee.silver_orders"]["slots"]
+    total = next(s for s in orders if s["column"] == "order_total_nzd")
+    actions = {r["name"]: r["action"] for r in total["spark_rules"]}
+    assert actions["order_total_matches_lines"] == "warn"
+    assert actions["order_total_nzd_min_bound"] == "drop"
+    assert "# class rule order_total_matches_lines:" in total["linkml_yaml"]
+    assert "on_violation" not in total["linkml_yaml"]
 
 
 def test_bundled_rules_copy_matches_compiled_output() -> None:

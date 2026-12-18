@@ -253,7 +253,19 @@ class CafeOrder(ConfiguredBaseModel):
                          'order': {'tag': 'order', 'value': 2},
                          'table': {'tag': 'table',
                                    'value': 'silver_coffee.silver_orders'}},
-         'from_schema': 'https://kowhaicoffee.example/linkml/pos_iot'})
+         'from_schema': 'https://kowhaicoffee.example/linkml/pos_iot',
+         'rules': [{'annotations': {'on_violation': {'tag': 'on_violation',
+                                                     'value': 'warn'},
+                                    'rule_name': {'tag': 'rule_name',
+                                                  'value': 'order_total_matches_lines'}},
+                    'description': 'The line total equals quantity times unit price, '
+                                   'to the cent. A mismatch is kept and counted (warn) '
+                                   'rather than dropped, because a till discount can '
+                                   'explain it.',
+                    'postconditions': {'slot_conditions': {'order_total_nzd': {'equals_expression': '{quantity} '
+                                                                                                    '* '
+                                                                                                    '{unit_price_nzd}',
+                                                                               'name': 'order_total_nzd'}}}}]})
 
     order_id: str = Field(default=..., description="""Unique POS order line identifier.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder']} })
     store_id: str = Field(default=..., description="""Store code where the order was rung up (KC-<city>-<nn>).""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder',
@@ -262,7 +274,10 @@ class CafeOrder(ConfiguredBaseModel):
                        'OperatorTriageRecord',
                        'DailyStoreWeatherSales',
                        'ColdChainAlertReading']} })
-    member_id: Optional[str] = Field(default=None, description="""Kōwhai Rewards member identifier when the customer scanned their card.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder', 'LoyaltyMember']} })
+    member_id: Optional[str] = Field(default=None, description="""Kōwhai Rewards member identifier when the customer scanned their card.""", json_schema_extra = { "linkml_meta": {'annotations': {'on_violation': {'tag': 'on_violation', 'value': 'warn'},
+                         'references': {'tag': 'references',
+                                        'value': 'silver_loyalty_members.member_id'}},
+         'domain_of': ['CafeOrder', 'LoyaltyMember']} })
     ordered_at: datetime  = Field(default=..., description="""UTC timestamp the order was placed at the till.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder']} })
     drink_category: DrinkCategory = Field(default=..., description="""Menu category of the item ordered.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder']} })
     item_name: str = Field(default=..., description="""Menu item name, e.g. Flat White or Iced Long Black.""", json_schema_extra = { "linkml_meta": {'domain_of': ['CafeOrder']} })

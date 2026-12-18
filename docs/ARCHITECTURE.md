@@ -103,6 +103,22 @@ records into governed tables. It applies the generated LinkML expectations:
 - A valid reading such as +9.4°C remains in Silver so the food-safety rule
   can raise an alert downstream.
 
+Not every rule should throw a record away. A rule marked `on_violation: warn`
+in the model keeps the record and only counts the violation in the
+pipeline's expectation metrics. Its contract check is a warning, not an
+error. Two examples in the orders model:
+
+- **Cross-field rule:** a LinkML class rule says `order_total_nzd` equals
+  `{quantity} * {unit_price_nzd}`. The compiler turns it into Spark SQL with
+  a one-cent tolerance. It warns rather than drops, because a till discount
+  can explain a difference.
+- **Referential rule:** `member_id` references
+  `silver_loyalty_members.member_id`. This becomes an ODCS foreign-key
+  relationship plus a warning check run by the verifier. It needs a join, so
+  it is checked against the contract rather than in the streaming pipeline.
+  It warns because a member who asks to be forgotten leaves past orders
+  behind.
+
 The loyalty feed contains changes over time. An automated change-data
 capture flow (AUTO CDC) reconciles those changes, including out-of-order
 updates, into current and history tables. This handles changing state; it

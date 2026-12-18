@@ -94,10 +94,32 @@ class CheckResult:
         return not self.passed and self.severity != "error"
 
 
-def qualify_query(query: str, physical_name: str, fqn: str) -> str:
-    """Point unqualified ``FROM/JOIN <physicalName>`` references at the live UC table."""
-    pattern = re.compile(rf"\b(FROM|JOIN)\s+`?{re.escape(physical_name)}`?(?![\w.])", re.I)
-    return pattern.sub(lambda m: f"{m.group(1)} {fqn}", query)
+def qualify_query(
+    query: str, physical_name: str, fqn: str, others: dict[str, str] | None = None
+) -> str:
+    """Point unqualified ``FROM/JOIN <physicalName>`` references at live UC tables.
+
+    ``others`` maps further physical names (other contracts' tables, e.g. the target of a
+    foreign-key check) to their fully-qualified names.
+    """
+    for name, target in {**(others or {}), physical_name: fqn}.items():
+        pattern = re.compile(rf"\b(FROM|JOIN)\s+`?{re.escape(name)}`?(?![\w.])", re.I)
+        query = pattern.sub(lambda m, t=target: f"{m.group(1)} {t}", query)
+    return query
+
+
+def contract_table_index(paths: list[Path], catalog: str) -> dict[str, str]:
+    """``{physicalName: catalog.schema.physicalName}`` across every contract."""
+    index: dict[str, str] = {}
+    for path in paths:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        servers = [s for s in doc.get("servers") or [] if s.get("type") == "databricks"]
+        if not servers:
+            continue
+        for obj in doc.get("schema") or []:
+            physical = str(obj.get("physicalName") or obj.get("name"))
+            index[physical] = f"{catalog}.{servers[0]['schema']}.{physical}"
+    return index
 
 
 def _threshold_ok(rule: dict[str, Any], value: Any) -> tuple[bool, str]:
@@ -179,7 +201,11 @@ def _custom_property(prop: dict[str, Any], name: str) -> Any:
 
 
 def verify_schema_object(
-    spark: Any, catalog: str, schema_name: str, obj: dict[str, Any]
+    spark: Any,
+    catalog: str,
+    schema_name: str,
+    obj: dict[str, Any],
+    table_index: dict[str, str] | None = None,
 ) -> list[CheckResult]:
     """Run every check for one ODCS schema object against its live UC table."""
     physical = str(obj.get("physicalName") or obj["name"])
@@ -242,7 +268,7 @@ def verify_schema_object(
         if not isinstance(rule, dict) or rule.get("type") != "sql":
             continue
         name = str(rule.get("name") or "sql_rule")
-        query = qualify_query(str(rule["query"]), physical, fqn)
+        query = qualify_query(str(rule["query"]), physical, fqn, table_index)
         severity = "error" if str(rule.get("severity", "error")) == "error" else "warning"
         try:
             value = _scalar(spark, query)
@@ -285,7 +311,9 @@ def verify_schema_object(
     return results
 
 
-def verify_contract(spark: Any, contract_path: Path, catalog: str) -> dict[str, Any]:
+def verify_contract(
+    spark: Any, contract_path: Path, catalog: str, table_index: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Verify one ODCS contract; returns a dict with ``passed`` and ``checks``."""
     doc = yaml.safe_load(contract_path.read_text(encoding="utf-8"))
     servers = [s for s in doc.get("servers") or [] if s.get("type") == "databricks"]
@@ -296,7 +324,7 @@ def verify_contract(spark: Any, contract_path: Path, catalog: str) -> dict[str, 
     checks: list[CheckResult] = []
     for obj in doc.get("schema") or []:
         try:
-            checks.extend(verify_schema_object(spark, catalog, schema_name, obj))
+            checks.extend(verify_schema_object(spark, catalog, schema_name, obj, table_index))
         except Exception as exc:
             checks.append(
                 CheckResult(
@@ -450,9 +478,9 @@ def run_all_contract_checks(
     run_id = str(uuid.uuid4())
     executed_at = datetime.now(UTC).replace(tzinfo=None)
 
-    results = [
-        verify_contract(spark, path, catalog) for path in sorted(directory.glob("*.odcs.yaml"))
-    ]
+    paths = sorted(directory.glob("*.odcs.yaml"))
+    table_index = contract_table_index(paths, catalog)
+    results = [verify_contract(spark, path, catalog, table_index) for path in paths]
     for res in results:
         print(
             f"[kowhai-verify-contracts] {res['contract_id']}: passed={res['passed']} "
