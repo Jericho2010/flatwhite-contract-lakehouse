@@ -42,13 +42,13 @@ echo "[run] 5/6 pytest..."
 uv run pytest -q
 
 echo "[run] 6/6 Checking generated artefacts are committed (no drift)..."
-if ! git diff --exit-code -- generated/ contracts/; then
-    echo "[run] ERROR: generated/ or contracts/ drifted from the LinkML model. Commit the output of kowhai-compile." >&2
+if ! git diff --exit-code -- generated/ contracts/ apps/barista-cockpit/generated/; then
+    echo "[run] ERROR: generated/, contracts/ or apps/barista-cockpit/generated/ drifted from the LinkML model. Commit the output of kowhai-compile." >&2
     exit 1
 fi
-if [[ -n "$(git ls-files --others --exclude-standard -- generated/ contracts/)" ]]; then
-    echo "[run] ERROR: untracked files in generated/ or contracts/. Commit them." >&2
-    git ls-files --others --exclude-standard -- generated/ contracts/ >&2
+if [[ -n "$(git ls-files --others --exclude-standard -- generated/ contracts/ apps/barista-cockpit/generated/)" ]]; then
+    echo "[run] ERROR: untracked generated files. Commit them." >&2
+    git ls-files --others --exclude-standard -- generated/ contracts/ apps/barista-cockpit/generated/ >&2
     exit 1
 fi
 

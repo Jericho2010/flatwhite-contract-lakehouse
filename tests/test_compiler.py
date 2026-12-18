@@ -36,6 +36,7 @@ def test_compile_is_deterministic_and_matches_committed(compiled: Path) -> None:
         "generated/uc_governance.sql",
         "generated/pydantic_models.py",
         "generated/json_schema.json",
+        "apps/barista-cockpit/generated/ldp_expectations.json",
         *[f"contracts/odcs/{s.filename}" for s in CONTRACT_SPECS],
     ]:
         assert (compiled / rel).read_text() == (ROOT / rel).read_text(), rel

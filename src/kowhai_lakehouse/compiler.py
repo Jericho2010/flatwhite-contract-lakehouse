@@ -30,6 +30,9 @@ from linkml_runtime.utils.schemaview import SchemaView
 from kowhai_lakehouse import resolve_project_root
 
 ENTERPRISE_SCHEMA_RELPATH = Path("models") / "linkml" / "kowhai_enterprise.yaml"
+# The Barista Cockpit app is deployed on its own, so it gets its own copy of the
+# compiled artefacts it reads. The drift gate covers this folder too.
+APP_GENERATED_RELPATH = Path("apps") / "barista-cockpit" / "generated"
 CATALOG_PLACEHOLDER = "${catalog}"
 DEFAULT_CATALOG = "workspace"
 GOVERNANCE_SCHEMA = "governance_coffee"
@@ -780,10 +783,10 @@ def compile_all(project_root: Path | None = None) -> dict[str, Path]:
         generated_dir / "json_schema.json", json_schema.rstrip("\n") + "\n"
     )
 
-    expectations = build_ldp_expectations(sv)
-    outputs["ldp_expectations"] = _write(
-        generated_dir / "ldp_expectations.json",
-        json.dumps(expectations, indent=2, ensure_ascii=False) + "\n",
+    expectations_json = json.dumps(build_ldp_expectations(sv), indent=2, ensure_ascii=False) + "\n"
+    outputs["ldp_expectations"] = _write(generated_dir / "ldp_expectations.json", expectations_json)
+    outputs["app_ldp_expectations"] = _write(
+        root / APP_GENERATED_RELPATH / "ldp_expectations.json", expectations_json
     )
 
     outputs["uc_governance"] = _write(
