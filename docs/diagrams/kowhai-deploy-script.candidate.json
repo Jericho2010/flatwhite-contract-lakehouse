@@ -1,0 +1,416 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "deploy_databricks.sh: preflight, Genie table check, deploy, job and app",
+    "output": "docs/diagrams/kowhai-deploy-script.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Jericho2010/flatwhite-contract-lakehouse.git",
+      "revision": "97754a4534ff613e292b96e154f2593b78bcdc43",
+      "provider": "github",
+      "link_mode": "web"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "Databricks App"
+        },
+        "backend": {
+          "label": "Bundle command"
+        },
+        "security": {
+          "label": "Check or gate"
+        },
+        "messagebus": {
+          "label": "Job run"
+        },
+        "database": {
+          "label": "Local files"
+        },
+        "cloud": {
+          "label": "Workspace resource"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "preflight",
+      "label": "Preflight"
+    },
+    {
+      "id": "normal",
+      "label": "Normal deploy"
+    },
+    {
+      "id": "finish",
+      "label": "Finish"
+    },
+    {
+      "id": "bootstrap",
+      "label": "First-run bootstrap",
+      "variant": "exception"
+    }
+  ],
+  "phases": [
+    {
+      "id": "check",
+      "label": "Check",
+      "fromCol": 0,
+      "toCol": 3
+    },
+    {
+      "id": "deploy",
+      "label": "Deploy + run job",
+      "fromCol": 4,
+      "toCol": 4,
+      "variant": "emphasis"
+    },
+    {
+      "id": "ship",
+      "label": "Finish + app",
+      "fromCol": 5,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "groups": [
+    {
+      "id": "staged",
+      "label": "Staged copy in mktemp (repo untouched)",
+      "lane": "bootstrap",
+      "fromCol": 3,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "auth",
+    "warehouse",
+    "validate",
+    "genie_check",
+    "deploy",
+    "run_job",
+    "app"
+  ],
+  "nodes": [
+    {
+      "id": "auth",
+      "lane": "preflight",
+      "col": 0,
+      "type": "security",
+      "label": "CLI sign-in",
+      "sublabel": "current-user me",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 59,
+          "end_line": 66,
+          "label": "auth check"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "warehouse",
+      "lane": "preflight",
+      "col": 1,
+      "type": "cloud",
+      "label": "SQL warehouse",
+      "sublabel": "flag or first serverless",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 68,
+          "end_line": 83,
+          "label": "warehouse pick"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "validate",
+      "lane": "preflight",
+      "col": 2,
+      "type": "backend",
+      "label": "bundle validate",
+      "sublabel": "-t dev, catalog + warehouse",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 85,
+          "end_line": 90,
+          "label": "validate"
+        },
+        {
+          "path": "databricks.yml",
+          "line": 1,
+          "end_line": 37,
+          "label": "bundle + targets"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "genie_check",
+      "lane": "preflight",
+      "col": 3,
+      "type": "security",
+      "label": "Genie tables exist?",
+      "sublabel": "tables get, each source",
+      "tag": "decision",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 92,
+          "end_line": 111,
+          "label": "table check"
+        },
+        {
+          "path": "src/genie/kowhai_coffee_genie.geniespace.json",
+          "label": "Genie sources"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "deploy",
+      "lane": "normal",
+      "col": 4,
+      "type": "backend",
+      "label": "bundle deploy",
+      "sublabel": "wheel + all resources",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 111,
+          "end_line": 113,
+          "label": "deploy"
+        },
+        {
+          "path": "databricks.yml",
+          "line": 8,
+          "end_line": 12,
+          "label": "wheel artifact"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "run_job",
+      "lane": "normal",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Run orchestrator",
+      "sublabel": "4 serverless tasks",
+      "tag": "waits for result",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 114,
+          "end_line": 115,
+          "label": "bundle run"
+        },
+        {
+          "path": "resources/jobs.yml",
+          "line": 22,
+          "end_line": 56,
+          "label": "4 tasks"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "app",
+      "lane": "finish",
+      "col": 5,
+      "type": "frontend",
+      "label": "Deploy the app",
+      "sublabel": "bundle run, --deploy-app",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 161,
+          "end_line": 169,
+          "label": "app step"
+        },
+        {
+          "path": "resources/apps.yml",
+          "line": 16,
+          "end_line": 32,
+          "label": "command + env"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "redeploy",
+      "lane": "finish",
+      "col": 4,
+      "type": "backend",
+      "label": "Full re-deploy",
+      "sublabel": "from repo, all Genie tables",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 155,
+          "end_line": 158,
+          "label": "re-deploy"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "stage",
+      "lane": "bootstrap",
+      "col": 3,
+      "type": "database",
+      "label": "Staged copy",
+      "sublabel": "git ls-files + dist",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 116,
+          "end_line": 125,
+          "label": "stage"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "filter",
+      "lane": "bootstrap",
+      "col": 4,
+      "type": "security",
+      "label": "Trim Genie spec",
+      "sublabel": "drop missing tables",
+      "tag": "none left: no Genie/App",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 126,
+          "end_line": 147,
+          "label": "filter spec"
+        }
+      ],
+      "width": 140
+    },
+    {
+      "id": "staged_run",
+      "lane": "bootstrap",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Deploy + run job",
+      "sublabel": "from the staged copy",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 148,
+          "end_line": 154,
+          "label": "staged run"
+        }
+      ],
+      "width": 140
+    }
+  ],
+  "edges": [
+    {
+      "id": "auth-wh",
+      "from": "auth",
+      "to": "warehouse"
+    },
+    {
+      "id": "wh-validate",
+      "from": "warehouse",
+      "to": "validate"
+    },
+    {
+      "id": "validate-check",
+      "from": "validate",
+      "to": "genie_check"
+    },
+    {
+      "id": "check-deploy",
+      "from": "genie_check",
+      "to": "deploy",
+      "label": "all exist",
+      "variant": "emphasis"
+    },
+    {
+      "id": "deploy-run",
+      "from": "deploy",
+      "to": "run_job"
+    },
+    {
+      "id": "run-app",
+      "from": "run_job",
+      "to": "app",
+      "label": "SUCCESS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "check-stage",
+      "from": "genie_check",
+      "to": "stage",
+      "label": "some missing",
+      "variant": "security",
+      "role": "branch"
+    },
+    {
+      "id": "stage-filter",
+      "from": "stage",
+      "to": "filter",
+      "variant": "dashed"
+    },
+    {
+      "id": "filter-run",
+      "from": "filter",
+      "to": "staged_run",
+      "variant": "dashed"
+    },
+    {
+      "id": "staged-redeploy",
+      "from": "staged_run",
+      "to": "redeploy",
+      "label": "tables now exist",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "id": "redeploy-app",
+      "from": "redeploy",
+      "to": "app"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Why the Genie check",
+      "items": [
+        "A Genie Space can't be created or updated until every table it names exists",
+        "Those tables are made by the job, so a new table needs one job run first",
+        "The check reads the Genie spec, so a newly added Genie table bootstraps too"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Bootstrap safety",
+      "items": [
+        "Works on a temporary copy; the repo is never moved or edited",
+        "Trimming the spec keeps the existing Genie Space and App (updated in place)",
+        "Brand-new workspace: the copy leaves out Genie and App, the re-deploy adds them"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Fail fast",
+      "items": [
+        "set -euo pipefail: any failed CLI call stops the script",
+        "bundle run waits for the job; a failed task (e.g. a contract error) fails the deploy",
+        "The app gets its command and env from the bundle, incl. the Genie Space id"
+      ]
+    }
+  ]
+}

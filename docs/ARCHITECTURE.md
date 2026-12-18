@@ -215,7 +215,11 @@ The interactive architecture sources are
 [`kowhai-linkml-compilation-flow.html`](diagrams/kowhai-linkml-compilation-flow.html),
 and
 [`kowhai-notebooks-to-wheel-dab.html`](diagrams/kowhai-notebooks-to-wheel-dab.html).
-PNG previews are in `docs/diagrams/images/`; the six learning infographics
+The deployment process has three more:
+[`kowhai-release-sequence.html`](diagrams/kowhai-release-sequence.html),
+[`kowhai-deploy-script.html`](diagrams/kowhai-deploy-script.html) and
+[`kowhai-orchestrator-job.html`](diagrams/kowhai-orchestrator-job.html),
+explained in the [deployment guide](DEPLOYMENT_GUIDE.md). PNG previews are in `docs/diagrams/images/`; the six learning infographics
 are in `docs/infographics/`. The text and deployable definitions remain the
 reference for how the project works.
 
