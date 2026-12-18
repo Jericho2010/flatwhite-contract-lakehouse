@@ -11,10 +11,22 @@ resources:
           sql_warehouse:
             id: ${var.warehouse_id}
             permission: CAN_USE
-      env:
-        - name: KOWHAI_CATALOG
-          value: ${var.catalog}
-        - name: DATABRICKS_WAREHOUSE_ID
-          value: ${var.warehouse_id}
-        - name: GENIE_SPACE_ID
-          value: ${resources.genie_spaces.kowhai_coffee_genie.id}
+      # The app's runtime settings live here (not in an app.yaml), so the catalog and the
+      # Genie Space id always match what this bundle deployed.
+      config:
+        command:
+          - uvicorn
+          - app:app
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+        env:
+          - name: KOWHAI_CATALOG
+            value: ${var.catalog}
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          - name: GENIE_SPACE_ID
+            value: ${resources.genie_spaces.kowhai_coffee_genie.id}
+          - name: KOWHAI_DEMO_MODE
+            value: "false"

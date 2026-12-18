@@ -49,6 +49,25 @@ and business measures. The generated artifacts are reviewed and checked in
 before deployment, so the data pipeline and people-facing tools can use the
 same meaning.
 
+The model also carries the settings the compiler needs, so nothing about a
+table is written twice:
+
+- **Class annotations** name each governed table (`table`, `object_type`,
+  `primary_key`) and, for tables with a contract, its id, name, purpose,
+  freshness promise and `contract_version`.
+- **Schema annotations** in `kowhai_common.yaml` hold business constants such
+  as `cold_chain_threshold_c`. Descriptions write `{cold_chain_threshold_c}`
+  and the compiler fills in the value everywhere, including the Gold
+  pipeline.
+- **Metric Views** live as YAML in `models/metric_views/`.
+- **Governance tables** (the contract audit ledger and the operator triage log)
+  are LinkML classes too, in `kowhai_governance.yaml`. The compiler writes
+  their DDL, and the verifier and the Barista Cockpit read their columns and
+  allowed values from `generated/governance_tables.json`.
+- The store-code pattern is defined once on the `StoreId` type. Store-code
+  fields repeat it (the Pydantic generator only reads field patterns), and
+  the compiler fails if any copy differs.
+
 ## Follow the records
 
 ### 1. Weather and cafe feeds arrive
@@ -84,6 +103,22 @@ records into governed tables. It applies the generated LinkML expectations:
 - A valid reading such as +9.4°C remains in Silver so the food-safety rule
   can raise an alert downstream.
 
+Not every rule should throw a record away. A rule marked `on_violation: warn`
+in the model keeps the record and only counts the violation in the
+pipeline's expectation metrics. Its contract check is a warning, not an
+error. Two examples in the orders model:
+
+- **Cross-field rule:** a LinkML class rule says `order_total_nzd` equals
+  `{quantity} * {unit_price_nzd}`. The compiler turns it into Spark SQL with
+  a one-cent tolerance. It warns rather than drops, because a till discount
+  can explain a difference.
+- **Referential rule:** `member_id` references
+  `silver_loyalty_members.member_id`. This becomes an ODCS foreign-key
+  relationship plus a warning check run by the verifier. It needs a join, so
+  it is checked against the contract rather than in the streaming pipeline.
+  It warns because a member who asks to be forgotten leaves past orders
+  behind.
+
 The loyalty feed contains changes over time. An automated change-data
 capture flow (AUTO CDC) reconciles those changes, including out-of-order
 updates, into current and history tables. This handles changing state; it
@@ -112,6 +147,13 @@ governed tables with Spark and records the results in an audit ledger. This
 makes contract health reviewable over time, rather than only showing a
 one-time test result.
 
+Six contracts cover the four Silver tables and both Gold tables. Each check
+has a severity. Error checks (columns, keys, rules, privacy masks) decide
+whether a table keeps its promise. Warning checks are reported in the ledger
+and the cockpit but never fail the job. The freshness promise in each
+contract is a warning check: it compares the minutes since the table last
+changed with the contract's latency limit.
+
 ### 6. Genie and the Barista Cockpit bring results to people
 
 Databricks Genie is an AI question-and-answer tool grounded in the governed
@@ -125,7 +167,7 @@ flow.
 | Purpose | Unity Catalog objects |
 |---|---|
 | Silver tables | `silver_coffee.silver_orders`, `silver_coffee.silver_fridge_telemetry`, `silver_coffee.silver_loyalty_members`, `silver_coffee.silver_loyalty_members_history`, `silver_coffee.silver_weather_hourly` |
-| Silver quarantine | `silver_coffee.quarantine_orders`, `silver_coffee.quarantine_fridge_telemetry` |
+| Silver quarantine | `silver_coffee.quarantine_orders`, `silver_coffee.quarantine_fridge_telemetry`, `silver_coffee.quarantine_weather_hourly` |
 | Gold tables | `gold_coffee.gold_daily_store_weather_sales`, `gold_coffee.gold_fridge_cold_chain_alerts` |
 | Shared measures | `gold_coffee.mv_daily_cafe_kpis`, `gold_coffee.mv_fridge_health_kpis` |
 | Audit and operator follow-up | `governance_coffee.contract_audit_results`, `governance_coffee.operator_triage_log` |

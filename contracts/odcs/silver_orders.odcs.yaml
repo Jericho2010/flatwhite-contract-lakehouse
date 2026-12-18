@@ -2,7 +2,7 @@ apiVersion: v3.1.0
 kind: DataContract
 id: kowhai-silver-orders
 name: Kōwhai Silver POS Orders
-version: 1.0.0
+version: 1.1.0
 status: active
 domain: kowhai-coffee
 dataProduct: flat-white-lakehouse
@@ -32,7 +32,10 @@ slaProperties:
 - property: latency
   value: 15
   unit: minutes
-  description: Maximum end-to-end freshness from landing to this table.
+  element: silver_orders
+  driver: operational
+  description: Maximum minutes since this table was last updated. Checked by kowhai-verify-contracts as
+    a warning.
 schema:
 - name: silver_orders
   physicalName: silver_orders
@@ -62,6 +65,9 @@ schema:
     description: Kōwhai Rewards member identifier when the customer scanned their card.
     required: false
     classification: internal
+    relationships:
+    - type: foreignKey
+      to: silver_loyalty_members.member_id
   - name: ordered_at
     logicalType: timestamp
     physicalType: TIMESTAMP
@@ -139,6 +145,14 @@ schema:
     query: SELECT COUNT(*) FROM silver_orders WHERE NOT (store_id RLIKE '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$')
     mustBe: 0
     severity: error
+  - name: silver_orders_member_id_references_silver_loyalty_members
+    type: sql
+    description: Every non-null member_id must exist in silver_loyalty_members.member_id.
+    dimension: consistency
+    query: SELECT COUNT(*) FROM silver_orders t WHERE t.member_id IS NOT NULL AND NOT EXISTS (SELECT 1
+      FROM silver_loyalty_members r WHERE r.member_id = t.member_id)
+    mustBe: 0
+    severity: warning
   - name: silver_orders_ordered_at_not_null
     type: sql
     description: ordered_at must not be NULL on silver_coffee.silver_orders.
@@ -246,6 +260,15 @@ schema:
     query: SELECT COUNT(*) FROM silver_orders WHERE NOT (order_status IN ('PAID', 'REFUNDED', 'VOIDED'))
     mustBe: 0
     severity: error
+  - name: silver_orders_order_total_matches_lines
+    type: sql
+    description: The line total equals quantity times unit price, to the cent. A mismatch is kept and
+      counted (warn) rather than dropped, because a till discount can explain it.
+    dimension: accuracy
+    query: SELECT COUNT(*) FROM silver_orders WHERE NOT (ABS(order_total_nzd - (quantity * unit_price_nzd))
+      <= 0.01)
+    mustBe: 0
+    severity: warning
   - name: silver_orders_primary_key_unique
     type: sql
     description: Primary key (order_id) must be unique.

@@ -14,13 +14,22 @@ default_range: string
 imports:
   - linkml:types
 
+# Business constants shared by the pipeline, Metric Views and descriptions. kowhai-compile
+# fills {name} placeholders in every artefact it writes and exports these to the
+# expectations registry, so each value lives here only.
+annotations:
+  cold_chain_threshold_c: "5.0"
+
 types:
   StoreId:
     typeof: string
     pattern: '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'
     description: >-
       Kōwhai store code: KC-<city>-<nn> where city is AKL (Auckland), WLG (Wellington),
-      CHC (Christchurch) or ZQN (Queenstown).
+      CHC (Christchurch) or ZQN (Queenstown). This is the canonical store-code pattern.
+      Store-code slots (store_id, *_store_id) repeat it as a slot pattern, because the
+      Pydantic generator ignores type-level patterns; kowhai-compile fails if any copy
+      drifts from this one.
 
 enums:
   DrinkCategory:

@@ -16,6 +16,12 @@ APP_DIR = ROOT / "apps" / "barista-cockpit"
 
 
 def _load_app_module():
+    # Databricks Apps / uvicorn --app-dir run with the app folder on sys.path; mirror that and
+    # drop cached ``cockpit`` modules so every test starts from fresh in-memory state.
+    if str(APP_DIR) not in sys.path:
+        sys.path.insert(0, str(APP_DIR))
+    for name in [m for m in sys.modules if m == "cockpit" or m.startswith("cockpit.")]:
+        del sys.modules[name]
     spec = importlib.util.spec_from_file_location("barista_cockpit_app", APP_DIR / "app.py")
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -180,8 +186,13 @@ def test_contracts_audit_and_glass_box_rules(client: TestClient) -> None:
     body = client.get("/api/contracts").json()
     assert "Databricks Spark" in body["engine"] and "PySpark" in body["engine"]
     assert body["audit_table"] == "workspace.governance_coffee.contract_audit_results"
-    assert body["summary"]["contracts"] == 4
-    assert body["summary"]["passed"] == 4
+    assert body["summary"]["contracts"] == 6
+    assert body["summary"]["passed"] == 6
+    # A stale table is a warning: reported, but the promise still passes.
+    assert body["summary"]["checks_warned"] == 1
+    assert body["summary"]["checks_failed"] == 0
+    contracts = {p.name for p in (ROOT / "contracts" / "odcs").glob("*.odcs.yaml")}
+    assert {r["contract_file"] for r in body["latest"]} == contracts
     tables = {t["table"]: t for t in body["linkml_rules"]["tables"]}
     assert "silver_coffee.silver_fridge_telemetry" in tables
     milk = next(
@@ -201,6 +212,13 @@ def test_contracts_audit_and_glass_box_rules(client: TestClient) -> None:
         if s["column"] == "customer_email"
     )
     assert any(r"RLIKE '^[^@\\s]+@" in r["sql"] for r in email["spark_rules"])
+    orders = tables["silver_coffee.silver_orders"]["slots"]
+    total = next(s for s in orders if s["column"] == "order_total_nzd")
+    actions = {r["name"]: r["action"] for r in total["spark_rules"]}
+    assert actions["order_total_matches_lines"] == "warn"
+    assert actions["order_total_nzd_min_bound"] == "drop"
+    assert "# class rule order_total_matches_lines:" in total["linkml_yaml"]
+    assert "on_violation" not in total["linkml_yaml"]
 
 
 def test_bundled_rules_copy_matches_compiled_output() -> None:
@@ -303,10 +321,11 @@ def test_live_triage_insert_uses_named_parameters(monkeypatch, mod) -> None:
     monkeypatch.setenv("KOWHAI_DEMO_MODE", "false")
     monkeypatch.setenv("DATABRICKS_WAREHOUSE_ID", "wh-1")
     fake = _FakeStatements()
-    monkeypatch.setattr(mod, "_workspace_client", lambda: _Obj(statement_execution=fake))
+    monkeypatch.setattr(mod.warehouse, "workspace_client", lambda: _Obj(statement_execution=fake))
     note = "Robert'); DROP TABLE students;--"
     res = TestClient(mod.app).post(
         "/api/triage",
+        headers={"X-Forwarded-Email": "jack.manager@kowhai.example"},
         json={
             "exception_id": "ORD-BAD-003",
             "entity_type": "POS_ORDER",
@@ -314,7 +333,7 @@ def test_live_triage_insert_uses_named_parameters(monkeypatch, mod) -> None:
             "severity": "HIGH",
             "disposition": "VOID_ORDER",
             "operator_note": note,
-            "triaged_by": "jack.manager",
+            "triaged_by": "someone.else",  # spoof attempt: must be ignored in live mode
         },
     )
     assert res.status_code == 201 and res.json()["mode"] == "live"
@@ -325,6 +344,51 @@ def test_live_triage_insert_uses_named_parameters(monkeypatch, mod) -> None:
     params = {p.name: p.value for p in call["parameters"]}
     assert params["operator_note"] == note
     assert params["store_id"] is None
+    assert params["triaged_by"] == "jack.manager@kowhai.example"
+    assert res.json()["record"]["triaged_by"] == "jack.manager@kowhai.example"
+
+
+def test_live_triage_without_signed_in_user_is_rejected(monkeypatch, mod) -> None:
+    monkeypatch.setenv("KOWHAI_DEMO_MODE", "false")
+    monkeypatch.setenv("DATABRICKS_WAREHOUSE_ID", "wh-1")
+    fake = _FakeStatements()
+    monkeypatch.setattr(mod.warehouse, "workspace_client", lambda: _Obj(statement_execution=fake))
+    res = TestClient(mod.app).post(
+        "/api/triage",
+        json={
+            "exception_id": "ORD-BAD-003",
+            "entity_type": "POS_ORDER",
+            "entity_id": "ORD-BAD-003",
+            "severity": "HIGH",
+            "disposition": "VOID_ORDER",
+            "triaged_by": "anyone",
+        },
+    )
+    assert res.status_code == 401
+    assert fake.calls == []
+
+
+def test_demo_triage_prefers_forwarded_user_then_payload(client: TestClient) -> None:
+    payload = {
+        "exception_id": "ORD-BAD-001",
+        "entity_type": "POS_ORDER",
+        "entity_id": "ORD-BAD-001",
+        "severity": "LOW",
+        "disposition": "VOID_ORDER",
+    }
+    anon = client.post("/api/triage", json=payload).json()["record"]
+    assert anon["triaged_by"] == "demo.barista"
+    named = client.post("/api/triage", json={**payload, "triaged_by": "mia"}).json()["record"]
+    assert named["triaged_by"] == "mia"
+    signed = client.post(
+        "/api/triage",
+        json={**payload, "triaged_by": "mia"},
+        headers={"X-Forwarded-Email": "aroha@kowhai.example"},
+    ).json()["record"]
+    assert signed["triaged_by"] == "aroha@kowhai.example"
+    assert client.get("/api/health", headers={"X-Forwarded-Email": "aroha@kowhai.example"}).json()[
+        "user"
+    ] == "aroha@kowhai.example"
 
 
 def test_live_kpis_falls_back_when_metric_view_missing(monkeypatch, mod) -> None:
@@ -354,9 +418,26 @@ def test_live_kpis_falls_back_when_metric_view_missing(monkeypatch, mod) -> None
                 result=_Obj(data_array=[gold_row]),
             )
 
-    monkeypatch.setattr(mod, "_workspace_client", lambda: _Obj(statement_execution=Statements()))
+    statements = Statements()
+    monkeypatch.setattr(
+        mod.warehouse, "workspace_client", lambda: _Obj(statement_execution=statements)
+    )
     body = TestClient(mod.app).get("/api/kpis").json()
     assert body["mode"] == "live"
     assert "fallback" in body["source"]
     assert body["cafes"][0]["net_revenue_nzd"] == 231.5
     assert body["cafes"][0]["iced_drink_share_pct"] == 31.0
+
+
+def test_triage_allowed_values_come_from_linkml(mod) -> None:
+    import yaml
+
+    model = yaml.safe_load((ROOT / "models" / "linkml" / "kowhai_governance.yaml").read_text())
+    enums = {k: list(v["permissible_values"]) for k, v in model["enums"].items()}
+    fields = mod.TriageRequest.model_fields
+    assert list(fields["entity_type"].annotation.__args__) == enums["TriageEntityType"]
+    assert list(fields["severity"].annotation.__args__) == enums["TriageSeverity"]
+    assert list(fields["disposition"].annotation.__args__) == enums["TriageDisposition"]
+    html = (APP_DIR / "static" / "index.html").read_text()
+    for value in enums["TriageSeverity"] + enums["TriageDisposition"]:
+        assert f"<option>{value}</option>" in html or f"<option selected>{value}</option>" in html

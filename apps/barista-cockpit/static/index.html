@@ -184,7 +184,8 @@
             <textarea name="operator_note" rows="3" maxlength="500" placeholder="e.g. Binned 2 L of milk, door seal replaced"></textarea>
           </label>
           <label>Recorded by
-            <input name="triaged_by" value="barista.on.shift" minlength="2" maxlength="80" required>
+            <input name="triaged_by" id="triage-by" value="barista.on.shift" minlength="2" maxlength="80">
+            <span class="muted small" id="triage-by-hint">Demo mode: type any name. Live mode records your Databricks sign-in.</span>
           </label>
           <button type="submit" class="btn-primary">Save to the log</button>
         </form>

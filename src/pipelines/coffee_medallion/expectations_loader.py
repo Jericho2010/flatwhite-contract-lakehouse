@@ -52,6 +52,12 @@ def load_table_spec(table_fqn: str, path: Path | None = None) -> dict[str, Any]:
     return registry[table_fqn]
 
 
+def rules_by_action(spec: dict[str, Any], action: str) -> dict[str, str]:
+    """``{rule_name: sql}`` for one action: ``drop`` (reject the row) or ``warn`` (keep it and
+    record the violation in the pipeline's expectation metrics)."""
+    return {r["name"]: r["sql"] for r in spec["rules"] if r.get("action", "drop") == action}
+
+
 def load_table_expectations(table_fqn: str, path: Path | None = None) -> dict[str, str]:
     """Return ``{rule_name: spark_sql_expression}`` for a governed table."""
     return {rule["name"]: rule["sql"] for rule in load_table_spec(table_fqn, path)["rules"]}

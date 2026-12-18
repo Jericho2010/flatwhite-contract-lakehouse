@@ -16,6 +16,16 @@ imports:
   - kowhai_common
   - kowhai_pos_iot
   - kowhai_loyalty_weather
+  - kowhai_governance
+
+enums:
+  ColdChainStatus:
+    description: Business status of a milk fridge reading against the cold-chain threshold.
+    permissible_values:
+      NORMAL:
+        description: Milk at or below the cold-chain threshold.
+      COLD_CHAIN_ALERT:
+        description: Milk warmer than the cold-chain threshold (valid data, real problem).
 
 classes:
   DailyStoreWeatherSales:
@@ -24,6 +34,16 @@ classes:
       gold_coffee.gold_daily_store_weather_sales.
     annotations:
       table: gold_coffee.gold_daily_store_weather_sales
+      order: 5
+      object_type: materialized_view
+      primary_key: sales_date,store_id
+      contract_id: kowhai-gold-daily-store-weather-sales
+      contract_name: Kōwhai Gold Daily Store Weather Sales
+      contract_purpose: >-
+        Curated Gold daily store sales joined with that day's weather; consumed by Metric
+        Views, Genie and the café ops app.
+      freshness_minutes: 60
+      contract_version: 1.1.0
     attributes:
       sales_date:
         required: true
@@ -67,3 +87,77 @@ classes:
         minimum_value: 0.0
         maximum_value: 100.0
         description: Percentage of PAID units that were ICED_COFFEE (0 to 100).
+
+  ColdChainAlertReading:
+    description: >-
+      Gold fridge reading classified against the {cold_chain_threshold_c}C cold-chain
+      threshold, curated into gold_coffee.gold_fridge_cold_chain_alerts. Warm milk is valid
+      data and a business alert, not a contract violation.
+    annotations:
+      table: gold_coffee.gold_fridge_cold_chain_alerts
+      order: 6
+      object_type: materialized_view
+      contract_id: kowhai-gold-fridge-cold-chain-alerts
+      contract_name: Kōwhai Gold Fridge Cold-Chain Alerts
+      contract_purpose: >-
+        Every valid Silver fridge reading classified as NORMAL or COLD_CHAIN_ALERT
+        (milk warmer than {cold_chain_threshold_c}C). Feeds the fridge health Metric View,
+        Genie and the café ops app.
+      freshness_minutes: 60
+      contract_version: 1.0.0
+    attributes:
+      reading_id:
+        identifier: true
+        required: true
+        range: string
+        description: Unique telemetry packet identifier emitted by the fridge sensor.
+      store_id:
+        required: true
+        range: string
+        pattern: '^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$'
+        description: Store code hosting the fridge (KC-<city>-<nn>).
+      fridge_id:
+        required: true
+        range: string
+        pattern: '^FRIDGE-[0-9]{2}$'
+        description: Fridge identifier within the store (FRIDGE-<nn>).
+      recorded_at:
+        required: true
+        range: datetime
+        description: UTC timestamp recorded by the sensor.
+      reading_date:
+        required: true
+        range: date
+        description: Calendar date of the reading (UTC).
+      milk_temp_c:
+        required: true
+        range: float
+        minimum_value: -15.0
+        maximum_value: 40.0
+        description: Milk probe temperature in degrees Celsius.
+      door_open_seconds:
+        required: true
+        range: integer
+        minimum_value: 0
+        maximum_value: 3600
+        description: Seconds the fridge door was open during the reading window.
+      battery_pct:
+        required: true
+        range: float
+        minimum_value: 0.0
+        maximum_value: 100.0
+        description: Sensor battery level percentage.
+      cold_chain_status:
+        required: true
+        range: ColdChainStatus
+        description: >-
+          COLD_CHAIN_ALERT when milk_temp_c is above {cold_chain_threshold_c}C, otherwise
+          NORMAL.
+      cold_chain_alert_flag:
+        required: true
+        range: integer
+        minimum_value: 0
+        maximum_value: 1
+        description: 1 for COLD_CHAIN_ALERT, 0 for NORMAL (for summing in the Metric View).
+        annotations:
+          physical_type: INT

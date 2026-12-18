@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -28,9 +29,12 @@ from linkml_runtime.linkml_model.meta import SlotDefinition
 from linkml_runtime.utils.schemaview import SchemaView
 
 from kowhai_lakehouse import resolve_project_root
+from kowhai_lakehouse.sql_utils import CATALOG_PLACEHOLDER, split_sql_statements
 
 ENTERPRISE_SCHEMA_RELPATH = Path("models") / "linkml" / "kowhai_enterprise.yaml"
-CATALOG_PLACEHOLDER = "${catalog}"
+# The Barista Cockpit app is deployed on its own, so it gets its own copy of the
+# compiled artefacts it reads. The drift gate covers this folder too.
+APP_GENERATED_RELPATH = Path("apps") / "barista-cockpit" / "generated"
 DEFAULT_CATALOG = "workspace"
 GOVERNANCE_SCHEMA = "governance_coffee"
 MASK_FUNCTION = "mask_pii_email"
@@ -39,7 +43,7 @@ PII_READERS_GROUP = "kowhai_pii_readers"
 
 @dataclass(frozen=True)
 class TableSpec:
-    """Maps a LinkML class onto a governed Unity Catalog table."""
+    """Maps a LinkML class onto a governed Unity Catalog table (from class annotations)."""
 
     class_name: str
     schema_name: str
@@ -57,80 +61,178 @@ class TableSpec:
 class ContractSpec:
     """Declarative mapping from one governed table to an ODCS v3.1.0 contract file."""
 
-    filename: str
     contract_id: str
     name: str
     table: TableSpec
     purpose: str
     freshness_minutes: int
+    version: str
+
+    @property
+    def filename(self) -> str:
+        return f"{self.table.table_name}.odcs.yaml"
 
 
-WEATHER = TableSpec("WeatherObservation", "silver_coffee", "silver_weather_hourly")
-ORDERS = TableSpec("CafeOrder", "silver_coffee", "silver_orders")
-FRIDGE = TableSpec("FridgeTelemetry", "silver_coffee", "silver_fridge_telemetry")
-LOYALTY = TableSpec(
-    "LoyaltyMember",
-    "silver_coffee",
-    "silver_loyalty_members",
-    masked_siblings=("silver_loyalty_members_history",),
+@dataclass(frozen=True)
+class Model:
+    """Everything the compiler reads from ``models/``: the LinkML schema plus Metric Views."""
+
+    sv: SchemaView
+    tables: tuple[TableSpec, ...]
+    contracts: tuple[ContractSpec, ...]
+    governance_tables: tuple[TableSpec, ...]
+    constants: dict[str, str]
+    metric_views: tuple[dict[str, Any], ...]
+
+    def render(self, text: str) -> str:
+        """Fill ``{constant}`` placeholders (only known constant names are touched)."""
+        for name, value in self.constants.items():
+            text = text.replace("{" + name + "}", value)
+        return text
+
+    def render_tree(self, obj: Any) -> Any:
+        """``render`` every string in a nested dict/list (before YAML dumping, so the
+        filled-in text wraps exactly like hand-written text would)."""
+        if isinstance(obj, str):
+            return self.render(obj)
+        if isinstance(obj, dict):
+            return {k: self.render_tree(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [self.render_tree(v) for v in obj]
+        return obj
+
+
+_CONTRACT_ANNOTATIONS = (
+    "contract_id",
+    "contract_name",
+    "contract_purpose",
+    "freshness_minutes",
+    "contract_version",
 )
-DAILY_SALES = TableSpec(
-    "DailyStoreWeatherSales",
-    "gold_coffee",
-    "gold_daily_store_weather_sales",
-    object_type="materialized_view",
-    primary_key=("sales_date", "store_id"),
-)
 
-TABLE_SPECS: tuple[TableSpec, ...] = (WEATHER, ORDERS, FRIDGE, LOYALTY, DAILY_SALES)
 
-CONTRACT_SPECS: tuple[ContractSpec, ...] = (
-    ContractSpec(
-        filename="silver_orders.odcs.yaml",
-        contract_id="kowhai-silver-orders",
-        name="Kōwhai Silver POS Orders",
-        table=ORDERS,
-        purpose=(
-            "Governed café POS order lines curated in Silver; every row passes the LinkML "
-            "store code, menu category, price and status rules."
-        ),
-        freshness_minutes=15,
-    ),
-    ContractSpec(
-        filename="silver_fridge_telemetry.odcs.yaml",
-        contract_id="kowhai-silver-fridge-telemetry",
-        name="Kōwhai Silver Milk Fridge Telemetry",
-        table=FRIDGE,
-        purpose=(
-            "Governed milk fridge IoT telemetry curated in Silver within physical sensor "
-            "bounds. Readings above 5.0C are valid data and surface as Gold cold-chain "
-            "alerts, not contract violations."
-        ),
-        freshness_minutes=5,
-    ),
-    ContractSpec(
-        filename="silver_loyalty_members.odcs.yaml",
-        contract_id="kowhai-silver-loyalty-members",
-        name="Kōwhai Silver Loyalty Members (SCD1, PII masked)",
-        table=LOYALTY,
-        purpose=(
-            "Current-state Kōwhai Rewards members reconciled from CDC with AUTO CDC (SCD1); "
-            "customer_email is PII and masked by a Unity Catalog column mask."
-        ),
-        freshness_minutes=30,
-    ),
-    ContractSpec(
-        filename="gold_daily_store_weather_sales.odcs.yaml",
-        contract_id="kowhai-gold-daily-store-weather-sales",
-        name="Kōwhai Gold Daily Store Weather Sales",
-        table=DAILY_SALES,
-        purpose=(
-            "Curated Gold daily store sales joined with that day's weather; consumed by "
-            "Metric Views, Genie and the café ops app."
-        ),
-        freshness_minutes=60,
-    ),
-)
+def _split_list(value: str | None) -> tuple[str, ...]:
+    return tuple(v.strip() for v in (value or "").split(",") if v.strip())
+
+
+def load_schema_constants(sv: SchemaView) -> dict[str, str]:
+    """Schema-level annotations across the import closure (e.g. ``cold_chain_threshold_c``)."""
+    constants: dict[str, str] = {}
+    for name in sv.imports_closure():
+        schema = sv.schema_map.get(name)
+        if schema is not None:
+            constants.update(_annotations(schema))
+    return dict(sorted(constants.items()))
+
+
+GOVERNANCE_KIND = "governance"
+
+
+def load_table_specs(
+    sv: SchemaView,
+) -> tuple[tuple[TableSpec, ...], tuple[ContractSpec, ...], tuple[TableSpec, ...]]:
+    """Build table, contract and governance-table specs from LinkML class annotations.
+
+    Classes annotated ``kind: governance`` are the project's own operational tables: they
+    get DDL and comments but no contract, expectations or quarantine.
+    """
+    annotated: list[tuple[int, str, dict[str, str]]] = []
+    for class_name, cls in sv.all_classes().items():
+        ann = _annotations(cls)
+        if "table" not in ann:
+            continue
+        if "order" not in ann:
+            raise ValueError(f"{class_name}: a class with a 'table' annotation needs 'order'")
+        annotated.append((int(ann["order"]), str(class_name), ann))
+    annotated.sort()
+
+    tables: list[TableSpec] = []
+    contracts: list[ContractSpec] = []
+    governance: list[TableSpec] = []
+    for _, class_name, ann in annotated:
+        schema_name, _, table_name = ann["table"].partition(".")
+        table = TableSpec(
+            class_name=class_name,
+            schema_name=schema_name,
+            table_name=table_name,
+            object_type=ann.get("object_type", "table"),
+            primary_key=_split_list(ann.get("primary_key")),
+            masked_siblings=_split_list(ann.get("masked_siblings")),
+        )
+        if ann.get("kind") == GOVERNANCE_KIND:
+            governance.append(table)
+            continue
+        tables.append(table)
+        present = [k for k in _CONTRACT_ANNOTATIONS if k in ann]
+        if not present:
+            continue
+        missing = sorted(set(_CONTRACT_ANNOTATIONS) - set(present))
+        if missing:
+            raise ValueError(f"{class_name}: contract annotations missing: {', '.join(missing)}")
+        contracts.append(
+            ContractSpec(
+                contract_id=ann["contract_id"],
+                name=ann["contract_name"],
+                table=table,
+                purpose=" ".join(ann["contract_purpose"].split()),
+                freshness_minutes=int(ann["freshness_minutes"]),
+                version=ann["contract_version"],
+            )
+        )
+    return tuple(tables), tuple(contracts), tuple(governance)
+
+
+def load_metric_views(models_dir: Path) -> tuple[dict[str, Any], ...]:
+    """Load ``models/metric_views/*.yaml`` (name, schema, spec) in file-name order."""
+    views = []
+    for path in sorted((models_dir / "metric_views").glob("*.yaml")):
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict) or not {"name", "schema", "spec"} <= set(doc):
+            raise ValueError(f"{path.name}: a Metric View file needs name, schema and spec")
+        views.append(doc)
+    return tuple(views)
+
+
+STORE_CODE_TYPE = "StoreId"
+
+
+def check_store_code_patterns(sv: SchemaView) -> None:
+    """Every ``store_id`` / ``*_store_id`` slot must repeat the canonical ``StoreId`` pattern."""
+    store_type = sv.get_type(STORE_CODE_TYPE)
+    if store_type is None or not store_type.pattern:
+        raise ValueError(f"LinkML type {STORE_CODE_TYPE} with a pattern is required")
+    for class_name, cls in sv.all_classes().items():
+        if _annotations(cls).get("kind") == GOVERNANCE_KIND:
+            continue  # operational tables record store ids as received, valid or not
+        for slot in sv.class_induced_slots(class_name):
+            if slot.name != "store_id" and not slot.name.endswith("_store_id"):
+                continue
+            pattern = slot.pattern or (
+                store_type.pattern if slot.range == STORE_CODE_TYPE else None
+            )
+            if pattern != store_type.pattern:
+                raise ValueError(
+                    f"{class_name}.{slot.name}: pattern {pattern!r} differs from "
+                    f"{STORE_CODE_TYPE} {store_type.pattern!r}"
+                )
+
+
+def load_model(project_root: Path) -> Model:
+    schema_path = project_root / ENTERPRISE_SCHEMA_RELPATH
+    if not schema_path.is_file():
+        raise FileNotFoundError(f"LinkML enterprise schema not found: {schema_path}")
+    sv = SchemaView(str(schema_path))
+    check_store_code_patterns(sv)
+    tables, contracts, governance_tables = load_table_specs(sv)
+    return Model(
+        sv=sv,
+        tables=tables,
+        contracts=contracts,
+        governance_tables=governance_tables,
+        constants=load_schema_constants(sv),
+        metric_views=load_metric_views(project_root / "models"),
+    )
+
 
 # LinkML base type -> (ODCS logicalType, Delta physical type)
 _LOGICAL_TO_DELTA: dict[str, tuple[str, str]] = {
@@ -144,185 +246,6 @@ _LOGICAL_TO_DELTA: dict[str, tuple[str, str]] = {
 }
 
 # ---------------------------------------------------------------------------
-# Unity Catalog Metric Views (YAML spec v1.1, verified on Databricks Serverless)
-# ---------------------------------------------------------------------------
-
-METRIC_VIEWS: tuple[dict[str, Any], ...] = (
-    {
-        "name": "mv_daily_cafe_kpis",
-        "schema": "gold_coffee",
-        "spec": {
-            "version": "1.1",
-            "source": f"{CATALOG_PLACEHOLDER}.gold_coffee.gold_daily_store_weather_sales",
-            "comment": "Daily café sales, refunds and iced-drink share versus local weather.",
-            "dimensions": [
-                {
-                    "name": "sales_date",
-                    "expr": "sales_date",
-                    "comment": "Calendar sales date (UTC).",
-                    "synonyms": ["day", "trading date"],
-                },
-                {
-                    "name": "store_id",
-                    "expr": "store_id",
-                    "comment": "Kōwhai store code (KC-<city>-<nn>).",
-                    "synonyms": ["store", "cafe", "branch"],
-                },
-                {
-                    "name": "city",
-                    "expr": "city",
-                    "comment": "Store city (Auckland, Wellington, Christchurch, Queenstown).",
-                    "synonyms": ["location", "region"],
-                },
-                {
-                    "name": "weather_band",
-                    "expr": (
-                        "CASE WHEN avg_temp_c IS NULL THEN 'UNKNOWN' "
-                        "WHEN avg_temp_c >= 20 THEN 'WARM' "
-                        "WHEN avg_temp_c >= 12 THEN 'MILD' ELSE 'COLD' END"
-                    ),
-                    "comment": "Daily temperature band: WARM (>=20C), MILD (12-20C), COLD (<12C).",
-                    "synonyms": ["temperature band", "weather"],
-                },
-                {
-                    "name": "is_wet_day",
-                    "expr": "COALESCE(total_precip_mm, 0) >= 1.0",
-                    "comment": "True when the day recorded at least 1 mm of rain.",
-                    "synonyms": ["rainy day", "wet weather"],
-                },
-            ],
-            "measures": [
-                {
-                    "name": "total_net_revenue_nzd",
-                    "expr": "SUM(net_revenue_nzd)",
-                    "comment": "Net revenue in NZD from PAID order lines.",
-                    "synonyms": ["revenue", "sales", "takings"],
-                },
-                {
-                    "name": "total_paid_orders",
-                    "expr": "SUM(paid_order_count)",
-                    "comment": "Number of PAID order lines.",
-                    "synonyms": ["orders", "paid orders"],
-                },
-                {
-                    "name": "total_voided_or_refunded",
-                    "expr": "SUM(voided_or_refunded_count)",
-                    "comment": "Number of VOIDED or REFUNDED order lines.",
-                    "synonyms": ["refunds", "voids"],
-                },
-                {
-                    "name": "void_refund_rate_pct",
-                    "expr": (
-                        "100.0 * SUM(voided_or_refunded_count) / "
-                        "NULLIF(SUM(paid_order_count) + SUM(voided_or_refunded_count), 0)"
-                    ),
-                    "comment": "Share of order lines that were voided or refunded (percent).",
-                    "synonyms": ["refund rate", "void rate"],
-                },
-                {
-                    "name": "avg_iced_drink_share_pct",
-                    "expr": "AVG(iced_drink_share_pct)",
-                    "comment": "Average daily share of PAID units that were iced coffee.",
-                    "synonyms": ["iced share", "iced coffee mix"],
-                },
-                {
-                    "name": "avg_daily_temp_c",
-                    "expr": "AVG(avg_temp_c)",
-                    "comment": "Average air temperature in degrees Celsius.",
-                    "synonyms": ["temperature", "average temperature"],
-                },
-                {
-                    "name": "total_rainfall_mm",
-                    "expr": "SUM(total_precip_mm)",
-                    "comment": "Total rainfall in millimetres.",
-                    "synonyms": ["rainfall", "precipitation"],
-                },
-            ],
-        },
-    },
-    {
-        "name": "mv_fridge_health_kpis",
-        "schema": "gold_coffee",
-        "spec": {
-            "version": "1.1",
-            "source": f"{CATALOG_PLACEHOLDER}.gold_coffee.gold_fridge_cold_chain_alerts",
-            "comment": "Milk fridge cold-chain health: alert rates, temperatures and battery.",
-            "dimensions": [
-                {
-                    "name": "reading_date",
-                    "expr": "reading_date",
-                    "comment": "Calendar date of the telemetry reading (UTC).",
-                    "synonyms": ["day"],
-                },
-                {
-                    "name": "store_id",
-                    "expr": "store_id",
-                    "comment": "Kōwhai store code (KC-<city>-<nn>).",
-                    "synonyms": ["store", "cafe"],
-                },
-                {
-                    "name": "fridge_id",
-                    "expr": "fridge_id",
-                    "comment": "Fridge identifier within the store (FRIDGE-<nn>).",
-                    "synonyms": ["fridge", "chiller"],
-                },
-                {
-                    "name": "cold_chain_status",
-                    "expr": "cold_chain_status",
-                    "comment": "COLD_CHAIN_ALERT when milk_temp_c > 5.0C, otherwise NORMAL.",
-                    "synonyms": ["alert status", "fridge status"],
-                },
-            ],
-            "measures": [
-                {
-                    "name": "reading_count",
-                    "expr": "COUNT(*)",
-                    "comment": "Number of fridge telemetry readings.",
-                    "synonyms": ["readings"],
-                },
-                {
-                    "name": "cold_chain_alert_count",
-                    "expr": "SUM(cold_chain_alert_flag)",
-                    "comment": "Readings where milk was warmer than 5.0C.",
-                    "synonyms": ["alerts", "cold chain breaches"],
-                },
-                {
-                    "name": "cold_chain_alert_rate_pct",
-                    "expr": "100.0 * SUM(cold_chain_alert_flag) / NULLIF(COUNT(*), 0)",
-                    "comment": "Percentage of readings in COLD_CHAIN_ALERT.",
-                    "synonyms": ["alert rate", "breach rate"],
-                },
-                {
-                    "name": "avg_milk_temp_c",
-                    "expr": "AVG(milk_temp_c)",
-                    "comment": "Average milk probe temperature in degrees Celsius.",
-                    "synonyms": ["milk temperature"],
-                },
-                {
-                    "name": "max_milk_temp_c",
-                    "expr": "MAX(milk_temp_c)",
-                    "comment": "Warmest milk probe temperature in degrees Celsius.",
-                    "synonyms": ["peak milk temperature"],
-                },
-                {
-                    "name": "avg_door_open_seconds",
-                    "expr": "AVG(door_open_seconds)",
-                    "comment": "Average seconds the fridge door was open per reading.",
-                    "synonyms": ["door open time"],
-                },
-                {
-                    "name": "min_battery_pct",
-                    "expr": "MIN(battery_pct)",
-                    "comment": "Lowest sensor battery percentage observed.",
-                    "synonyms": ["battery level"],
-                },
-            ],
-        },
-    },
-)
-
-
-# ---------------------------------------------------------------------------
 # LinkML slot introspection
 # ---------------------------------------------------------------------------
 
@@ -331,7 +254,8 @@ def _annotations(element: Any) -> dict[str, str]:
     ann = getattr(element, "annotations", None)
     if not ann:
         return {}
-    return {str(k): str(getattr(v, "value", v)) for k, v in ann._items()}
+    items = ann._items() if hasattr(ann, "_items") else ann.items()
+    return {str(k): str(getattr(v, "value", v)) for k, v in items}
 
 
 def resolve_slot_meta(sv: SchemaView, slot: SlotDefinition) -> dict[str, Any]:
@@ -355,6 +279,8 @@ def resolve_slot_meta(sv: SchemaView, slot: SlotDefinition) -> dict[str, Any]:
     logical_type, physical_type = _LOGICAL_TO_DELTA[base_range]
     pattern = slot.pattern or (type_def.pattern if type_def is not None else None)
     ann = _annotations(slot)
+    # e.g. ``physical_type: INT`` keeps an existing table's narrower column type.
+    physical_type = ann.get("physical_type", physical_type).upper()
     is_pii = ann.get("pii", "").lower() == "true"
     return {
         "logical_type": logical_type,
@@ -367,7 +293,21 @@ def resolve_slot_meta(sv: SchemaView, slot: SlotDefinition) -> dict[str, Any]:
         "is_pii": is_pii,
         "pii_category": ann.get("pii_category"),
         "classification": ann.get("classification", "confidential" if is_pii else "internal"),
+        "action": _violation_action(ann, f"slot {slot.name}"),
+        "references": ann.get("references"),
     }
+
+
+VIOLATION_ACTIONS = {"drop": "drop", "warn": "warn"}  # LinkML on_violation -> rule action
+ODCS_SEVERITY = {"drop": "error", "warn": "warning"}
+
+
+def _violation_action(ann: dict[str, str], where: str) -> str:
+    """``on_violation: warn`` keeps the row and records it; the default ``drop`` rejects it."""
+    value = ann.get("on_violation", "drop").strip().lower()
+    if value not in VIOLATION_ACTIONS:
+        raise ValueError(f"{where}: on_violation must be one of {sorted(VIOLATION_ACTIONS)}")
+    return VIOLATION_ACTIONS[value]
 
 
 def spark_sql_string_literal(value: str) -> str:
@@ -394,7 +334,7 @@ def build_slot_rules(table: TableSpec, slot: SlotDefinition, meta: dict[str, Any
                 "name": f"{col}_{suffix}",
                 "column": col,
                 "sql": sql,
-                "action": "drop",
+                "action": meta["action"],
                 "dimension": dimension,
                 "source_rule": source,
                 "description": desc,
@@ -445,6 +385,72 @@ def build_slot_rules(table: TableSpec, slot: SlotDefinition, meta: dict[str, Any
     return rules
 
 
+_EXPR_SLOT = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+_EXPR_SAFE = re.compile(r"^[0-9.\s+\-*/()]*$")
+FLOAT_TOLERANCE = "0.01"
+
+
+def compile_equals_expression(expression: str, slots: dict[str, SlotDefinition]) -> str:
+    """Turn a LinkML ``equals_expression`` such as ``{quantity} * {unit_price_nzd}`` into
+    Spark SQL. Only ``{slot}`` references, numbers and ``+ - * / ( )`` are allowed."""
+    names = _EXPR_SLOT.findall(expression)
+    unknown = sorted(set(names) - set(slots))
+    if unknown:
+        raise ValueError(f"equals_expression {expression!r} references unknown slots: {unknown}")
+    if not names or not _EXPR_SAFE.match(_EXPR_SLOT.sub("", expression)):
+        raise ValueError(
+            f"equals_expression {expression!r} may only use {{slot}}, numbers and + - * / ( )"
+        )
+    return " ".join(_EXPR_SLOT.sub(lambda m: m.group(1), expression).split())
+
+
+def build_class_rules(sv: SchemaView, table: TableSpec) -> list[dict[str, Any]]:
+    """Cross-field rules from LinkML class ``rules`` (postcondition ``equals_expression``)."""
+    cls = sv.get_class(table.class_name)
+    slots = {s.name: s for s in sv.class_induced_slots(table.class_name)}
+    rules: list[dict[str, Any]] = []
+    for idx, rule in enumerate(cls.rules or [], start=1):
+        ann = _annotations(rule)
+        conditions = getattr(rule.postconditions, "slot_conditions", None) or {}
+        if rule.preconditions or not conditions:
+            raise ValueError(
+                f"{table.class_name} rule {idx}: only unconditional postconditions are supported"
+            )
+        for target, cond in conditions.items():
+            if target not in slots or not cond.equals_expression:
+                raise ValueError(
+                    f"{table.class_name} rule {idx}: needs equals_expression on a known slot"
+                )
+            expr = compile_equals_expression(str(cond.equals_expression), slots)
+            is_float = resolve_slot_meta(sv, slots[target])["physical_type"] == "DOUBLE"
+            tolerance = ann.get("tolerance", FLOAT_TOLERANCE)
+            sql = (
+                f"ABS({target} - ({expr})) <= {tolerance}"
+                if is_float
+                else f"{target} = ({expr})"
+            )
+            used = [target, *_EXPR_SLOT.findall(str(cond.equals_expression))]
+            optional = [n for n in dict.fromkeys(used) if not slots[n].required]
+            if optional:
+                sql = "(" + " OR ".join(f"{n} IS NULL" for n in optional) + f" OR {sql})"
+            name = ann.get("rule_name", f"{target}_equals_expression")
+            desc = " ".join(str(rule.description or "").split()) or (
+                f"{target} must equal {cond.equals_expression}."
+            )
+            rules.append(
+                {
+                    "name": name,
+                    "column": target,
+                    "sql": sql,
+                    "action": _violation_action(ann, f"{table.class_name} rule {name}"),
+                    "dimension": "accuracy",
+                    "source_rule": f"equals_expression:{cond.equals_expression}",
+                    "description": desc,
+                }
+            )
+    return rules
+
+
 def primary_key_columns(sv: SchemaView, table: TableSpec) -> list[str]:
     if table.primary_key:
         return list(table.primary_key)
@@ -467,10 +473,11 @@ def _slot_description(slot: SlotDefinition) -> str:
 # ---------------------------------------------------------------------------
 
 
-def build_ldp_expectations(sv: SchemaView) -> dict[str, Any]:
+def build_ldp_expectations(model: Model) -> dict[str, Any]:
     """Build the Lakeflow expectations registry keyed by ``schema.table``."""
+    sv = model.sv
     registry: dict[str, Any] = {}
-    for table in TABLE_SPECS:
+    for table in model.tables:
         columns: dict[str, str] = {}
         comments: dict[str, str] = {}
         rules: list[dict[str, Any]] = []
@@ -479,6 +486,7 @@ def build_ldp_expectations(sv: SchemaView) -> dict[str, Any]:
             columns[slot.name] = meta["physical_type"]
             comments[slot.name] = _slot_description(slot)
             rules.extend(build_slot_rules(table, slot, meta))
+        rules.extend(build_class_rules(sv, table))
         registry[table.fqn] = {
             "schema": table.schema_name,
             "table": table.table_name,
@@ -488,12 +496,51 @@ def build_ldp_expectations(sv: SchemaView) -> dict[str, Any]:
             "columns": columns,
             "column_comments": comments,
             "rules": rules,
+            "constants": dict(model.constants),
         }
     return registry
 
 
-def build_odcs_contract(sv: SchemaView, spec: ContractSpec) -> dict[str, Any]:
+def _quality_from_rule(table: TableSpec, rule: dict[str, Any]) -> dict[str, Any]:
+    """ODCS SQL quality rule: count the rows that break a compiled expectation."""
+    return {
+        "name": f"{table.table_name}_{rule['name']}",
+        "type": "sql",
+        "description": rule["description"],
+        "dimension": rule["dimension"],
+        "query": f"SELECT COUNT(*) FROM {table.table_name} WHERE NOT ({rule['sql']})",
+        "mustBe": 0,
+        "severity": ODCS_SEVERITY[rule["action"]],
+    }
+
+
+def _referential_quality(table: TableSpec, column: str, meta: dict[str, Any]) -> dict[str, Any]:
+    """Rows whose ``column`` has no match in the referenced ``table.column`` (nulls allowed).
+
+    Contract-only (needs a join), so it is checked by the verifier, not in the pipeline.
+    """
+    ref_table, _, ref_column = str(meta["references"]).partition(".")
+    if not ref_table or not ref_column or "." in ref_column:
+        raise ValueError(f"{table.class_name}.{column}: references must be <table>.<column>")
+    return {
+        "name": f"{table.table_name}_{column}_references_{ref_table}",
+        "type": "sql",
+        "description": (
+            f"Every non-null {column} must exist in {ref_table}.{ref_column}."
+        ),
+        "dimension": "consistency",
+        "query": (
+            f"SELECT COUNT(*) FROM {table.table_name} t WHERE t.{column} IS NOT NULL "
+            f"AND NOT EXISTS (SELECT 1 FROM {ref_table} r WHERE r.{ref_column} = t.{column})"
+        ),
+        "mustBe": 0,
+        "severity": ODCS_SEVERITY[meta["action"]],
+    }
+
+
+def build_odcs_contract(model: Model, spec: ContractSpec) -> dict[str, Any]:
     """Build an ODCS v3.1.0 data contract for one governed table."""
+    sv = model.sv
     table = spec.table
     pk_cols = primary_key_columns(sv, table)
     properties: list[dict[str, Any]] = []
@@ -537,20 +584,13 @@ def build_odcs_contract(sv: SchemaView, spec: ContractSpec) -> dict[str, Any]:
             ]
         properties.append(prop)
 
-        for rule in build_slot_rules(table, slot, meta):
-            quality.append(
-                {
-                    "name": f"{table.table_name}_{rule['name']}",
-                    "type": "sql",
-                    "description": rule["description"],
-                    "dimension": rule["dimension"],
-                    "query": (
-                        f"SELECT COUNT(*) FROM {table.table_name} WHERE NOT ({rule['sql']})"
-                    ),
-                    "mustBe": 0,
-                    "severity": "error",
-                }
-            )
+        if meta["references"]:
+            prop["relationships"] = [{"type": "foreignKey", "to": meta["references"]}]
+            quality.append(_referential_quality(table, slot.name, meta))
+
+        quality.extend(_quality_from_rule(table, r) for r in build_slot_rules(table, slot, meta))
+
+    quality.extend(_quality_from_rule(table, r) for r in build_class_rules(sv, table))
 
     if pk_cols:
         key_expr = ", ".join(pk_cols)
@@ -573,7 +613,7 @@ def build_odcs_contract(sv: SchemaView, spec: ContractSpec) -> dict[str, Any]:
         "kind": "DataContract",
         "id": spec.contract_id,
         "name": spec.name,
-        "version": "1.0.0",
+        "version": spec.version,
         "status": "active",
         "domain": "kowhai-coffee",
         "dataProduct": "flat-white-lakehouse",
@@ -610,7 +650,12 @@ def build_odcs_contract(sv: SchemaView, spec: ContractSpec) -> dict[str, Any]:
                 "property": "latency",
                 "value": spec.freshness_minutes,
                 "unit": "minutes",
-                "description": "Maximum end-to-end freshness from landing to this table.",
+                "element": table.table_name,
+                "driver": "operational",
+                "description": (
+                    "Maximum minutes since this table was last updated. Checked by "
+                    "kowhai-verify-contracts as a warning."
+                ),
             }
         ],
         "schema": [
@@ -626,8 +671,57 @@ def build_odcs_contract(sv: SchemaView, spec: ContractSpec) -> dict[str, Any]:
     }
 
 
-def build_uc_governance_sql(sv: SchemaView) -> str:
+def build_governance_tables(model: Model) -> dict[str, Any]:
+    """Describe the governance tables (columns, types, allowed values) keyed by ``schema.table``.
+
+    Consumed by the contract verifier (Spark schema for audit rows) and the Barista Cockpit
+    (allowed triage values), so neither hand-codes the table shape.
+    """
+    sv = model.sv
+    out: dict[str, Any] = {}
+    for table in model.governance_tables:
+        columns = []
+        for slot in sv.class_induced_slots(table.class_name):
+            meta = resolve_slot_meta(sv, slot)
+            columns.append(
+                {
+                    "name": slot.name,
+                    "physical_type": meta["physical_type"],
+                    "required": bool(slot.required),
+                    "description": _slot_description(slot),
+                    "pattern": str(meta["pattern"]) if meta["pattern"] else None,
+                    "enum_values": meta["enum_values"],
+                }
+            )
+        out[table.fqn] = {
+            "schema": table.schema_name,
+            "table": table.table_name,
+            "class_name": table.class_name,
+            "table_comment": _class_description(sv, table),
+            "columns": columns,
+        }
+    return out
+
+
+def _governance_table_ddl(model: Model, table: TableSpec, cat: str) -> list[str]:
+    sv = model.sv
+    cols = []
+    for slot in sv.class_induced_slots(table.class_name):
+        meta = resolve_slot_meta(sv, slot)
+        null = " NOT NULL" if slot.required else ""
+        cols.append(f"    {slot.name} {meta['physical_type']}{null}")
+    return [
+        f"CREATE TABLE IF NOT EXISTS {cat}.{table.fqn} (",
+        ",\n".join(cols),
+        ") USING DELTA",
+        f"COMMENT {spark_sql_string_literal(_class_description(sv, table))};",
+        "",
+    ]
+
+
+def build_uc_governance_sql(model: Model) -> str:
     """Render parameterised UC governance DDL: masks, comments and Metric Views."""
+    sv = model.sv
     cat = CATALOG_PLACEHOLDER
     mask_fn = f"{cat}.{GOVERNANCE_SCHEMA}.{MASK_FUNCTION}"
     out: list[str] = [
@@ -652,7 +746,11 @@ def build_uc_governance_sql(sv: SchemaView) -> str:
         "",
     ]
 
-    for table in TABLE_SPECS:
+    out.append("-- 1b. Governance tables from kowhai_governance.yaml (existing tables are kept)")
+    for table in model.governance_tables:
+        out += _governance_table_ddl(model, table, cat)
+
+    for table in model.tables:
         for slot in sv.class_induced_slots(table.class_name):
             meta = resolve_slot_meta(sv, slot)
             if not (meta["is_pii"] and table.schema_name.startswith("silver")):
@@ -664,7 +762,7 @@ def build_uc_governance_sql(sv: SchemaView) -> str:
                 )
     out += ["", "-- 2. Table and column comments from LinkML descriptions"]
 
-    for table in TABLE_SPECS:
+    for table in (*model.tables, *model.governance_tables):
         fqn = f"{cat}.{table.fqn}"
         is_mv = table.object_type == "materialized_view"
         table_kw = "VIEW" if is_mv else "TABLE"
@@ -681,8 +779,9 @@ def build_uc_governance_sql(sv: SchemaView) -> str:
         out.append("")
 
     out.append("-- 3. Unity Catalog Metric Views (WITH METRICS LANGUAGE YAML)")
-    for mv in METRIC_VIEWS:
-        body = yaml.safe_dump(mv["spec"], sort_keys=False, allow_unicode=True, width=1000)
+    for mv in model.metric_views:
+        spec = model.render_tree(mv["spec"])
+        body = yaml.safe_dump(spec, sort_keys=False, allow_unicode=True, width=1000)
         out += [
             f"CREATE OR REPLACE VIEW {cat}.{mv['schema']}.{mv['name']}",
             "WITH METRICS",
@@ -697,51 +796,11 @@ def build_uc_governance_sql(sv: SchemaView) -> str:
     return sql
 
 
-def split_sql_statements(sql: str) -> list[str]:
-    """Split generated governance SQL into statements (quote- and ``$$``-aware)."""
-    statements: list[str] = []
-    buf: list[str] = []
-    quote: str | None = None
-    in_dollar = False
-    i = 0
-    while i < len(sql):
-        ch = sql[i]
-        if quote is None and not in_dollar and sql.startswith("--", i):
-            end = sql.find("\n", i)
-            i = len(sql) if end == -1 else end + 1
-            buf.append("\n")
-            continue
-        if quote is None and sql.startswith("$$", i):
-            in_dollar = not in_dollar
-            buf.append("$$")
-            i += 2
-            continue
-        if not in_dollar:
-            if quote is None and ch in "'\"":
-                quote = ch
-            elif quote is not None and ch == "\\":
-                buf.append(sql[i : i + 2])
-                i += 2
-                continue
-            elif quote is not None and ch == quote:
-                quote = None
-            elif quote is None and ch == ";":
-                stmt = "".join(buf).strip()
-                if stmt:
-                    statements.append(stmt)
-                buf = []
-                i += 1
-                continue
-        buf.append(ch)
-        i += 1
-    tail = "".join(buf).strip()
-    if tail:
-        statements.append(tail)
-    return statements
-
-
 def _assert_naive_split_safe(sql: str) -> None:
-    naive = [s for s in sql.split(";") if s.strip()]
+    def has_code(chunk: str) -> bool:
+        return any(ln.strip() and not ln.lstrip().startswith("--") for ln in chunk.splitlines())
+
+    naive = [s for s in sql.split(";") if has_code(s)]
     if len(naive) != len(split_sql_statements(sql)) or "$$" in "".join(
         line for line in sql.splitlines() if line.lstrip().startswith("--")
     ):
@@ -764,35 +823,44 @@ def _write(path: Path, text: str) -> Path:
 def compile_all(project_root: Path | None = None) -> dict[str, Path]:
     """Compile the LinkML model into ODCS contracts and generated artefacts (deterministic)."""
     root = (project_root or resolve_project_root()).resolve()
+    model = load_model(root)
     schema_path = root / ENTERPRISE_SCHEMA_RELPATH
-    if not schema_path.is_file():
-        raise FileNotFoundError(f"LinkML enterprise schema not found: {schema_path}")
     generated_dir = root / "generated"
     contracts_dir = root / "contracts" / "odcs"
-    sv = SchemaView(str(schema_path))
     outputs: dict[str, Path] = {}
 
-    pydantic_code = _normalize_paths(PydanticGenerator(str(schema_path)).serialize(), root)
-    outputs["pydantic"] = _write(generated_dir / "pydantic_models.py", pydantic_code)
+    def emit(key: str, path: Path, text: str) -> None:
+        outputs[key] = _write(path, model.render(_normalize_paths(text, root)))
 
-    json_schema = _normalize_paths(JsonSchemaGenerator(str(schema_path)).serialize(), root)
-    outputs["json_schema"] = _write(
-        generated_dir / "json_schema.json", json_schema.rstrip("\n") + "\n"
+    pydantic_code = PydanticGenerator(str(schema_path)).serialize()
+    emit("pydantic", generated_dir / "pydantic_models.py", pydantic_code)
+    json_schema = JsonSchemaGenerator(str(schema_path)).serialize()
+    emit("json_schema", generated_dir / "json_schema.json", json_schema.rstrip("\n") + "\n")
+
+    registry = build_ldp_expectations(model)
+    expectations_json = json.dumps(registry, indent=2, ensure_ascii=False) + "\n"
+    emit("ldp_expectations", generated_dir / "ldp_expectations.json", expectations_json)
+    emit(
+        "app_ldp_expectations",
+        root / APP_GENERATED_RELPATH / "ldp_expectations.json",
+        expectations_json,
+    )
+    emit("uc_governance", generated_dir / "uc_governance.sql", build_uc_governance_sql(model))
+
+    governance_json = (
+        json.dumps(build_governance_tables(model), indent=2, ensure_ascii=False) + "\n"
+    )
+    emit("governance_tables", generated_dir / "governance_tables.json", governance_json)
+    emit(
+        "app_governance_tables",
+        root / APP_GENERATED_RELPATH / "governance_tables.json",
+        governance_json,
     )
 
-    expectations = build_ldp_expectations(sv)
-    outputs["ldp_expectations"] = _write(
-        generated_dir / "ldp_expectations.json",
-        json.dumps(expectations, indent=2, ensure_ascii=False) + "\n",
-    )
-
-    outputs["uc_governance"] = _write(
-        generated_dir / "uc_governance.sql", build_uc_governance_sql(sv)
-    )
-
-    for spec in CONTRACT_SPECS:
-        doc = build_odcs_contract(sv, spec)
-        outputs[spec.contract_id] = _write(
+    for spec in model.contracts:
+        doc = model.render_tree(build_odcs_contract(model, spec))
+        emit(
+            spec.contract_id,
             contracts_dir / spec.filename,
             yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=100),
         )
@@ -801,6 +869,9 @@ def compile_all(project_root: Path | None = None) -> dict[str, Path]:
         text = path.read_text(encoding="utf-8")
         if str(root) in text:
             raise RuntimeError(f"Absolute repo path leaked into generated file: {path}")
+        for name in model.constants:
+            if "{" + name + "}" in text:
+                raise RuntimeError(f"Unfilled {{{name}}} placeholder in {path}")
     return outputs
 
 

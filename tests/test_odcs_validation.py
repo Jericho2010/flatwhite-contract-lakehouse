@@ -14,7 +14,7 @@ CONTRACTS = ROOT / "contracts" / "odcs"
 
 def test_all_committed_contracts_are_valid() -> None:
     results = validate_all(CONTRACTS)
-    assert len(results) == 4
+    assert len(results) == 6
     assert results == {name: [] for name in results}
 
 
@@ -44,3 +44,10 @@ def test_rejects_single_escaped_rlike(tmp_path: Path) -> None:
         )
 
     assert any("double-escaped" in e for e in _mutate(tmp_path, fn))
+
+
+def test_rejects_unknown_severity(tmp_path: Path) -> None:
+    def fn(d):
+        d["schema"][0]["quality"][0]["severity"] = "fatal"
+
+    assert any("severity must be error or warning" in e for e in _mutate(tmp_path, fn))

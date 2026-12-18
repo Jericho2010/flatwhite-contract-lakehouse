@@ -64,6 +64,7 @@ def test_silver_has_generated_expectations_and_quarantine_tables() -> None:
     }
     assert "silver_coffee.quarantine_orders" in table_names
     assert "silver_coffee.quarantine_fridge_telemetry" in table_names
+    assert "silver_coffee.quarantine_weather_hourly" in table_names
     assert "silver_coffee.silver_orders" in table_names
     assert "silver_coffee.silver_fridge_telemetry" in table_names
 
@@ -97,3 +98,11 @@ def test_gold_defines_materialized_views() -> None:
 
     assert "gold_coffee.gold_daily_store_weather_sales" in view_names
     assert "gold_coffee.gold_fridge_cold_chain_alerts" in view_names
+
+
+def test_silver_applies_warn_rules_without_dropping() -> None:
+    src = (ROOT / "src" / "pipelines" / "coffee_medallion" / "silver_governed.py").read_text()
+    assert 'rules_by_action(spec, "drop")' in src and 'rules_by_action(spec, "warn")' in src
+    assert "dp.expect_all(rules) if rules else" in src
+    for table in ("_WEATHER", "_ORDER", "_FRIDGE", "_LOYALTY"):
+        assert f"@_expect_warn({table}_WARN)" in src

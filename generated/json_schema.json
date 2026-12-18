@@ -67,7 +67,154 @@
                 "order_total_nzd",
                 "order_status"
             ],
+            "then": {
+                "properties": {
+                    "order_total_nzd": {}
+                },
+                "required": [
+                    "order_total_nzd"
+                ]
+            },
             "title": "CafeOrder",
+            "type": "object"
+        },
+        "ColdChainAlertReading": {
+            "additionalProperties": false,
+            "description": "Gold fridge reading classified against the 5.0C cold-chain threshold, curated into gold_coffee.gold_fridge_cold_chain_alerts. Warm milk is valid data and a business alert, not a contract violation.",
+            "properties": {
+                "battery_pct": {
+                    "description": "Sensor battery level percentage.",
+                    "maximum": 100.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                },
+                "cold_chain_alert_flag": {
+                    "description": "1 for COLD_CHAIN_ALERT, 0 for NORMAL (for summing in the Metric View).",
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "cold_chain_status": {
+                    "$ref": "#/$defs/ColdChainStatus",
+                    "description": "COLD_CHAIN_ALERT when milk_temp_c is above 5.0C, otherwise NORMAL."
+                },
+                "door_open_seconds": {
+                    "description": "Seconds the fridge door was open during the reading window.",
+                    "maximum": 3600,
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "fridge_id": {
+                    "description": "Fridge identifier within the store (FRIDGE-<nn>).",
+                    "pattern": "^FRIDGE-[0-9]{2}$",
+                    "type": "string"
+                },
+                "milk_temp_c": {
+                    "description": "Milk probe temperature in degrees Celsius.",
+                    "maximum": 40.0,
+                    "minimum": -15.0,
+                    "type": "number"
+                },
+                "reading_date": {
+                    "description": "Calendar date of the reading (UTC).",
+                    "format": "date",
+                    "type": "string"
+                },
+                "reading_id": {
+                    "description": "Unique telemetry packet identifier emitted by the fridge sensor.",
+                    "type": "string"
+                },
+                "recorded_at": {
+                    "description": "UTC timestamp recorded by the sensor.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "store_id": {
+                    "description": "Store code hosting the fridge (KC-<city>-<nn>).",
+                    "pattern": "^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "reading_id",
+                "store_id",
+                "fridge_id",
+                "recorded_at",
+                "reading_date",
+                "milk_temp_c",
+                "door_open_seconds",
+                "battery_pct",
+                "cold_chain_status",
+                "cold_chain_alert_flag"
+            ],
+            "title": "ColdChainAlertReading",
+            "type": "object"
+        },
+        "ColdChainStatus": {
+            "description": "Business status of a milk fridge reading against the cold-chain threshold.",
+            "enum": [
+                "NORMAL",
+                "COLD_CHAIN_ALERT"
+            ],
+            "title": "ColdChainStatus",
+            "type": "string"
+        },
+        "ContractAuditResult": {
+            "additionalProperties": false,
+            "description": "One ODCS contract verification result per contract per run, appended by kowhai-verify-contracts. Per-check detail lives in the summary JSON.",
+            "properties": {
+                "catalog_name": {
+                    "description": "Unity Catalog catalog that was verified.",
+                    "type": "string"
+                },
+                "checks_failed": {
+                    "description": "Number of error-severity checks that failed.",
+                    "type": "integer"
+                },
+                "checks_total": {
+                    "description": "Number of checks run for this contract.",
+                    "type": "integer"
+                },
+                "contract_file": {
+                    "description": "ODCS contract file name.",
+                    "type": "string"
+                },
+                "contract_id": {
+                    "description": "ODCS contract id.",
+                    "type": "string"
+                },
+                "executed_at": {
+                    "description": "UTC time the verification run started.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "passed": {
+                    "description": "True when no error-severity check failed.",
+                    "type": "boolean"
+                },
+                "run_id": {
+                    "description": "Verification run identifier (UUID), shared by every contract in a run.",
+                    "type": "string"
+                },
+                "summary": {
+                    "description": "JSON detail of failed, warning and passed checks.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "run_id",
+                "executed_at",
+                "catalog_name",
+                "contract_id",
+                "contract_file",
+                "passed",
+                "checks_total",
+                "checks_failed"
+            ],
+            "title": "ContractAuditResult",
             "type": "object"
         },
         "DailyStoreWeatherSales": {
@@ -264,6 +411,74 @@
             "title": "LoyaltyTier",
             "type": "string"
         },
+        "OperatorTriageRecord": {
+            "additionalProperties": false,
+            "description": "What a caf\u00e9 operator did about a quarantined record or a cold-chain alert, written from the Barista Cockpit with the signed-in user recorded as triaged_by.",
+            "properties": {
+                "disposition": {
+                    "$ref": "#/$defs/TriageDisposition",
+                    "description": "What the operator did."
+                },
+                "entity_id": {
+                    "description": "Identifier of the record triaged.",
+                    "pattern": "^[A-Za-z0-9_\\-]{2,64}$",
+                    "type": "string"
+                },
+                "entity_type": {
+                    "$ref": "#/$defs/TriageEntityType",
+                    "description": "Kind of record triaged."
+                },
+                "exception_id": {
+                    "description": "Identifier of the problem being triaged.",
+                    "pattern": "^[A-Za-z0-9_\\-]{2,64}$",
+                    "type": "string"
+                },
+                "operator_note": {
+                    "description": "Free-text note from the operator (up to 500 characters).",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "severity": {
+                    "$ref": "#/$defs/TriageSeverity",
+                    "description": "How serious the operator judged the problem."
+                },
+                "store_id": {
+                    "description": "Store the record came from, as received. Not limited to valid store codes, because quarantined records can carry a bad one.",
+                    "pattern": "^[A-Za-z0-9_\\-]{2,32}$",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "triage_id": {
+                    "description": "Triage entry identifier (tr-<hex>).",
+                    "type": "string"
+                },
+                "triaged_at": {
+                    "description": "UTC time the entry was recorded.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "triaged_by": {
+                    "description": "Signed-in Databricks user who recorded the entry.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "triage_id",
+                "triaged_at",
+                "exception_id",
+                "entity_type",
+                "entity_id",
+                "severity",
+                "disposition",
+                "triaged_by"
+            ],
+            "title": "OperatorTriageRecord",
+            "type": "object"
+        },
         "OrderStatus": {
             "description": "Final settlement status of a POS order.",
             "enum": [
@@ -272,6 +487,41 @@
                 "VOIDED"
             ],
             "title": "OrderStatus",
+            "type": "string"
+        },
+        "TriageDisposition": {
+            "description": "What the operator did about the problem.",
+            "enum": [
+                "DISCARD_MILK",
+                "RECALIBRATE_SENSOR",
+                "CORRECT_AND_REPLAY",
+                "VOID_ORDER",
+                "ESCALATE_MANAGER",
+                "ACCEPT_AS_IS"
+            ],
+            "title": "TriageDisposition",
+            "type": "string"
+        },
+        "TriageEntityType": {
+            "description": "Kind of record an operator triaged.",
+            "enum": [
+                "POS_ORDER",
+                "FRIDGE_READING",
+                "COLD_CHAIN_ALERT",
+                "LOYALTY_MEMBER"
+            ],
+            "title": "TriageEntityType",
+            "type": "string"
+        },
+        "TriageSeverity": {
+            "description": "How serious the operator judged the problem to be.",
+            "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH",
+                "CRITICAL"
+            ],
+            "title": "TriageSeverity",
             "type": "string"
         },
         "WeatherObservation": {

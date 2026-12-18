@@ -14,10 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = ROOT / "contracts" / "odcs"
 
 
-def test_all_four_contracts_pass_odcs_schema_and_model_validation() -> None:
+def test_all_six_contracts_pass_odcs_schema_and_model_validation() -> None:
     files = sorted(CONTRACTS.glob("*.odcs.yaml"))
 
-    assert len(files) == 4
+    assert len(files) == 6
     schema = load_odcs_json_schema()
     for path in files:
         contract = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -28,7 +28,7 @@ def test_all_four_contracts_pass_odcs_schema_and_model_validation() -> None:
 def test_contracts_use_databricks_schemas_and_unqualified_table_names() -> None:
     files = sorted(CONTRACTS.glob("*.odcs.yaml"))
 
-    assert len(files) == 4
+    assert len(files) == 6
     for path in files:
         contract = yaml.safe_load(path.read_text(encoding="utf-8"))
 

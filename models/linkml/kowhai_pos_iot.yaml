@@ -20,6 +20,14 @@ classes:
       silver_coffee.silver_orders.
     annotations:
       table: silver_coffee.silver_orders
+      order: 2
+      contract_id: kowhai-silver-orders
+      contract_name: Kōwhai Silver POS Orders
+      contract_purpose: >-
+        Governed café POS order lines curated in Silver; every row passes the LinkML store
+        code, menu category, price and status rules.
+      freshness_minutes: 15
+      contract_version: 1.1.0
     attributes:
       order_id:
         identifier: true
@@ -35,6 +43,11 @@ classes:
         required: false
         range: string
         description: Kōwhai Rewards member identifier when the customer scanned their card.
+        annotations:
+          # Contract-only foreign key, checked by the verifier. A warning, not an error:
+          # a member who asks to be forgotten (GDPR delete) leaves past orders behind.
+          references: silver_loyalty_members.member_id
+          on_violation: warn
       ordered_at:
         required: true
         range: datetime
@@ -69,14 +82,33 @@ classes:
         required: true
         range: OrderStatus
         description: Settlement status of the order (PAID, REFUNDED or VOIDED).
+    rules:
+      - description: >-
+          The line total equals quantity times unit price, to the cent. A mismatch is kept
+          and counted (warn) rather than dropped, because a till discount can explain it.
+        postconditions:
+          slot_conditions:
+            order_total_nzd:
+              equals_expression: "{quantity} * {unit_price_nzd}"
+        annotations:
+          rule_name: order_total_matches_lines
+          on_violation: warn
 
   FridgeTelemetry:
     description: >-
       Milk fridge IoT sensor reading, curated into silver_coffee.silver_fridge_telemetry.
-      The contract bound on milk_temp_c is the physical sensor range, and readings above 5.0C
+      The contract bound on milk_temp_c is the physical sensor range, and readings above {cold_chain_threshold_c}C
       are valid data that raise a business cold-chain alert in Gold, not contract violations.
     annotations:
       table: silver_coffee.silver_fridge_telemetry
+      order: 3
+      contract_id: kowhai-silver-fridge-telemetry
+      contract_name: Kōwhai Silver Milk Fridge Telemetry
+      contract_purpose: >-
+        Governed milk fridge IoT telemetry curated in Silver within physical sensor bounds.
+        Readings above {cold_chain_threshold_c}C are valid data and surface as Gold cold-chain alerts, not contract violations.
+      freshness_minutes: 5
+      contract_version: 1.1.0
     attributes:
       reading_id:
         identifier: true
@@ -104,7 +136,7 @@ classes:
         maximum_value: 40.0
         description: >-
           Milk probe temperature in degrees Celsius (physical sensor range -15C to +40C).
-          Above 5.0C is a cold-chain alert, not a contract violation.
+          Above {cold_chain_threshold_c}C is a cold-chain alert, not a contract violation.
       door_open_seconds:
         required: true
         range: integer

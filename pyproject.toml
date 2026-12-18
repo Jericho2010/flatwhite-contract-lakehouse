@@ -10,6 +10,8 @@ packages = ["src/kowhai_lakehouse", "src/pipelines"]
 [tool.hatch.build.targets.wheel.force-include]
 "contracts/odcs" = "kowhai_lakehouse/_contracts/odcs"
 "generated/ldp_expectations.json" = "pipelines/coffee_medallion/ldp_expectations.json"
+"generated/uc_governance.sql" = "kowhai_lakehouse/_generated/uc_governance.sql"
+"generated/governance_tables.json" = "kowhai_lakehouse/_generated/governance_tables.json"
 
 [project]
 name = "kowhai-contract-lakehouse"
@@ -33,6 +35,7 @@ dependencies = [
 kowhai-compile = "kowhai_lakehouse.compiler:main"
 kowhai-ingest = "kowhai_lakehouse.ingestion:main"
 kowhai-verify-contracts = "kowhai_lakehouse.contract_verifier:main"
+kowhai-contract-diff = "kowhai_lakehouse.contract_diff:main"
 
 [dependency-groups]
 dev = [
@@ -57,3 +60,6 @@ ignore = ["B008"]
 [tool.ruff.lint.per-file-ignores]
 # Databricks notebooks: spark/dbutils/display are injected globals, imports follow widgets.
 "notebooks/**" = ["F821", "E402", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["cockpit", "kowhai_lakehouse", "pipelines"]

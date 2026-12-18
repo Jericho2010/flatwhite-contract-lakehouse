@@ -20,6 +20,14 @@ classes:
       silver_coffee.silver_weather_hourly.
     annotations:
       table: silver_coffee.silver_weather_hourly
+      order: 1
+      contract_id: kowhai-silver-weather-hourly
+      contract_name: Kōwhai Silver Hourly Weather
+      contract_purpose: >-
+        Governed hourly Open-Meteo weather per café city, curated in Silver within physical
+        bounds. Rows that break a rule go to quarantine_weather_hourly with the rule names.
+      freshness_minutes: 60
+      contract_version: 1.0.0
     attributes:
       observation_id:
         identifier: true
@@ -68,6 +76,15 @@ classes:
       silver_coffee.silver_loyalty_members (SCD1) and silver_loyalty_members_history (SCD2).
     annotations:
       table: silver_coffee.silver_loyalty_members
+      order: 4
+      masked_siblings: silver_loyalty_members_history
+      contract_id: kowhai-silver-loyalty-members
+      contract_name: Kōwhai Silver Loyalty Members (SCD1, PII masked)
+      contract_purpose: >-
+        Current-state Kōwhai Rewards members reconciled from CDC with AUTO CDC (SCD1);
+        customer_email is PII and masked by a Unity Catalog column mask.
+      freshness_minutes: 30
+      contract_version: 1.1.0
     attributes:
       member_id:
         identifier: true

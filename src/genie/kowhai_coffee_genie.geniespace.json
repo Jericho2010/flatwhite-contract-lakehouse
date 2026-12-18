@@ -35,6 +35,9 @@
       },
       {
         "identifier": "workspace.silver_coffee.quarantine_orders"
+      },
+      {
+        "identifier": "workspace.silver_coffee.quarantine_weather_hourly"
       }
     ],
     "metric_views": [
