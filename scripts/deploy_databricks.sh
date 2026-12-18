@@ -89,27 +89,61 @@ databricks "${PROFILE_ARGS[@]}" bundle validate -t dev \
 
 BUNDLE_VARS=(--var="catalog=${CATALOG}" --var="warehouse_id=${WAREHOUSE_ID}")
 
-# The Genie Space references gold_coffee Metric Views, which only exist after the first
-# orchestrator run. Detect that case explicitly rather than guessing from a failed deploy.
-if databricks "${PROFILE_ARGS[@]}" tables get "${CATALOG}.gold_coffee.mv_daily_cafe_kpis" \
-    >/dev/null 2>&1; then
+# The Genie Space can only be created or updated once every table and Metric View it
+# references exists, and those are made by the orchestrator job. Check each one explicitly
+# (rather than guessing from a failed deploy), so a newly added Genie table also bootstraps.
+GENIE_JSON="src/genie/kowhai_coffee_genie.geniespace.json"
+MISSING_GENIE_TABLES=()
+while IFS= read -r ident; do
+    if ! databricks "${PROFILE_ARGS[@]}" tables get "$ident" >/dev/null 2>&1; then
+        MISSING_GENIE_TABLES+=("$ident")
+    fi
+done < <(python3 - "$GENIE_JSON" "$CATALOG" <<'PY'
+import json, sys
+spec = json.load(open(sys.argv[1]))
+for group in ("tables", "metric_views"):
+    for item in spec.get("data_sources", {}).get(group, []):
+        _, rest = item["identifier"].split(".", 1)
+        print(f"{sys.argv[2]}.{rest}")
+PY
+)
+
+if [[ ${#MISSING_GENIE_TABLES[@]} -eq 0 ]]; then
     echo "[deploy] 3/5 Deploying flatwhite-contract-lakehouse bundle..."
     databricks "${PROFILE_ARGS[@]}" bundle deploy -t dev "${BUNDLE_VARS[@]}"
     echo "[deploy] 4/5 Running 4-task kowhai_e2e_orchestrator job..."
     databricks "${PROFILE_ARGS[@]}" bundle run -t dev "${BUNDLE_VARS[@]}" kowhai_e2e_orchestrator
 else
-    echo "[deploy] 3/5 First-time workspace: ${CATALOG}.gold_coffee Metric Views do not exist yet."
-    echo "[deploy]     Bootstrapping from a staged copy without the Genie Space and App resources"
-    echo "[deploy]     (the App references the Genie Space id). The repo is not modified."
-    # Note: the staged deploy shares this bundle's remote state, so if a Genie Space or App
-    # was deployed before and the Metric View was later dropped, this step removes them; the
-    # full re-deploy below recreates both.
+    echo "[deploy] 3/5 Genie Space tables not created yet: ${MISSING_GENIE_TABLES[*]}"
+    echo "[deploy]     Bootstrapping from a staged copy so the job can create them first."
+    echo "[deploy]     The repo is not modified."
     STAGE_DIR="$(mktemp -d)"
     trap 'rm -rf "$STAGE_DIR"' EXIT
-    git ls-files -co --exclude-standard -z | grep -zv -e '^resources/genie_spaces\.yml$' -e '^resources/apps\.yml$' \
-        | xargs -0 cp --parents -t "$STAGE_DIR"
+    git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t "$STAGE_DIR"
     if [[ -d dist ]]; then
         cp -r dist "$STAGE_DIR/"
+    fi
+    # Drop the missing tables from the staged Genie spec, so an existing Genie Space and App
+    # are updated in place rather than removed. On a brand-new workspace (nothing exists
+    # yet) a Genie Space cannot be created at all, so the staged copy leaves out the Genie
+    # Space and the App (which references the Genie Space id) instead.
+    REMAINING="$(python3 - "$STAGE_DIR/$GENIE_JSON" "${MISSING_GENIE_TABLES[@]}" <<'PY'
+import json, sys
+path, missing = sys.argv[1], {m.split(".", 1)[1] for m in sys.argv[2:]}
+spec = json.load(open(path))
+left = 0
+for group in ("tables", "metric_views"):
+    items = spec.get("data_sources", {}).get(group, [])
+    kept = [i for i in items if i["identifier"].split(".", 1)[1] not in missing]
+    spec["data_sources"][group] = kept
+    left += len(kept)
+json.dump(spec, open(path, "w"), indent=2, ensure_ascii=False)
+print(left)
+PY
+)"
+    if [[ "$REMAINING" -eq 0 ]]; then
+        echo "[deploy]     Brand-new workspace: deploying without the Genie Space and App first."
+        rm -f "$STAGE_DIR/resources/genie_spaces.yml" "$STAGE_DIR/resources/apps.yml"
     fi
     (
         cd "$STAGE_DIR"
@@ -126,9 +160,9 @@ fi
 
 if [[ "$DEPLOY_APP" == "true" ]]; then
     echo "[deploy] 5/5 Starting and deploying kowhai-barista-cockpit Databricks App..."
-    databricks "${PROFILE_ARGS[@]}" apps start kowhai-barista-cockpit >/dev/null 2>&1 || true
-    APP_SRC="/Workspace/Users/${DBX_USER}/.bundle/flatwhite-contract-lakehouse/dev/files/apps/barista-cockpit"
-    databricks "${PROFILE_ARGS[@]}" apps deploy kowhai-barista-cockpit --source-code-path "$APP_SRC"
+    # bundle run deploys the app with the bundle's config (command + env, including the
+    # Genie Space id); a plain "apps deploy" would ignore that config.
+    databricks "${PROFILE_ARGS[@]}" bundle run -t dev "${BUNDLE_VARS[@]}" kowhai_barista_cockpit
     echo "[deploy] App deployed. Status: databricks apps get kowhai-barista-cockpit"
 else
     echo "[deploy] 5/5 Skipping Databricks App deploy (re-run with --deploy-app to start kowhai-barista-cockpit)."
