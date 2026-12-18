@@ -28,12 +28,12 @@ from linkml_runtime.linkml_model.meta import SlotDefinition
 from linkml_runtime.utils.schemaview import SchemaView
 
 from kowhai_lakehouse import resolve_project_root
+from kowhai_lakehouse.sql_utils import CATALOG_PLACEHOLDER, split_sql_statements
 
 ENTERPRISE_SCHEMA_RELPATH = Path("models") / "linkml" / "kowhai_enterprise.yaml"
 # The Barista Cockpit app is deployed on its own, so it gets its own copy of the
 # compiled artefacts it reads. The drift gate covers this folder too.
 APP_GENERATED_RELPATH = Path("apps") / "barista-cockpit" / "generated"
-CATALOG_PLACEHOLDER = "${catalog}"
 DEFAULT_CATALOG = "workspace"
 GOVERNANCE_SCHEMA = "governance_coffee"
 MASK_FUNCTION = "mask_pii_email"
@@ -700,49 +700,6 @@ def build_uc_governance_sql(sv: SchemaView) -> str:
     return sql
 
 
-def split_sql_statements(sql: str) -> list[str]:
-    """Split generated governance SQL into statements (quote- and ``$$``-aware)."""
-    statements: list[str] = []
-    buf: list[str] = []
-    quote: str | None = None
-    in_dollar = False
-    i = 0
-    while i < len(sql):
-        ch = sql[i]
-        if quote is None and not in_dollar and sql.startswith("--", i):
-            end = sql.find("\n", i)
-            i = len(sql) if end == -1 else end + 1
-            buf.append("\n")
-            continue
-        if quote is None and sql.startswith("$$", i):
-            in_dollar = not in_dollar
-            buf.append("$$")
-            i += 2
-            continue
-        if not in_dollar:
-            if quote is None and ch in "'\"":
-                quote = ch
-            elif quote is not None and ch == "\\":
-                buf.append(sql[i : i + 2])
-                i += 2
-                continue
-            elif quote is not None and ch == quote:
-                quote = None
-            elif quote is None and ch == ";":
-                stmt = "".join(buf).strip()
-                if stmt:
-                    statements.append(stmt)
-                buf = []
-                i += 1
-                continue
-        buf.append(ch)
-        i += 1
-    tail = "".join(buf).strip()
-    if tail:
-        statements.append(tail)
-    return statements
-
-
 def _assert_naive_split_safe(sql: str) -> None:
     naive = [s for s in sql.split(";") if s.strip()]
     if len(naive) != len(split_sql_statements(sql)) or "$$" in "".join(
@@ -783,7 +740,8 @@ def compile_all(project_root: Path | None = None) -> dict[str, Path]:
         generated_dir / "json_schema.json", json_schema.rstrip("\n") + "\n"
     )
 
-    expectations_json = json.dumps(build_ldp_expectations(sv), indent=2, ensure_ascii=False) + "\n"
+    registry = build_ldp_expectations(sv)
+    expectations_json = json.dumps(registry, indent=2, ensure_ascii=False) + "\n"
     outputs["ldp_expectations"] = _write(generated_dir / "ldp_expectations.json", expectations_json)
     outputs["app_ldp_expectations"] = _write(
         root / APP_GENERATED_RELPATH / "ldp_expectations.json", expectations_json

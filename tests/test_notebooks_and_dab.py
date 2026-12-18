@@ -70,3 +70,14 @@ def test_dab_resource_definitions_and_genie_space_are_valid() -> None:
     genie_file = (resources / genie_config["file_path"]).resolve()
     genie_definition = json.loads(genie_file.read_text(encoding="utf-8"))
     assert isinstance(genie_definition, dict)
+
+
+def test_governance_notebook_uses_packaged_sql_and_fails_loudly() -> None:
+    text = (ROOT / "notebooks" / "03_apply_uc_governance_and_metrics.py").read_text(
+        encoding="utf-8"
+    )
+    assert "from kowhai_lakehouse.sql_utils import" in text
+    assert "load_governance_sql(catalog)" in text
+    assert "def split_sql_batches" not in text
+    assert "raise RuntimeError" in text
+    assert "glob(" not in text

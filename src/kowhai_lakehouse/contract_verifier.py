@@ -30,9 +30,11 @@ from typing import Any
 
 import yaml
 
+from kowhai_lakehouse import resolve_project_root
+from kowhai_lakehouse.sql_utils import validate_catalog
+
 AUDIT_TABLE = "governance_coffee.contract_audit_results"
 CONTRACTS_ENV_VAR = "KOWHAI_CONTRACTS_DIR"
-_CATALOG_RE = re.compile(r"^[A-Za-z0-9_]+$")
 
 # ODCS physicalType -> accepted Spark ``DataType.simpleString()`` values
 _PHYSICAL_TO_SPARK: dict[str, set[str]] = {
@@ -48,19 +50,6 @@ _PHYSICAL_TO_SPARK: dict[str, set[str]] = {
 }
 
 
-def _resolve_project_root() -> Path:
-    """Locate the repo root without relying on ``__file__`` (absent on Serverless notebooks)."""
-    origins = []
-    if "__file__" in globals():
-        origins.append(Path(__file__).resolve().parent)
-    origins.append(Path.cwd().resolve())
-    for origin in origins:
-        for candidate in (origin, *origin.parents):
-            if (candidate / "contracts" / "odcs").is_dir():
-                return candidate
-    return Path.cwd().resolve()
-
-
 def find_contracts_dir(explicit: Path | None = None) -> Path:
     """Explicit path > $KOWHAI_CONTRACTS_DIR > <repo>/contracts/odcs > copy packaged in wheel."""
     candidates: list[Path] = []
@@ -69,7 +58,7 @@ def find_contracts_dir(explicit: Path | None = None) -> Path:
     env_val = os.environ.get(CONTRACTS_ENV_VAR, "").strip()
     if env_val:
         candidates.append(Path(env_val))
-    candidates.append(_resolve_project_root() / "contracts" / "odcs")
+    candidates.append(resolve_project_root() / "contracts" / "odcs")
     if "__file__" in globals():
         candidates.append(Path(__file__).resolve().parent / "_contracts" / "odcs")
     for candidate in candidates:
@@ -373,8 +362,7 @@ def run_all_contract_checks(
     fail_on_violation: bool = True,
 ) -> list[dict[str, Any]]:
     """Verify every contract, append audit rows, then raise if anything failed."""
-    if not _CATALOG_RE.match(catalog):
-        raise ValueError(f"Invalid Unity Catalog name: {catalog!r}")
+    validate_catalog(catalog)
     directory = find_contracts_dir(contracts_dir)
     run_id = str(uuid.uuid4())
     executed_at = datetime.now(UTC).replace(tzinfo=None)

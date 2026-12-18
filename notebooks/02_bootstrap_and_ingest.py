@@ -10,8 +10,9 @@
 dbutils.widgets.text("catalog", "workspace")
 catalog = dbutils.widgets.get("catalog")
 
-if not catalog or not catalog.replace("_", "").isalnum():
-    raise ValueError(f"Invalid Unity Catalog name: {catalog!r}")
+from kowhai_lakehouse.sql_utils import validate_catalog
+
+validate_catalog(catalog)
 
 print(f"[bootstrap] catalog={catalog}")
 

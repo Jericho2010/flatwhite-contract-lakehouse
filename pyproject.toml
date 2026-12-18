@@ -10,6 +10,7 @@ packages = ["src/kowhai_lakehouse", "src/pipelines"]
 [tool.hatch.build.targets.wheel.force-include]
 "contracts/odcs" = "kowhai_lakehouse/_contracts/odcs"
 "generated/ldp_expectations.json" = "pipelines/coffee_medallion/ldp_expectations.json"
+"generated/uc_governance.sql" = "kowhai_lakehouse/_generated/uc_governance.sql"
 
 [project]
 name = "kowhai-contract-lakehouse"
