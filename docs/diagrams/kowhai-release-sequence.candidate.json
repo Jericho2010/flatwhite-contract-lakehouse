@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Release sequence: from a LinkML change to a running Databricks App",
+    "output": "docs/diagrams/kowhai-release-sequence.html",
+    "viewBox": [
+      1080,
+      688
+    ],
+    "column_fit": "spread",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Jericho2010/flatwhite-contract-lakehouse.git",
+      "revision": "97754a4534ff613e292b96e154f2593b78bcdc43",
+      "provider": "github",
+      "link_mode": "web"
+    }
+  },
+  "participants": [
+    {
+      "id": "dev",
+      "type": "external",
+      "label": "Developer",
+      "sublabel": "edits models/"
+    },
+    {
+      "id": "gates",
+      "type": "security",
+      "label": "Gates",
+      "sublabel": "run.sh + GitHub CI",
+      "sources": [
+        {
+          "path": "run.sh",
+          "line": 25,
+          "end_line": 68,
+          "label": "local gate"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 29,
+          "end_line": 69,
+          "label": "CI gate"
+        }
+      ]
+    },
+    {
+      "id": "script",
+      "type": "backend",
+      "label": "Deploy script",
+      "sublabel": "deploy_databricks.sh",
+      "sources": [
+        {
+          "path": "scripts/deploy_databricks.sh",
+          "line": 59,
+          "end_line": 171,
+          "label": "deploy steps"
+        }
+      ]
+    },
+    {
+      "id": "bundle",
+      "type": "cloud",
+      "label": "Workspace",
+      "sublabel": "Bundle + REST APIs",
+      "sources": [
+        {
+          "path": "databricks.yml",
+          "line": 1,
+          "end_line": 37,
+          "label": "bundle"
+        }
+      ]
+    },
+    {
+      "id": "job",
+      "type": "messagebus",
+      "label": "Orchestrator",
+      "sublabel": "4 serverless tasks",
+      "sources": [
+        {
+          "path": "resources/jobs.yml",
+          "line": 1,
+          "end_line": 56,
+          "label": "job"
+        }
+      ]
+    },
+    {
+      "id": "uc",
+      "type": "database",
+      "label": "Unity Catalog",
+      "sublabel": "tables, MVs, audit",
+      "sources": [
+        {
+          "path": "generated/uc_governance.sql",
+          "label": "governance SQL"
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "Barista Cockpit",
+      "sublabel": "Databricks App",
+      "sources": [
+        {
+          "path": "resources/apps.yml",
+          "line": 1,
+          "end_line": 32,
+          "label": "app resource"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 220,
+      "label": "Gate the change"
+    },
+    {
+      "from": 238,
+      "to": 354,
+      "label": "Preflight + deploy"
+    },
+    {
+      "from": 360,
+      "to": 528,
+      "label": "Run the job"
+    },
+    {
+      "from": 534,
+      "to": 590,
+      "label": "Start the app"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m-runsh",
+      "from": "dev",
+      "to": "gates",
+      "y": 184,
+      "label": "./run.sh, then a PR",
+      "variant": "emphasis",
+      "note": "ruff, compile, ODCS lint, semver, wheel, pytest, drift (CI repeats them)"
+    },
+    {
+      "id": "m-merge",
+      "from": "gates",
+      "to": "dev",
+      "y": 212,
+      "label": "CI green: merge to main",
+      "variant": "return"
+    },
+    {
+      "id": "m-deploy",
+      "from": "dev",
+      "to": "script",
+      "y": 262,
+      "label": "deploy --deploy-app",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m-me",
+      "from": "script",
+      "to": "bundle",
+      "y": 290,
+      "label": "sign in + bundle validate",
+      "variant": "security",
+      "note": "current-user me; warehouse; validate -t dev"
+    },
+    {
+      "id": "m-tables",
+      "from": "script",
+      "to": "uc",
+      "y": 318,
+      "label": "tables get, Genie sources",
+      "variant": "security",
+      "note": "any missing: staged bootstrap, then a full re-deploy"
+    },
+    {
+      "id": "m-bundle-deploy",
+      "from": "script",
+      "to": "bundle",
+      "y": 346,
+      "label": "bundle deploy: wheel + resources",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m-run",
+      "from": "script",
+      "to": "job",
+      "y": 380,
+      "label": "bundle run orchestrator",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m-t1",
+      "from": "job",
+      "to": "uc",
+      "y": 408,
+      "label": "1 schemas, volume, land feeds",
+      "variant": "default"
+    },
+    {
+      "id": "m-t2",
+      "from": "job",
+      "to": "uc",
+      "y": 436,
+      "label": "2 Bronze, Silver, quarantine, Gold",
+      "variant": "default",
+      "note": "drop rules quarantine; warn rules are metrics"
+    },
+    {
+      "id": "m-t3",
+      "from": "job",
+      "to": "uc",
+      "y": 464,
+      "label": "3 governance SQL + Metric Views",
+      "variant": "security"
+    },
+    {
+      "id": "m-t4",
+      "from": "job",
+      "to": "uc",
+      "y": 492,
+      "label": "4 verify 6 contracts, append audit",
+      "variant": "security"
+    },
+    {
+      "id": "m-job-ok",
+      "from": "job",
+      "to": "script",
+      "y": 520,
+      "label": "TERMINATED SUCCESS",
+      "variant": "return"
+    },
+    {
+      "id": "m-app",
+      "from": "script",
+      "to": "app",
+      "y": 554,
+      "label": "bundle run app",
+      "variant": "emphasis",
+      "note": "uvicorn; catalog, warehouse, Genie id from the bundle; reads MVs, writes triage"
+    },
+    {
+      "id": "m-app-ok",
+      "from": "app",
+      "to": "script",
+      "y": 582,
+      "label": "App started",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "gates",
+      "from": 179,
+      "to": 217,
+      "type": "security"
+    },
+    {
+      "participant": "script",
+      "from": 257,
+      "to": 587,
+      "type": "backend"
+    },
+    {
+      "participant": "bundle",
+      "from": 285,
+      "to": 351,
+      "type": "cloud"
+    },
+    {
+      "participant": "job",
+      "from": 375,
+      "to": 525,
+      "type": "messagebus"
+    },
+    {
+      "participant": "app",
+      "from": 549,
+      "to": 587,
+      "type": "frontend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "One source, many gates",
+      "items": [
+        "kowhai-compile turns the LinkML model into contracts, rules and SQL",
+        "Drift check: generated files must match the model",
+        "Semver gate: a contract change needs a big enough version bump"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "What can stop a release",
+      "items": [
+        "Any gate in run.sh or CI",
+        "A failed governance statement or missing Metric View (task 3)",
+        "A contract error, not a warning (task 4)"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Live run on the dev workspace",
+      "items": [
+        "4/4 tasks succeeded, 6/6 contracts passed, 179 checks",
+        "Freshness checked on all six tables",
+        "1 warning recorded: 6 orders reference deleted members"
+      ]
+    }
+  ]
+}

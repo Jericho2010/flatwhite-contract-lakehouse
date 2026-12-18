@@ -1,0 +1,410 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "kowhai_e2e_orchestrator: four serverless tasks and what each one writes",
+    "output": "docs/diagrams/kowhai-orchestrator-job.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Jericho2010/flatwhite-contract-lakehouse.git",
+      "revision": "97754a4534ff613e292b96e154f2593b78bcdc43",
+      "provider": "github",
+      "link_mode": "web"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "backend": {
+          "label": "Job task"
+        },
+        "messagebus": {
+          "label": "Lakeflow flow"
+        },
+        "database": {
+          "label": "Unity Catalog data"
+        },
+        "security": {
+          "label": "Governance + contracts"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "tasks",
+      "label": "Job tasks (serverless)"
+    },
+    {
+      "id": "pipeline",
+      "label": "Lakeflow pipeline"
+    },
+    {
+      "id": "uc",
+      "label": "Unity Catalog"
+    }
+  ],
+  "phases": [
+    {
+      "id": "land",
+      "label": "Land",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "refine",
+      "label": "Bronze → Silver → Gold",
+      "fromCol": 1,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "govern",
+      "label": "Govern",
+      "fromCol": 4,
+      "toCol": 4,
+      "variant": "security"
+    },
+    {
+      "id": "prove",
+      "label": "Prove",
+      "fromCol": 5,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "groups": [
+    {
+      "id": "flows",
+      "label": "kowhai_coffee_medallion (full refresh)",
+      "lane": "pipeline",
+      "fromCol": 1,
+      "toCol": 3,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": [
+    "t1",
+    "t2",
+    "t3",
+    "t4"
+  ],
+  "nodes": [
+    {
+      "id": "t1",
+      "lane": "tasks",
+      "col": 0,
+      "type": "backend",
+      "width": 140,
+      "label": "1 · Ingest",
+      "sublabel": "bootstrap_and_ingest",
+      "sources": [
+        {
+          "path": "resources/jobs.yml",
+          "line": 23,
+          "end_line": 28,
+          "label": "task 1"
+        },
+        {
+          "path": "notebooks/02_bootstrap_and_ingest.py",
+          "line": 22,
+          "end_line": 71,
+          "label": "schemas + land"
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "lane": "tasks",
+      "col": 1,
+      "type": "backend",
+      "width": 140,
+      "label": "2 · Pipeline",
+      "sublabel": "run_coffee_medallion",
+      "sources": [
+        {
+          "path": "resources/jobs.yml",
+          "line": 30,
+          "end_line": 35,
+          "label": "task 2"
+        },
+        {
+          "path": "resources/pipelines.yml",
+          "line": 1,
+          "end_line": 17,
+          "label": "pipeline"
+        }
+      ]
+    },
+    {
+      "id": "t3",
+      "lane": "tasks",
+      "col": 4,
+      "type": "backend",
+      "width": 140,
+      "label": "3 · Govern",
+      "sublabel": "apply_uc_governance",
+      "sources": [
+        {
+          "path": "resources/jobs.yml",
+          "line": 37,
+          "end_line": 44,
+          "label": "task 3"
+        },
+        {
+          "path": "notebooks/03_apply_uc_governance_and_metrics.py",
+          "line": 26,
+          "end_line": 71,
+          "label": "run SQL, fail on error"
+        }
+      ]
+    },
+    {
+      "id": "t4",
+      "lane": "tasks",
+      "col": 5,
+      "type": "security",
+      "width": 140,
+      "label": "4 · Verify",
+      "sublabel": "kowhai-verify-contracts",
+      "tag": "wheel entry point",
+      "sources": [
+        {
+          "path": "resources/jobs.yml",
+          "line": 46,
+          "end_line": 56,
+          "label": "task 4"
+        },
+        {
+          "path": "src/kowhai_lakehouse/contract_verifier.py",
+          "line": 468,
+          "end_line": 507,
+          "label": "verify all"
+        }
+      ]
+    },
+    {
+      "id": "bronze",
+      "lane": "pipeline",
+      "col": 1,
+      "type": "messagebus",
+      "width": 140,
+      "label": "Bronze",
+      "sublabel": "Auto Loader, 4 feeds",
+      "sources": [
+        {
+          "path": "src/pipelines/coffee_medallion/bronze_ingestion.py",
+          "line": 14,
+          "end_line": 57,
+          "label": "bronze tables"
+        }
+      ]
+    },
+    {
+      "id": "silver",
+      "lane": "pipeline",
+      "col": 2,
+      "type": "messagebus",
+      "width": 140,
+      "label": "Silver",
+      "sublabel": "drop + warn rules",
+      "tag": "AUTO CDC loyalty",
+      "sources": [
+        {
+          "path": "src/pipelines/coffee_medallion/silver_governed.py",
+          "line": 49,
+          "end_line": 51,
+          "label": "warn rules"
+        },
+        {
+          "path": "src/pipelines/coffee_medallion/silver_governed.py",
+          "line": 96,
+          "end_line": 196,
+          "label": "silver tables"
+        }
+      ]
+    },
+    {
+      "id": "gold",
+      "lane": "pipeline",
+      "col": 3,
+      "type": "messagebus",
+      "width": 140,
+      "label": "Gold",
+      "sublabel": "2 materialized views",
+      "sources": [
+        {
+          "path": "src/pipelines/coffee_medallion/gold_marts.py",
+          "line": 37,
+          "end_line": 101,
+          "label": "gold MVs"
+        }
+      ]
+    },
+    {
+      "id": "volume",
+      "lane": "uc",
+      "col": 0,
+      "type": "database",
+      "width": 140,
+      "label": "raw_landing",
+      "sublabel": "volume, JSONL feeds",
+      "sources": [
+        {
+          "path": "notebooks/02_bootstrap_and_ingest.py",
+          "line": 34,
+          "end_line": 38,
+          "label": "volume"
+        }
+      ]
+    },
+    {
+      "id": "quarantine",
+      "lane": "uc",
+      "col": 2,
+      "type": "database",
+      "width": 140,
+      "label": "quarantine_*",
+      "sublabel": "rows that broke a rule",
+      "sources": [
+        {
+          "path": "src/pipelines/coffee_medallion/silver_governed.py",
+          "line": 78,
+          "end_line": 112,
+          "label": "quarantine"
+        }
+      ]
+    },
+    {
+      "id": "governed",
+      "lane": "uc",
+      "col": 4,
+      "type": "database",
+      "width": 140,
+      "label": "Governed catalog",
+      "sublabel": "masks, MVs, audit tables",
+      "sources": [
+        {
+          "path": "generated/uc_governance.sql",
+          "label": "compiled SQL"
+        }
+      ]
+    },
+    {
+      "id": "audit",
+      "lane": "uc",
+      "col": 5,
+      "type": "database",
+      "width": 140,
+      "label": "contract_audit",
+      "sublabel": "1 row per contract",
+      "sources": [
+        {
+          "path": "src/kowhai_lakehouse/contract_verifier.py",
+          "line": 444,
+          "end_line": 466,
+          "label": "append rows"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "t1-t2",
+      "from": "t1",
+      "to": "t2"
+    },
+    {
+      "id": "t2-t3",
+      "from": "t2",
+      "to": "t3",
+      "label": "pipeline done",
+      "variant": "emphasis"
+    },
+    {
+      "id": "t3-t4",
+      "from": "t3",
+      "to": "t4"
+    },
+    {
+      "id": "t1-volume",
+      "from": "t1",
+      "to": "volume",
+      "label": "land",
+      "variant": "dashed"
+    },
+    {
+      "id": "volume-bronze",
+      "from": "volume",
+      "to": "bronze",
+      "label": "read",
+      "variant": "dashed",
+      "role": "async"
+    },
+    {
+      "id": "t2-bronze",
+      "from": "t2",
+      "to": "bronze"
+    },
+    {
+      "id": "bronze-silver",
+      "from": "bronze",
+      "to": "silver"
+    },
+    {
+      "id": "silver-gold",
+      "from": "silver",
+      "to": "gold"
+    },
+    {
+      "id": "silver-quarantine",
+      "from": "silver",
+      "to": "quarantine",
+      "label": "dropped",
+      "variant": "security",
+      "role": "branch"
+    },
+    {
+      "id": "t3-governed",
+      "from": "t3",
+      "to": "governed",
+      "label": "SQL",
+      "variant": "dashed"
+    },
+    {
+      "id": "t4-audit",
+      "from": "t4",
+      "to": "audit",
+      "label": "append",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "1 · Ingest + 2 · Pipeline",
+      "items": [
+        "Creates the schemas and volume, then lands four feeds (seed 42, live Open-Meteo)",
+        "Drop rules quarantine a row; warn rules keep it and record a pipeline metric",
+        "Gold reads the cold-chain threshold from the LinkML model"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "3 · Govern",
+      "items": [
+        "Runs the compiled uc_governance.sql packaged in the wheel",
+        "Masks, comments, governance tables and two Metric Views",
+        "Any failed statement or missing Metric View fails the task"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "4 · Verify",
+      "items": [
+        "Checks the 6 ODCS contracts with Spark: schema, rules, keys, freshness",
+        "Errors fail the job; warnings (freshness, orphan members) are recorded only",
+        "The live run: 6/6 passed, 1 warning (6 orphaned member orders)"
+      ]
+    }
+  ]
+}

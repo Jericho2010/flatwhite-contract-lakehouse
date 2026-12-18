@@ -138,14 +138,18 @@ are live snapshot values, not a service-level guarantee.
 
 ## Interactive Archify v3.0 Architecture Diagrams
 
-The three interactive HTML sources and PNG previews are available. Open an
-HTML source for its interactive Archify view.
+Six interactive HTML sources with PNG previews. Open an HTML source for
+its interactive Archify view; each node links to the source lines it
+describes. The last three show the deployment process.
 
 | Diagram | Preview | Interactive source |
 |---|---|---|
 | Platform architecture | ![Kōwhai platform architecture](docs/diagrams/images/kowhai-platform-architecture.png) | [Open interactive HTML](docs/diagrams/kowhai-platform-architecture.html) |
 | LinkML compilation flow | ![Kōwhai LinkML compilation flow](docs/diagrams/images/kowhai-linkml-compilation-flow.png) | [Open interactive HTML](docs/diagrams/kowhai-linkml-compilation-flow.html) |
 | Notebook-to-wheel deployment | ![Kōwhai notebooks to wheel and DAB](docs/diagrams/images/kowhai-notebooks-to-wheel-dab.png) | [Open interactive HTML](docs/diagrams/kowhai-notebooks-to-wheel-dab.html) |
+| Release sequence: gates to running app | ![Kōwhai release sequence](docs/diagrams/images/kowhai-release-sequence.png) | [Open interactive HTML](docs/diagrams/kowhai-release-sequence.html) |
+| Deploy script decisions and first-run bootstrap | ![deploy_databricks.sh decision flow](docs/diagrams/images/kowhai-deploy-script.png) | [Open interactive HTML](docs/diagrams/kowhai-deploy-script.html) |
+| Orchestrator job: four tasks and their outputs | ![kowhai_e2e_orchestrator tasks](docs/diagrams/images/kowhai-orchestrator-job.png) | [Open interactive HTML](docs/diagrams/kowhai-orchestrator-job.html) |
 
 ## From Exploratory Databricks Notebooks to Production Python Wheels
 
@@ -218,6 +222,9 @@ Authenticate the Databricks CLI to your workspace, then run:
 
 The deployment helper validates and deploys the DAB bundle, runs the
 four-task `kowhai_e2e_orchestrator`, then deploys the Barista Cockpit app.
+If a table the Genie Space uses doesn't exist yet (on a new workspace, or
+after adding a Genie table), it first runs the job from a temporary staged
+copy to create it, then re-deploys the full bundle.
 It can auto-detect a SQL Warehouse; pass `--profile`, `--warehouse-id`, or
 `--catalog` if your workspace needs explicit values. See the
 [deployment guide](docs/DEPLOYMENT_GUIDE.md) for setup notes and SQL
@@ -248,9 +255,9 @@ the live tables, masks, Metric Views, and audit ledger.
 | [`resources/`](resources/) | DAB definitions for the pipeline, job, Genie Space, and app. |
 | [`databricks.yml`](databricks.yml) | Bundle name, wheel build, catalog and warehouse variables, and deployment targets. |
 | [`scripts/deploy_databricks.sh`](scripts/deploy_databricks.sh) | One-command workspace deploy and optional app deployment. |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI for lint, compilation, generated-artifact drift, wheel build, and tests. |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI for lint, compilation, generated-artifact drift, the contract semver gate, wheel build, and tests. |
 | [`docs/infographics/`](docs/infographics/) | Six visual learning assets, each with a source HTML page. |
-| `docs/diagrams/` | Three interactive HTML sources and their PNG previews. |
+| `docs/diagrams/` | Six interactive HTML sources, their Archify candidate JSON, and PNG previews. |
 | [`docs/media/`](docs/media/) | Animated preview GIF and finished 65-second H.264 walkthrough. |
 
 ## Build Log
@@ -259,6 +266,7 @@ the live tables, masks, Metric Views, and audit ledger.
 |---|---|
 | 2026-12-07 | Began assembling the LinkML learning guide, architecture and deployment references, visual explainers, notebooks, ODCS contracts, and Databricks bundle. |
 | 2026-12-07 | Delivered Waves 1–4: learning docs and diagrams, compiled contracts and tests, live-verified Databricks pipeline and Native App, and the 65-second walkthrough with animated preview. |
+| 2026-12-18 | Made the LinkML model drive every artifact: six contracts with freshness checks, warn vs drop rules, cross-field and referential rules, a contract semver gate, and a safer deploy script. Live-verified (6/6 contracts, 179 checks) and added three deployment diagrams. |
 
 ## License
 
