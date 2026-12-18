@@ -103,6 +103,12 @@ async function loadHealth() {
     badge.innerHTML = `<i></i><b>${h.mode === "live" ? "Live · Databricks" : "Demo · seed 42"}</b>`;
     badge.title = h.engine;
     $("#catalog-chip").textContent = `catalog: ${h.catalog}`;
+    const by = $("#triage-by");
+    if (h.user || h.mode === "live") {
+      by.value = h.user || "your Databricks sign-in";
+      by.readOnly = true;
+      $("#triage-by-hint").textContent = "Signed in as this user. The log records it automatically.";
+    }
   } catch (e) {
     toast(`Health check failed: ${e.message}`, true);
   }

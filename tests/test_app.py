@@ -313,6 +313,7 @@ def test_live_triage_insert_uses_named_parameters(monkeypatch, mod) -> None:
     note = "Robert'); DROP TABLE students;--"
     res = TestClient(mod.app).post(
         "/api/triage",
+        headers={"X-Forwarded-Email": "jack.manager@kowhai.example"},
         json={
             "exception_id": "ORD-BAD-003",
             "entity_type": "POS_ORDER",
@@ -320,7 +321,7 @@ def test_live_triage_insert_uses_named_parameters(monkeypatch, mod) -> None:
             "severity": "HIGH",
             "disposition": "VOID_ORDER",
             "operator_note": note,
-            "triaged_by": "jack.manager",
+            "triaged_by": "someone.else",  # spoof attempt: must be ignored in live mode
         },
     )
     assert res.status_code == 201 and res.json()["mode"] == "live"
@@ -331,6 +332,51 @@ def test_live_triage_insert_uses_named_parameters(monkeypatch, mod) -> None:
     params = {p.name: p.value for p in call["parameters"]}
     assert params["operator_note"] == note
     assert params["store_id"] is None
+    assert params["triaged_by"] == "jack.manager@kowhai.example"
+    assert res.json()["record"]["triaged_by"] == "jack.manager@kowhai.example"
+
+
+def test_live_triage_without_signed_in_user_is_rejected(monkeypatch, mod) -> None:
+    monkeypatch.setenv("KOWHAI_DEMO_MODE", "false")
+    monkeypatch.setenv("DATABRICKS_WAREHOUSE_ID", "wh-1")
+    fake = _FakeStatements()
+    monkeypatch.setattr(mod.warehouse, "workspace_client", lambda: _Obj(statement_execution=fake))
+    res = TestClient(mod.app).post(
+        "/api/triage",
+        json={
+            "exception_id": "ORD-BAD-003",
+            "entity_type": "POS_ORDER",
+            "entity_id": "ORD-BAD-003",
+            "severity": "HIGH",
+            "disposition": "VOID_ORDER",
+            "triaged_by": "anyone",
+        },
+    )
+    assert res.status_code == 401
+    assert fake.calls == []
+
+
+def test_demo_triage_prefers_forwarded_user_then_payload(client: TestClient) -> None:
+    payload = {
+        "exception_id": "ORD-BAD-001",
+        "entity_type": "POS_ORDER",
+        "entity_id": "ORD-BAD-001",
+        "severity": "LOW",
+        "disposition": "VOID_ORDER",
+    }
+    anon = client.post("/api/triage", json=payload).json()["record"]
+    assert anon["triaged_by"] == "demo.barista"
+    named = client.post("/api/triage", json={**payload, "triaged_by": "mia"}).json()["record"]
+    assert named["triaged_by"] == "mia"
+    signed = client.post(
+        "/api/triage",
+        json={**payload, "triaged_by": "mia"},
+        headers={"X-Forwarded-Email": "aroha@kowhai.example"},
+    ).json()["record"]
+    assert signed["triaged_by"] == "aroha@kowhai.example"
+    assert client.get("/api/health", headers={"X-Forwarded-Email": "aroha@kowhai.example"}).json()[
+        "user"
+    ] == "aroha@kowhai.example"
 
 
 def test_live_kpis_falls_back_when_metric_view_missing(monkeypatch, mod) -> None:

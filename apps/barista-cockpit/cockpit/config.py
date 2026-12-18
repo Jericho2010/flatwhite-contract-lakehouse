@@ -7,12 +7,18 @@ import re
 from pathlib import Path
 from typing import Any
 
+from fastapi import Request
+
 from cockpit.demo_data import DEMO_TRIAGE_SEED
 
 APP_DIR = Path(__file__).resolve().parents[1]
 STATIC_DIR = APP_DIR / "static"
 
 _CATALOG_RE = re.compile(r"^[A-Za-z0-9_]+$")
+
+# Databricks Apps put the signed-in user in these headers (the proxy sets them; a browser
+# cannot). Ordered by preference.
+USER_HEADERS = ("X-Forwarded-Email", "X-Forwarded-Preferred-Username", "X-Forwarded-User")
 
 
 class RuntimeState:
@@ -47,3 +53,12 @@ class RuntimeState:
 
 
 STATE = RuntimeState()
+
+
+def current_user(request: Request) -> str | None:
+    """The signed-in Databricks user forwarded by the Apps proxy, or None when absent."""
+    for header in USER_HEADERS:
+        value = (request.headers.get(header) or "").strip()
+        if value:
+            return value[:80]
+    return None

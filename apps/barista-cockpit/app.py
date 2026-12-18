@@ -21,13 +21,13 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from cockpit import genie, queries, warehouse
-from cockpit.config import STATE, STATIC_DIR
+from cockpit.config import STATE, STATIC_DIR, current_user
 from cockpit.demo_data import (
     cafe_rollup,
     demo_contract_audit,
@@ -55,7 +55,7 @@ def index() -> FileResponse:
 
 
 @app.get("/api/health")
-def health() -> dict[str, Any]:
+def health(request: Request) -> dict[str, Any]:
     demo = STATE.demo_mode
     return {
         "status": "ok",
@@ -65,6 +65,7 @@ def health() -> dict[str, Any]:
         "genie_configured": bool(STATE.genie_space_id),
         "genie_mode": "live" if (not demo and STATE.genie_space_id) else "demo",
         "engine": "Databricks SQL Warehouse" if not demo else "in-memory fixture (seed=42)",
+        "user": current_user(request),
     }
 
 
@@ -130,7 +131,9 @@ class TriageRequest(BaseModel):
         "ACCEPT_AS_IS",
     ]
     operator_note: str = Field(default="", max_length=500)
-    triaged_by: str = Field(min_length=2, max_length=80)
+    # Only honoured in demo mode. In live mode the signed-in user from the Databricks Apps
+    # proxy headers is recorded instead, so the audit log cannot be spoofed by the client.
+    triaged_by: str | None = Field(default=None, min_length=2, max_length=80)
 
 
 _TRIAGE_COLUMNS = (
@@ -161,11 +164,22 @@ def list_triage() -> dict[str, Any]:
 
 
 @app.post("/api/triage", status_code=201)
-def create_triage(payload: TriageRequest) -> dict[str, Any]:
+def create_triage(payload: TriageRequest, request: Request) -> dict[str, Any]:
+    user = current_user(request)
+    if STATE.demo_mode:
+        triaged_by = user or payload.triaged_by or "demo.barista"
+    elif user:
+        triaged_by = user
+    else:
+        raise HTTPException(
+            status_code=401,
+            detail="No signed-in user: the Databricks Apps proxy did not forward an identity.",
+        )
     record = {
         "triage_id": f"tr-{uuid.uuid4().hex[:10]}",
         "triaged_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         **payload.model_dump(),
+        "triaged_by": triaged_by,
     }
     if STATE.demo_mode:
         STATE.triage_log.append(record)
