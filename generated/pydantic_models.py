@@ -148,7 +148,21 @@ class CafeOrder(ConfiguredBaseModel):
     """
     One POS order line from a Kōwhai café till, curated into silver_coffee.silver_orders.
     """
-    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'table': {'tag': 'table',
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'contract_id': {'tag': 'contract_id',
+                                         'value': 'kowhai-silver-orders'},
+                         'contract_name': {'tag': 'contract_name',
+                                           'value': 'Kōwhai Silver POS Orders'},
+                         'contract_purpose': {'tag': 'contract_purpose',
+                                              'value': 'Governed café POS order lines '
+                                                       'curated in Silver; every row '
+                                                       'passes the LinkML store code, '
+                                                       'menu category, price and '
+                                                       'status rules.'},
+                         'contract_version': {'tag': 'contract_version',
+                                              'value': '1.0.0'},
+                         'freshness_minutes': {'tag': 'freshness_minutes', 'value': 15},
+                         'order': {'tag': 'order', 'value': 2},
+                         'table': {'tag': 'table',
                                    'value': 'silver_coffee.silver_orders'}},
          'from_schema': 'https://kowhaicoffee.example/linkml/pos_iot'})
 
@@ -184,7 +198,25 @@ class FridgeTelemetry(ConfiguredBaseModel):
     """
     Milk fridge IoT sensor reading, curated into silver_coffee.silver_fridge_telemetry. The contract bound on milk_temp_c is the physical sensor range, and readings above 5.0C are valid data that raise a business cold-chain alert in Gold, not contract violations.
     """
-    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'table': {'tag': 'table',
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'contract_id': {'tag': 'contract_id',
+                                         'value': 'kowhai-silver-fridge-telemetry'},
+                         'contract_name': {'tag': 'contract_name',
+                                           'value': 'Kōwhai Silver Milk Fridge '
+                                                    'Telemetry'},
+                         'contract_purpose': {'tag': 'contract_purpose',
+                                              'value': 'Governed milk fridge IoT '
+                                                       'telemetry curated in Silver '
+                                                       'within physical sensor bounds. '
+                                                       'Readings above '
+                                                       '5.0C are '
+                                                       'valid data and surface as Gold '
+                                                       'cold-chain alerts, not '
+                                                       'contract violations.'},
+                         'contract_version': {'tag': 'contract_version',
+                                              'value': '1.0.0'},
+                         'freshness_minutes': {'tag': 'freshness_minutes', 'value': 5},
+                         'order': {'tag': 'order', 'value': 3},
+                         'table': {'tag': 'table',
                                    'value': 'silver_coffee.silver_fridge_telemetry'}},
          'from_schema': 'https://kowhaicoffee.example/linkml/pos_iot'})
 
@@ -230,7 +262,8 @@ class WeatherObservation(ConfiguredBaseModel):
     """
     Hourly weather observation for a store's city, curated into silver_coffee.silver_weather_hourly.
     """
-    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'table': {'tag': 'table',
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'order': {'tag': 'order', 'value': 1},
+                         'table': {'tag': 'table',
                                    'value': 'silver_coffee.silver_weather_hourly'}},
          'from_schema': 'https://kowhaicoffee.example/linkml/loyalty_weather'})
 
@@ -264,7 +297,25 @@ class LoyaltyMember(ConfiguredBaseModel):
     """
     Kōwhai Rewards loyalty member, reconciled from CDC into silver_coffee.silver_loyalty_members (SCD1) and silver_loyalty_members_history (SCD2).
     """
-    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'table': {'tag': 'table',
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'contract_id': {'tag': 'contract_id',
+                                         'value': 'kowhai-silver-loyalty-members'},
+                         'contract_name': {'tag': 'contract_name',
+                                           'value': 'Kōwhai Silver Loyalty Members '
+                                                    '(SCD1, PII masked)'},
+                         'contract_purpose': {'tag': 'contract_purpose',
+                                              'value': 'Current-state Kōwhai Rewards '
+                                                       'members reconciled from CDC '
+                                                       'with AUTO CDC (SCD1); '
+                                                       'customer_email is PII and '
+                                                       'masked by a Unity Catalog '
+                                                       'column mask.'},
+                         'contract_version': {'tag': 'contract_version',
+                                              'value': '1.0.0'},
+                         'freshness_minutes': {'tag': 'freshness_minutes', 'value': 30},
+                         'masked_siblings': {'tag': 'masked_siblings',
+                                             'value': 'silver_loyalty_members_history'},
+                         'order': {'tag': 'order', 'value': 4},
+                         'table': {'tag': 'table',
                                    'value': 'silver_coffee.silver_loyalty_members'}},
          'from_schema': 'https://kowhaicoffee.example/linkml/loyalty_weather'})
 
@@ -324,7 +375,26 @@ class DailyStoreWeatherSales(ConfiguredBaseModel):
     """
     Gold daily store sales joined with that day's weather, curated into gold_coffee.gold_daily_store_weather_sales.
     """
-    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'table': {'tag': 'table',
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'contract_id': {'tag': 'contract_id',
+                                         'value': 'kowhai-gold-daily-store-weather-sales'},
+                         'contract_name': {'tag': 'contract_name',
+                                           'value': 'Kōwhai Gold Daily Store Weather '
+                                                    'Sales'},
+                         'contract_purpose': {'tag': 'contract_purpose',
+                                              'value': 'Curated Gold daily store sales '
+                                                       "joined with that day's "
+                                                       'weather; consumed by Metric '
+                                                       'Views, Genie and the café ops '
+                                                       'app.'},
+                         'contract_version': {'tag': 'contract_version',
+                                              'value': '1.0.0'},
+                         'freshness_minutes': {'tag': 'freshness_minutes', 'value': 60},
+                         'object_type': {'tag': 'object_type',
+                                         'value': 'materialized_view'},
+                         'order': {'tag': 'order', 'value': 5},
+                         'primary_key': {'tag': 'primary_key',
+                                         'value': 'sales_date,store_id'},
+                         'table': {'tag': 'table',
                                    'value': 'gold_coffee.gold_daily_store_weather_sales'}},
          'from_schema': 'https://kowhaicoffee.example/linkml/enterprise'})
 

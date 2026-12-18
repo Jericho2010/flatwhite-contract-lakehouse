@@ -163,7 +163,10 @@
         "source_rule": "required",
         "description": "source_system must not be NULL on silver_coffee.silver_weather_hourly."
       }
-    ]
+    ],
+    "constants": {
+      "cold_chain_threshold_c": "5.0"
+    }
   },
   "silver_coffee.silver_orders": {
     "schema": "silver_coffee",
@@ -360,7 +363,10 @@
         "source_rule": "enum:OrderStatus",
         "description": "order_status must be one of OrderStatus: PAID, REFUNDED, VOIDED."
       }
-    ]
+    ],
+    "constants": {
+      "cold_chain_threshold_c": "5.0"
+    }
   },
   "silver_coffee.silver_fridge_telemetry": {
     "schema": "silver_coffee",
@@ -524,7 +530,10 @@
         "source_rule": "maximum_value:100.0",
         "description": "battery_pct must be <= 100.0."
       }
-    ]
+    ],
+    "constants": {
+      "cold_chain_threshold_c": "5.0"
+    }
   },
   "silver_coffee.silver_loyalty_members": {
     "schema": "silver_coffee",
@@ -670,7 +679,10 @@
         "source_rule": "required",
         "description": "sequence_ts must not be NULL on silver_coffee.silver_loyalty_members."
       }
-    ]
+    ],
+    "constants": {
+      "cold_chain_threshold_c": "5.0"
+    }
   },
   "gold_coffee.gold_daily_store_weather_sales": {
     "schema": "gold_coffee",
@@ -812,6 +824,9 @@
         "source_rule": "maximum_value:100.0",
         "description": "iced_drink_share_pct must be <= 100.0."
       }
-    ]
+    ],
+    "constants": {
+      "cold_chain_threshold_c": "5.0"
+    }
   }
 }

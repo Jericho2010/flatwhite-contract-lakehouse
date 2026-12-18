@@ -1,0 +1,86 @@
+# Unity Catalog Metric View (YAML spec v1.1), compiled into generated/uc_governance.sql.
+# ${catalog} and {cold_chain_threshold_c} are filled in by kowhai-compile.
+name: mv_daily_cafe_kpis
+schema: gold_coffee
+spec:
+  version: '1.1'
+  source: ${catalog}.gold_coffee.gold_daily_store_weather_sales
+  comment: Daily café sales, refunds and iced-drink share versus local weather.
+  dimensions:
+  - name: sales_date
+    expr: sales_date
+    comment: Calendar sales date (UTC).
+    synonyms:
+    - day
+    - trading date
+  - name: store_id
+    expr: store_id
+    comment: Kōwhai store code (KC-<city>-<nn>).
+    synonyms:
+    - store
+    - cafe
+    - branch
+  - name: city
+    expr: city
+    comment: Store city (Auckland, Wellington, Christchurch, Queenstown).
+    synonyms:
+    - location
+    - region
+  - name: weather_band
+    expr: CASE WHEN avg_temp_c IS NULL THEN 'UNKNOWN' WHEN avg_temp_c >= 20 THEN 'WARM' WHEN avg_temp_c
+      >= 12 THEN 'MILD' ELSE 'COLD' END
+    comment: 'Daily temperature band: WARM (>=20C), MILD (12-20C), COLD (<12C).'
+    synonyms:
+    - temperature band
+    - weather
+  - name: is_wet_day
+    expr: COALESCE(total_precip_mm, 0) >= 1.0
+    comment: True when the day recorded at least 1 mm of rain.
+    synonyms:
+    - rainy day
+    - wet weather
+  measures:
+  - name: total_net_revenue_nzd
+    expr: SUM(net_revenue_nzd)
+    comment: Net revenue in NZD from PAID order lines.
+    synonyms:
+    - revenue
+    - sales
+    - takings
+  - name: total_paid_orders
+    expr: SUM(paid_order_count)
+    comment: Number of PAID order lines.
+    synonyms:
+    - orders
+    - paid orders
+  - name: total_voided_or_refunded
+    expr: SUM(voided_or_refunded_count)
+    comment: Number of VOIDED or REFUNDED order lines.
+    synonyms:
+    - refunds
+    - voids
+  - name: void_refund_rate_pct
+    expr: 100.0 * SUM(voided_or_refunded_count) / NULLIF(SUM(paid_order_count) + SUM(voided_or_refunded_count),
+      0)
+    comment: Share of order lines that were voided or refunded (percent).
+    synonyms:
+    - refund rate
+    - void rate
+  - name: avg_iced_drink_share_pct
+    expr: AVG(iced_drink_share_pct)
+    comment: Average daily share of PAID units that were iced coffee.
+    synonyms:
+    - iced share
+    - iced coffee mix
+  - name: avg_daily_temp_c
+    expr: AVG(avg_temp_c)
+    comment: Average air temperature in degrees Celsius.
+    synonyms:
+    - temperature
+    - average temperature
+  - name: total_rainfall_mm
+    expr: SUM(total_precip_mm)
+    comment: Total rainfall in millimetres.
+    synonyms:
+    - rainfall
+    - precipitation

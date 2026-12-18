@@ -12,8 +12,9 @@ import yaml
 from pydantic import ValidationError
 
 from kowhai_lakehouse.compiler import (
-    CONTRACT_SPECS,
+    check_store_code_patterns,
     compile_all,
+    load_model,
     spark_sql_string_literal,
     split_sql_statements,
 )
@@ -37,7 +38,7 @@ def test_compile_is_deterministic_and_matches_committed(compiled: Path) -> None:
         "generated/pydantic_models.py",
         "generated/json_schema.json",
         "apps/barista-cockpit/generated/ldp_expectations.json",
-        *[f"contracts/odcs/{s.filename}" for s in CONTRACT_SPECS],
+        *[f"contracts/odcs/{p.name}" for p in (ROOT / "contracts" / "odcs").glob("*.yaml")],
     ]:
         assert (compiled / rel).read_text() == (ROOT / rel).read_text(), rel
 
@@ -163,3 +164,53 @@ def test_generated_pydantic_models_enforce_constraints() -> None:
         mod.FridgeTelemetry(**{**ok, "milk_temp_c": -99.0})
     with pytest.raises(ValidationError):
         mod.FridgeTelemetry(**{**ok, "store_id": "KC-SYD-01"})
+
+
+def test_table_and_contract_specs_come_from_linkml_annotations() -> None:
+    model = load_model(ROOT)
+    assert [t.fqn for t in model.tables] == [
+        "silver_coffee.silver_weather_hourly",
+        "silver_coffee.silver_orders",
+        "silver_coffee.silver_fridge_telemetry",
+        "silver_coffee.silver_loyalty_members",
+        "gold_coffee.gold_daily_store_weather_sales",
+    ]
+    by_id = {c.contract_id: c for c in model.contracts}
+    orders = by_id["kowhai-silver-orders"]
+    assert (orders.filename, orders.freshness_minutes, orders.version) == (
+        "silver_orders.odcs.yaml",
+        15,
+        "1.0.0",
+    )
+    gold = next(t for t in model.tables if t.schema_name == "gold_coffee")
+    assert gold.object_type == "materialized_view"
+    assert gold.primary_key == ("sales_date", "store_id")
+    loyalty = next(t for t in model.tables if t.class_name == "LoyaltyMember")
+    assert loyalty.masked_siblings == ("silver_loyalty_members_history",)
+    assert [mv["name"] for mv in model.metric_views] == [
+        "mv_daily_cafe_kpis",
+        "mv_fridge_health_kpis",
+    ]
+
+
+def test_cold_chain_threshold_is_a_single_model_constant(compiled: Path) -> None:
+    model = load_model(ROOT)
+    assert model.constants["cold_chain_threshold_c"] == "5.0"
+    models_text = "\n".join(p.read_text() for p in (ROOT / "models").rglob("*.yaml"))
+    assert "5.0C" not in models_text  # descriptions use the {cold_chain_threshold_c} placeholder
+    reg = json.loads((compiled / "generated" / "ldp_expectations.json").read_text())
+    assert all(t["constants"] == model.constants for t in reg.values())
+    sql = (compiled / "generated" / "uc_governance.sql").read_text()
+    assert "milk_temp_c > 5.0C" in sql and "{cold_chain_threshold_c}" not in sql
+    gold_src = (ROOT / "src" / "pipelines" / "coffee_medallion" / "gold_marts.py").read_text()
+    assert "COLD_CHAIN_THRESHOLD_C = 5.0" not in gold_src
+
+
+def test_store_code_pattern_drift_fails_compile(tmp_path: Path) -> None:
+    shutil.copytree(ROOT / "models", tmp_path / "models")
+    pos = tmp_path / "models" / "linkml" / "kowhai_pos_iot.yaml"
+    text = pos.read_text()
+    pos.write_text(text.replace("^KC-(AKL|WLG|CHC|ZQN)-[0-9]{2}$", "^KC-[A-Z]{3}-[0-9]{2}$", 1))
+    with pytest.raises(ValueError, match="differs from StoreId"):
+        compile_all(tmp_path)
+    check_store_code_patterns(load_model(ROOT).sv)  # the real model is consistent

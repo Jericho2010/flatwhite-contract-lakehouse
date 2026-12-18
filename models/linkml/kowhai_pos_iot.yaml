@@ -20,6 +20,14 @@ classes:
       silver_coffee.silver_orders.
     annotations:
       table: silver_coffee.silver_orders
+      order: 2
+      contract_id: kowhai-silver-orders
+      contract_name: Kōwhai Silver POS Orders
+      contract_purpose: >-
+        Governed café POS order lines curated in Silver; every row passes the LinkML store
+        code, menu category, price and status rules.
+      freshness_minutes: 15
+      contract_version: 1.0.0
     attributes:
       order_id:
         identifier: true
@@ -73,10 +81,18 @@ classes:
   FridgeTelemetry:
     description: >-
       Milk fridge IoT sensor reading, curated into silver_coffee.silver_fridge_telemetry.
-      The contract bound on milk_temp_c is the physical sensor range, and readings above 5.0C
+      The contract bound on milk_temp_c is the physical sensor range, and readings above {cold_chain_threshold_c}C
       are valid data that raise a business cold-chain alert in Gold, not contract violations.
     annotations:
       table: silver_coffee.silver_fridge_telemetry
+      order: 3
+      contract_id: kowhai-silver-fridge-telemetry
+      contract_name: Kōwhai Silver Milk Fridge Telemetry
+      contract_purpose: >-
+        Governed milk fridge IoT telemetry curated in Silver within physical sensor bounds.
+        Readings above {cold_chain_threshold_c}C are valid data and surface as Gold cold-chain alerts, not contract violations.
+      freshness_minutes: 5
+      contract_version: 1.0.0
     attributes:
       reading_id:
         identifier: true
@@ -104,7 +120,7 @@ classes:
         maximum_value: 40.0
         description: >-
           Milk probe temperature in degrees Celsius (physical sensor range -15C to +40C).
-          Above 5.0C is a cold-chain alert, not a contract violation.
+          Above {cold_chain_threshold_c}C is a cold-chain alert, not a contract violation.
       door_open_seconds:
         required: true
         range: integer

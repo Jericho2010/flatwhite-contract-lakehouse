@@ -24,6 +24,16 @@ classes:
       gold_coffee.gold_daily_store_weather_sales.
     annotations:
       table: gold_coffee.gold_daily_store_weather_sales
+      order: 5
+      object_type: materialized_view
+      primary_key: sales_date,store_id
+      contract_id: kowhai-gold-daily-store-weather-sales
+      contract_name: Kōwhai Gold Daily Store Weather Sales
+      contract_purpose: >-
+        Curated Gold daily store sales joined with that day's weather; consumed by Metric
+        Views, Genie and the café ops app.
+      freshness_minutes: 60
+      contract_version: 1.0.0
     attributes:
       sales_date:
         required: true

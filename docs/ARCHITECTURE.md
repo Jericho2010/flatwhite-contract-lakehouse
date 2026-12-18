@@ -49,6 +49,21 @@ and business measures. The generated artifacts are reviewed and checked in
 before deployment, so the data pipeline and people-facing tools can use the
 same meaning.
 
+The model also carries the settings the compiler needs, so nothing about a
+table is written twice:
+
+- **Class annotations** name each governed table (`table`, `object_type`,
+  `primary_key`) and, for tables with a contract, its id, name, purpose,
+  freshness promise and `contract_version`.
+- **Schema annotations** in `kowhai_common.yaml` hold business constants such
+  as `cold_chain_threshold_c`. Descriptions write `{cold_chain_threshold_c}`
+  and the compiler fills in the value everywhere, including the Gold
+  pipeline.
+- **Metric Views** live as YAML in `models/metric_views/`.
+- The store-code pattern is defined once on the `StoreId` type. Store-code
+  fields repeat it (the Pydantic generator only reads field patterns), and
+  the compiler fails if any copy differs.
+
 ## Follow the records
 
 ### 1. Weather and cafe feeds arrive

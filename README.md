@@ -238,6 +238,7 @@ the live tables, masks, Metric Views, and audit ledger.
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Local development workflow and contribution guardrails. |
 | [`SECURITY.md`](SECURITY.md) | Vulnerability reporting, synthetic/live data boundaries, and governance notes. |
 | [`models/linkml/`](models/linkml/) | Shared, POS/IoT, loyalty/weather, and enterprise LinkML schemas. |
+| [`models/metric_views/`](models/metric_views/) | Unity Catalog Metric View definitions compiled into the governance SQL. |
 | [`contracts/odcs/`](contracts/odcs/) | Compiled ODCS v3.1.0 Silver and Gold data contracts. |
 | [`generated/`](generated/) | Compiled expectations, governance SQL, JSON Schema, and Pydantic models. |
 | [`notebooks/`](notebooks/) | Four Databricks notebooks for learning, ingestion, governance, and audit. |

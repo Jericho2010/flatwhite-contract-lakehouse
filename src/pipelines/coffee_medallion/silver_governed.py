@@ -99,7 +99,8 @@ def quarantine_orders() -> DataFrame:
 
 
 # ---------------------------------------------------------------------------
-# Fridge telemetry (+ quarantine). milk_temp_c > 5.0C is NOT a violation.
+# Fridge telemetry (+ quarantine). Warm milk (above the cold-chain threshold) is NOT a
+# violation: it is valid data that Gold turns into an alert.
 # ---------------------------------------------------------------------------
 
 
